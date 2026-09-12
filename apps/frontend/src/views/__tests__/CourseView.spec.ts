@@ -1,0 +1,66 @@
+import { describe, it, expect } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import App from '@/App.vue'
+import { mountWithApi } from '@/api/__tests__/mountWithApi'
+import { getReadCourseMockHandler200 } from '@/api/generated/endpoints.msw'
+
+describe('the course page', () => {
+  it('names the course', async () => {
+    const wrapper = await mountWithApi(
+      App,
+      [
+        getReadCourseMockHandler200({
+          id: 7,
+          name: 'EECS 280',
+          timezone: 'America/Detroit',
+        }),
+      ],
+      { path: '/courses/7' },
+    )
+
+    expect(wrapper.get('h1').text()).toBe('EECS 280')
+  })
+
+  it('asks for the course it was given', async () => {
+    const onlySeven = http.get('*/api/v1/courses/7', () =>
+      HttpResponse.json({
+        id: 7,
+        name: 'EECS 280',
+        timezone: 'America/Detroit',
+      }),
+    )
+
+    const wrapper = await mountWithApi(App, [onlySeven], { path: '/courses/7' })
+
+    expect(wrapper.find('h1').exists()).toBe(true)
+  })
+
+  it.each([
+    [401, /sign in/i],
+    [403, /member/i],
+    [404, /no such/i],
+    [500, /could not/i],
+  ])('explains a %i answer', async (status, keyword) => {
+    const failing = http.get('*/api/v1/courses/7', () =>
+      HttpResponse.json({ detail: 'refused' }, { status }),
+    )
+
+    const wrapper = await mountWithApi(App, [failing], { path: '/courses/7' })
+
+    expect(wrapper.get('main [role="alert"]').text()).toMatch(keyword)
+  })
+
+  it('shows a loading status until the course arrives', async () => {
+    const neverAnswers = http.get(
+      '*/api/v1/courses/7',
+      () => new Promise<never>(() => {}),
+    )
+
+    const wrapper = await mountWithApi(App, [neverAnswers], {
+      path: '/courses/7',
+    })
+
+    expect(wrapper.get('main [role="status"]').text()).not.toBe('')
+    expect(wrapper.get('main').attributes('aria-busy')).toBe('true')
+  })
+})

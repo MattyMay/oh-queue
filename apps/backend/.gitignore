@@ -1,0 +1,4 @@
+# See the repo-root .gitignore for the rules that hold everywhere.
+
+# The virtual environment uv builds
+.venv/

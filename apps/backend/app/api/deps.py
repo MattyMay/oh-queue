@@ -1,0 +1,143 @@
+"""Dependencies shared by the route modules.
+
+This module builds the services. It is the one module in the API layer that
+sees the database session.
+"""
+
+from collections.abc import AsyncGenerator
+from typing import Annotated
+
+from fastapi import Cookie, Depends, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.core.config import Settings, get_settings
+from app.core.oauth import OAuthClient, google
+from app.core.security import DEV_USER_COOKIE_NAME, SESSION_COOKIE_NAME
+from app.db.session import AsyncSessionLocal, transaction
+from app.services.access import AccessService
+from app.services.auth import AuthService
+from app.services.calendars import (
+    CalendarFeed,
+    CalendarService,
+    HttpCalendarFeed,
+)
+from app.services.courses import CourseService
+from app.services.health import HealthService
+from app.services.queues import QueueService
+from app.services.schedules import ScheduleService
+from app.services.users import User
+
+AppSettings = Annotated[Settings, Depends(get_settings)]
+
+
+def get_session_factory() -> async_sessionmaker[AsyncSession]:
+    """Return the factory for the sessions that requests use."""
+    return AsyncSessionLocal
+
+
+_SessionFactory = Annotated[
+    async_sessionmaker[AsyncSession], Depends(get_session_factory)
+]
+
+
+async def get_db(factory: _SessionFactory) -> AsyncGenerator[AsyncSession]:
+    """Yield the session of a request.
+
+    The request is one transaction. It commits when the route returns, and
+    rolls back when the route raises. Declare it with `scope="function"`,
+    so that the commit happens before the response is sent.
+    """
+    async with factory() as session, transaction(session):
+        yield session
+
+
+_Db = Annotated[AsyncSession, Depends(get_db, scope="function")]
+
+
+def get_google_client() -> OAuthClient:
+    """Return the OAuth client that signs users in."""
+    return google
+
+
+GoogleClient = Annotated[OAuthClient, Depends(get_google_client)]
+
+
+def get_auth_service(db: _Db, config: AppSettings) -> AuthService:
+    """Return the service that signs users in."""
+    return AuthService(db, config)
+
+
+Auth = Annotated[AuthService, Depends(get_auth_service)]
+
+
+def get_access_service(db: _Db) -> AccessService:
+    """Return the service that decides who may do what."""
+    return AccessService(db)
+
+
+Access = Annotated[AccessService, Depends(get_access_service)]
+
+
+def get_course_service(db: _Db, access: Access) -> CourseService:
+    """Return the service for courses."""
+    return CourseService(db, access)
+
+
+Courses = Annotated[CourseService, Depends(get_course_service)]
+
+
+def get_queue_service(db: _Db, access: Access) -> QueueService:
+    """Return the service for the queues of courses."""
+    return QueueService(db, access)
+
+
+Queues = Annotated[QueueService, Depends(get_queue_service)]
+
+
+def get_schedule_service(db: _Db, queues: Queues) -> ScheduleService:
+    """Return the service for the schedules of queues."""
+    return ScheduleService(db, queues)
+
+
+Schedules = Annotated[ScheduleService, Depends(get_schedule_service)]
+
+
+def get_calendar_feed() -> CalendarFeed:
+    """Return what reads calendar feeds from the network."""
+    return HttpCalendarFeed()
+
+
+Feed = Annotated[CalendarFeed, Depends(get_calendar_feed)]
+
+
+def get_calendar_service(
+    db: _Db, access: Access, queues: Queues, feed: Feed
+) -> CalendarService:
+    """Return the service that takes open times from calendars."""
+    return CalendarService(db, access, queues, feed)
+
+
+Calendars = Annotated[CalendarService, Depends(get_calendar_service)]
+
+
+def get_health_service(db: _Db) -> HealthService:
+    """Return the service that checks what the app depends on."""
+    return HealthService(db)
+
+
+Health = Annotated[HealthService, Depends(get_health_service)]
+
+
+async def get_current_user(
+    auth: Auth,
+    session: Annotated[str | None, Cookie(alias=SESSION_COOKIE_NAME)] = None,
+    dev_user: Annotated[str | None, Cookie(alias=DEV_USER_COOKIE_NAME)] = None,
+) -> User:
+    """Return the signed-in user, or answer 401 without a valid session."""
+    user = await auth.current_user(session, dev_user)
+    if user is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
+    return user
+
+
+CurrentUser = Annotated[User, Depends(get_current_user)]

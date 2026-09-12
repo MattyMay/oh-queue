@@ -1,0 +1,291 @@
+import re
+
+import httpx2
+import pytest
+from authlib.integrations.starlette_client import OAuthError
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import Settings
+from app.core.security import (
+    DEV_USER_COOKIE_NAME,
+    SESSION_COOKIE_NAME,
+    create_session_token,
+    read_session_token,
+)
+from app.main import app
+from app.models.user import User
+from tests.conftest import TEST_SETTINGS, FakeProvider
+
+CALLBACK_URL = "/api/v1/auth/callback/google"
+ME_URL = "/api/v1/auth/me"
+PUBLIC_OPERATIONS = frozenset(
+    {"health", "health_db", "login_google", "callback_google", "logout"}
+)
+
+dev_auth = pytest.mark.parametrize(
+    "config",
+    [TEST_SETTINGS.model_copy(update={"DEV_AUTH": True})],
+    ids=["dev_auth"],
+)
+
+
+def member(config: Settings, name: str = "tester") -> str:
+    """An address that may sign in."""
+    return f"{name}@{config.ALLOWED_EMAIL_DOMAIN}"
+
+
+async def test_google_login_hints_the_domain_that_may_sign_in(
+    client: httpx2.AsyncClient, config: Settings
+) -> None:
+    resp = await client.get("/api/v1/auth/login/google", follow_redirects=False)
+
+    assert resp.status_code == 302
+    assert resp.headers["location"] == (
+        f"{config.BACKEND_URL}{CALLBACK_URL}?hd={config.ALLOWED_EMAIL_DOMAIN}"
+    )
+
+
+async def test_callback_creates_a_user(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    provider: FakeProvider,
+    config: Settings,
+) -> None:
+    provider.claims = {
+        "email": member(config),
+        "email_verified": True,
+        "given_name": "Test",
+        "family_name": "Er",
+        "picture": "https://example.com/portrait.jpg",
+    }
+
+    resp = await client.get(CALLBACK_URL)
+
+    assert resp.status_code == 303
+    assert resp.headers["location"] == config.FRONTEND_URL
+
+    user = (await db.execute(select(User))).scalar_one()
+    assert user.email == member(config)
+    assert user.first_name == "Test"
+    assert user.last_name == "Er"
+    assert user.picture_url == "https://example.com/portrait.jpg"
+    assert (
+        read_session_token(resp.cookies[SESSION_COOKIE_NAME], TEST_SETTINGS)
+        == user.id
+    )
+
+
+async def test_callback_updates_a_known_user(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    provider: FakeProvider,
+    config: Settings,
+) -> None:
+    db.add(User(email=member(config), first_name="Old", last_name="Name"))
+    await db.commit()
+    provider.claims = {
+        "email": member(config),
+        "email_verified": True,
+        "given_name": "New",
+        "family_name": "Name",
+    }
+
+    resp = await client.get(CALLBACK_URL)
+
+    assert resp.status_code == 303
+    user = (await db.execute(select(User))).scalar_one()
+    assert user.first_name == "New"
+
+
+async def test_callback_turns_away_another_domain(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    provider: FakeProvider,
+    config: Settings,
+) -> None:
+    provider.claims = {
+        "email": "outsider@elsewhere.example",
+        "email_verified": True,
+    }
+
+    resp = await client.get(CALLBACK_URL)
+
+    assert resp.status_code == 303
+    assert resp.headers["location"] == f"{config.FRONTEND_URL}/?error=domain"
+    assert SESSION_COOKIE_NAME not in resp.cookies
+    assert (await db.execute(select(User))).first() is None
+
+
+async def test_callback_turns_away_an_unverified_address(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    provider: FakeProvider,
+    config: Settings,
+) -> None:
+    provider.claims = {"email": member(config), "email_verified": False}
+
+    resp = await client.get(CALLBACK_URL)
+
+    assert resp.status_code == 303
+    assert resp.headers["location"] == f"{config.FRONTEND_URL}/?error=domain"
+    assert (await db.execute(select(User))).first() is None
+
+
+async def test_callback_sends_a_refused_exchange_back_with_an_error(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    provider: FakeProvider,
+    config: Settings,
+) -> None:
+    provider.refusal = OAuthError(error="access_denied")
+
+    resp = await client.get(CALLBACK_URL)
+
+    assert resp.status_code == 303
+    assert resp.headers["location"] == f"{config.FRONTEND_URL}/?error=google"
+    assert SESSION_COOKIE_NAME not in resp.cookies
+    assert (await db.execute(select(User))).first() is None
+
+
+async def test_every_operation_but_the_public_ones_needs_a_session(
+    client: httpx2.AsyncClient,
+) -> None:
+    operations = served_operations()
+    guarded = [
+        (method, path, name)
+        for method, path, name in operations
+        if name not in PUBLIC_OPERATIONS
+    ]
+
+    assert PUBLIC_OPERATIONS.issubset(name for _, _, name in operations)
+    assert guarded
+    for method, path, name in guarded:
+        resp = await client.request(method, path)
+        assert resp.status_code == 401, name
+
+
+async def test_me_returns_the_signed_in_user(
+    client: httpx2.AsyncClient, db: AsyncSession, config: Settings
+) -> None:
+    user = User(email=member(config), first_name="Test", last_name="Er")
+    db.add(user)
+    await db.commit()
+    client.cookies.set(
+        SESSION_COOKIE_NAME, create_session_token(user.id, TEST_SETTINGS)
+    )
+
+    resp = await client.get(ME_URL)
+
+    assert resp.status_code == 200
+    assert resp.json() == {
+        "id": user.id,
+        "email": member(config),
+        "first_name": "Test",
+        "last_name": "Er",
+        "picture_url": None,
+        "is_superuser": False,
+    }
+
+
+async def test_me_turns_away_a_deleted_user(client: httpx2.AsyncClient) -> None:
+    client.cookies.set(
+        SESSION_COOKIE_NAME, create_session_token(404, TEST_SETTINGS)
+    )
+
+    resp = await client.get(ME_URL)
+
+    assert resp.status_code == 401
+
+
+async def test_logout_clears_the_session(
+    client: httpx2.AsyncClient, db: AsyncSession, config: Settings
+) -> None:
+    user = User(email=member(config))
+    db.add(user)
+    await db.commit()
+    client.cookies.set(
+        SESSION_COOKIE_NAME, create_session_token(user.id, TEST_SETTINGS)
+    )
+
+    resp = await client.post("/api/v1/auth/logout")
+
+    assert resp.status_code == 204
+    set_cookie = resp.headers["set-cookie"]
+    assert set_cookie.startswith(f'{SESSION_COOKIE_NAME}=""')
+    assert "Max-Age=0" in set_cookie
+
+
+async def test_the_dev_cookie_signs_nobody_in_without_dev_auth(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    client.cookies.set(DEV_USER_COOKIE_NAME, "anyone@elsewhere.example")
+
+    resp = await client.get(ME_URL)
+
+    assert resp.status_code == 401
+    assert (await db.execute(select(User))).first() is None
+
+
+@dev_auth
+async def test_the_dev_cookie_adds_a_new_user(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    client.cookies.set(DEV_USER_COOKIE_NAME, "anyone@elsewhere.example")
+
+    resp = await client.get(ME_URL)
+
+    assert resp.status_code == 200
+    user = (await db.execute(select(User))).scalar_one()
+    assert user.email == "anyone@elsewhere.example"
+    assert resp.json()["id"] == user.id
+
+
+@dev_auth
+async def test_the_dev_cookie_signs_in_a_known_user(
+    client: httpx2.AsyncClient, db: AsyncSession, config: Settings
+) -> None:
+    user = User(email=member(config), first_name="Test")
+    db.add(user)
+    await db.commit()
+    client.cookies.set(DEV_USER_COOKIE_NAME, member(config))
+
+    resp = await client.get(ME_URL)
+
+    assert resp.status_code == 200
+    assert resp.json()["id"] == user.id
+    assert resp.json()["first_name"] == "Test"
+
+
+@dev_auth
+async def test_a_session_outranks_the_dev_cookie(
+    client: httpx2.AsyncClient, db: AsyncSession, config: Settings
+) -> None:
+    user = User(email=member(config))
+    db.add(user)
+    await db.commit()
+    client.cookies.set(
+        SESSION_COOKIE_NAME, create_session_token(user.id, TEST_SETTINGS)
+    )
+    client.cookies.set(DEV_USER_COOKIE_NAME, "someone@elsewhere.example")
+
+    resp = await client.get(ME_URL)
+
+    assert resp.json()["id"] == user.id
+    assert len((await db.execute(select(User))).all()) == 1
+
+
+def served_operations() -> list[tuple[str, str, str]]:
+    """List the method, a path, and the name of every operation served.
+
+    Each path parameter takes the value 1.
+    """
+    return [
+        (
+            method.upper(),
+            re.sub(r"\{[^}]+\}", "1", path),
+            operation["operationId"],
+        )
+        for path, methods in app.openapi()["paths"].items()
+        for method, operation in methods.items()
+    ]

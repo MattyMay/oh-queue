@@ -1,0 +1,37 @@
+{
+  "name": "oh-queue",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "FastAPI + Postgres + Vue monorepo",
+  "scripts": {
+    "presetup": "node -e \"const [major, minor] = process.versions.node.split('.').map(Number); if (major < 22 || (major === 22 && minor < 18)) { console.error('Install Node.js 22.18 or newer first (found ' + process.versions.node + '): https://nodejs.org/'); process.exit(1) }\"",
+    "setup": "node scripts/setup.ts",
+    "dev:frontend": "npm --prefix apps/frontend run dev",
+    "dev:backend": "cd apps/backend && uv run fastapi dev app/main.py",
+    "build:frontend": "npm --prefix apps/frontend run build",
+    "test:frontend": "npm --prefix apps/frontend run test:unit",
+    "test:backend": "cd apps/backend && uv run pytest",
+    "test:e2e": "npm --prefix e2e run test:e2e",
+    "check": "check-runner",
+    "check-static": "check-runner --exclude-tags runs-code",
+    "check:backend": "check-runner --cwd apps/backend",
+    "check:frontend": "check-runner --cwd apps/frontend",
+    "check:e2e": "check-runner --cwd e2e",
+    "check:scripts": "check-runner --cwd scripts",
+    "migration": "cd apps/backend && uv run alembic revision --autogenerate -m",
+    "migrate": "cd apps/backend && uv run alembic upgrade head",
+    "generate": "cd apps/backend && uv run python -m scripts.openapi && npm --prefix ../frontend run generate:client",
+    "fix": "npm run generate && npm run fix:backend && npm run fix:frontend && npm run fix:e2e && npm run fix:scripts",
+    "fix:backend": "cd apps/backend && uv run ruff check . --fix && uv run ruff format .",
+    "fix:frontend": "npm --prefix apps/frontend run lint && npm --prefix apps/frontend run format",
+    "fix:e2e": "npm --prefix e2e run lint && npm --prefix e2e run format",
+    "fix:scripts": "npm --prefix scripts run lint && npm --prefix scripts run format"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "devDependencies": {
+    "check-runner": "^0.1.0"
+  }
+}

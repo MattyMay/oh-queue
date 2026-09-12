@@ -1,0 +1,131 @@
+[project]
+name = "backend"
+version = "0.0.0"
+description = "oh-queue FastAPI backend"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]>=0.115",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "asyncpg>=0.30",
+    "alembic>=1.14",
+    "pydantic-settings>=2.7",
+    "authlib>=1.8",
+    "httpx2>=2.12",
+    "itsdangerous>=2.2",
+    "pyjwt>=2.10",
+    "python-dateutil>=2.9",
+    "icalendar>=7.3.0",
+    "recurring-ical-events>=3.8.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "ruff>=0.9",
+    "pyright>=1.1.414",
+    "types-authlib>=1.8.0.20260911",
+    "debugpy>=1.8.21",
+    "import-linter>=2.15",
+    "types-python-dateutil>=2.9.0.20260807",
+    "time-machine>=3.5.1",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 80
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "I", "UP", "B",
+    "ANN", "ARG", "D", "ASYNC", "BLE", "C4", "DTZ", "EM", "ERA", "FBT", "FURB", "G", "N",
+    "PERF", "PGH", "PIE", "PL", "PT", "RET", "RUF", "S", "SIM", "T10", "T20", "TID", "TRY",
+]
+ignore = ["D100", "D104", "D107"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"unittest.mock".msg = "Inject the dependency instead. See AGENTS.md."
+"pytest.MonkeyPatch".msg = "Inject the dependency instead. See AGENTS.md."
+"os.environ".msg = "Add a field to Settings in app/core/config.py and read it from there. A route takes AppSettings from app/api/deps.py."
+"os.getenv".msg = "Add a field to Settings in app/core/config.py and read it from there. A route takes AppSettings from app/api/deps.py."
+"sqlalchemy.create_engine".msg = "All database I/O is async. Use sqlalchemy.ext.asyncio.create_async_engine. A route reaches the database through a service; see 'Layers' in AGENTS.md."
+"sqlalchemy.engine_from_config".msg = "All database I/O is async. Use sqlalchemy.ext.asyncio.async_engine_from_config."
+"sqlalchemy.orm.Session".msg = "All database I/O is async. Use sqlalchemy.ext.asyncio.AsyncSession. A route reaches the database through a service; see 'Layers' in AGENTS.md."
+"sqlalchemy.orm.sessionmaker".msg = "All database I/O is async. Use sqlalchemy.ext.asyncio.async_sessionmaker."
+"sqlalchemy.orm.relationship".msg = "An async session cannot load a relationship when code reads it. Use relationship from app/db/base.py, and load the relationship in the query."
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "FBT001", "D103"]
+"alembic/versions/**" = ["D"]
+"scripts/**" = ["T201"]
+"app/debug.py" = ["T100"]
+
+[tool.importlinter]
+root_packages = ["app", "scripts"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Each layer imports only the layers below it"
+type = "layers"
+layers = [
+    "app.main",
+    "app.api",
+    "app.schemas",
+    "app.services",
+    "app.models",
+    "app.db",
+    "app.core",
+]
+
+[[tool.importlinter.contracts]]
+name = "The API layer reaches the database only through services"
+type = "forbidden"
+source_modules = ["app.api", "app.schemas"]
+forbidden_modules = ["sqlalchemy", "app.models", "app.db"]
+allow_indirect_imports = true
+ignore_imports = [
+    "app.api.deps -> sqlalchemy",
+    "app.api.deps -> app.db.session",
+]
+
+[[tool.importlinter.contracts]]
+name = "The API layer does not act as the system"
+type = "forbidden"
+source_modules = ["app.api"]
+forbidden_modules = ["app.services.system"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Services know nothing about HTTP or the API schemas"
+type = "forbidden"
+source_modules = ["app.services"]
+forbidden_modules = ["fastapi", "starlette", "app.schemas"]
+
+[[tool.importlinter.contracts]]
+name = "The operator scripts act through services"
+type = "forbidden"
+source_modules = [
+    "scripts.superuser",
+    "scripts.seed",
+    "scripts.sync_calendars",
+]
+forbidden_modules = ["sqlalchemy", "app.models"]
+allow_indirect_imports = true
+
+[tool.pyright]
+include = ["app", "tests", "scripts"]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

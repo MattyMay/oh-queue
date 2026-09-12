@@ -1,0 +1,8 @@
+# See the repo-root .gitignore for the rules that hold everywhere.
+# Build output
+dist/
+# Test coverage
+coverage/
+# Vite
+*.local
+*.timestamp-*-*.mjs

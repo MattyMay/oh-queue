@@ -1,0 +1,109 @@
+# Containerized development environment with hot reload.
+#
+#   docker compose up            # start db + backend + frontend (hot reload)
+#   docker compose up -d db      # start only Postgres
+#   docker compose down          # stop (keeps the database volume)
+#   docker compose down -v       # stop and wipe the database volume
+#
+# Frontend (Vite HMR):  http://localhost:5173
+# Backend  (FastAPI):   http://localhost:8000
+# API docs:             http://localhost:5173/api/docs
+#
+# Source is bind-mounted into the backend and frontend containers, so edits on
+# the host reload automatically. This is a DEV setup (dev defaults, no TLS);
+# a production compose will live in docker-compose.prod.yml later.
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ohqueue}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ohqueue}
+      POSTGRES_DB: ${POSTGRES_DB:-ohqueue}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ohqueue} -d ${POSTGRES_DB:-ohqueue}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./apps/backend
+      target: dev
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: &backend-environment
+      POSTGRES_USER: ${POSTGRES_USER:-ohqueue}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ohqueue}
+      POSTGRES_DB: ${POSTGRES_DB:-ohqueue}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      ALLOWED_EMAIL_DOMAIN: ${ALLOWED_EMAIL_DOMAIN:-umich.edu}
+      # This compose file is for development, where a `dev_user=<email>`
+      # cookie stands in for signing in with Google. Set DEV_AUTH=false in
+      # .env to work against Google.
+      DEV_AUTH: ${DEV_AUTH:-true}
+      SECRET_KEY: ${SECRET_KEY:-dev-insecure-secret-change-me-in-production}
+    ports:
+      - "8000:8000"
+      # debugpy, for an editor's debugger. Map apps/backend to /app.
+      - "5678:5678"
+    # Bind-mount the source for hot reload. The venv lives at /opt/venv in the
+    # image, so mounting over /app doesn't clobber it.
+    volumes:
+      - ./apps/backend:/app
+    # Apply migrations, then start the auto-reloading dev server. It serves
+    # app.debug, which listens for a debugger on port 5678. Uvicorn, not
+    # `fastapi dev`, because its reloader does not import the app.
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.debug:app --reload --host 0.0.0.0 --port 8000"
+
+  # Syncs the calendars that queues take their open times from. It waits for
+  # the backend, which applies the migrations.
+  calendar-sync:
+    build:
+      context: ./apps/backend
+      target: dev
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    environment: *backend-environment
+    volumes:
+      - ./apps/backend:/app
+    command: python -m scripts.sync_calendars --every ${CALENDAR_SYNC_SECONDS:-900}
+
+  frontend:
+    build:
+      context: ./apps/frontend
+      target: dev
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      # The Vite dev-server proxy runs inside this container, so it reaches the
+      # backend by its compose service name.
+      VITE_API_PROXY_TARGET: http://backend:8000
+    ports:
+      - "5173:5173"
+    # Bind-mount the source for HMR, but keep the image's node_modules (built
+    # for the container) in a named volume so the host mount can't shadow it.
+    # The volume outlives image rebuilds, so the start script installs again
+    # when package-lock.json changes.
+    volumes:
+      - ./apps/frontend:/app
+      - frontend_node_modules:/app/node_modules
+
+volumes:
+  db_data:
+  frontend_node_modules:

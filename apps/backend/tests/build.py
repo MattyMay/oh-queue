@@ -1,0 +1,23 @@
+"""Build the services on one session, wired the way `api/deps.py` wires them."""
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.services.access import AccessService
+from app.services.calendars import CalendarFeed, CalendarService
+from app.services.queues import QueueService
+from app.services.schedules import ScheduleService
+
+
+def queue_service(db: AsyncSession) -> QueueService:
+    """Return the queue service on a session."""
+    return QueueService(db, AccessService(db))
+
+
+def schedule_service(db: AsyncSession) -> ScheduleService:
+    """Return the schedule service on a session."""
+    return ScheduleService(db, queue_service(db))
+
+
+def calendar_service(db: AsyncSession, feed: CalendarFeed) -> CalendarService:
+    """Return the calendar service on a session, reading `feed`."""
+    return CalendarService(db, AccessService(db), queue_service(db), feed)

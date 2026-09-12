@@ -1,0 +1,40 @@
+@import './base.css';
+
+#app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem;
+  font-weight: normal;
+}
+
+a,
+.green {
+  color: var(--color-link);
+  transition: 0.4s;
+  padding: 3px;
+}
+
+@media (hover: hover) {
+  a:hover {
+    background-color: color-mix(in srgb, var(--color-link) 20%, transparent);
+  }
+}
+
+button {
+  font: inherit;
+  color: var(--color-heading);
+  background: var(--color-background-mute);
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 0.25em 0.75em;
+  cursor: pointer;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

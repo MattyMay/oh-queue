@@ -1,0 +1,36 @@
+import pytest
+
+from app.core.config import DEFAULT_SECRET_KEY
+from app.main import create_app
+from tests.conftest import TEST_SETTINGS
+
+
+def test_the_app_refuses_dev_auth_with_secure_cookies() -> None:
+    config = TEST_SETTINGS.model_copy(
+        update={"DEV_AUTH": True, "SECURE_COOKIES": True}
+    )
+
+    with pytest.raises(RuntimeError):
+        create_app(config)
+
+
+def test_the_app_refuses_the_development_secret_key_with_secure_cookies() -> (
+    None
+):
+    config = TEST_SETTINGS.model_copy(
+        update={"SECRET_KEY": DEFAULT_SECRET_KEY, "SECURE_COOKIES": True}
+    )
+
+    with pytest.raises(RuntimeError):
+        create_app(config)
+
+
+def test_the_app_starts_with_secure_cookies_and_a_real_key() -> None:
+    config = TEST_SETTINGS.model_copy(
+        update={
+            "SECRET_KEY": "a-random-production-key-of-32-bytes-or-more",
+            "SECURE_COOKIES": True,
+        }
+    )
+
+    create_app(config)

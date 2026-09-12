@@ -1,0 +1,42 @@
+{
+  "name": "e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pretest:e2e": "node check-stack.js",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "lint": "eslint . --fix --max-warnings 0",
+    "format": "prettier --write .",
+    "check": "check-runner",
+    "check:types": "tsc",
+    "check:lint": "eslint . --max-warnings 0",
+    "check:format": "prettier --check .",
+    "check:test": "npm run test:e2e",
+    "install-browsers": "playwright install --with-deps chromium firefox webkit"
+  },
+  "checkRunner": {
+    "tags": {
+      "test": [
+        "runs-code"
+      ]
+    }
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.63.0",
+    "@tsconfig/node24": "^24.0.5",
+    "@types/node": "^24.13.4",
+    "eslint": "^10.10.0",
+    "eslint-plugin-playwright": "^2.11.0",
+    "globals": "^17.12.0",
+    "prettier": "^3.9.5",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.70.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

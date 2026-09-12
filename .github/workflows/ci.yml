@@ -1,0 +1,156 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main, 'release/**']
+  pull_request:
+
+# A new push to an open pull request cancels that pull request's older run.
+# Nothing else cancels: main gets its own group so every commit is checked,
+# and a newly opened pull request starts a group of its own.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+
+    # The tests run against Postgres, the database the app runs on.
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ohqueue
+          POSTGRES_PASSWORD: ohqueue
+          POSTGRES_DB: ohqueue
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install the check runner
+        run: npm ci
+
+      # Sync once. The checks run in parallel and must not race to build the
+      # same virtual environment.
+      - name: Install dependencies
+        run: uv sync --frozen
+        working-directory: apps/backend
+
+      - run: npm run check:backend
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/frontend/package-lock.json
+
+      - name: Install the check runner
+        run: npm ci
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: apps/frontend
+
+      - run: npm run check:frontend
+
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            scripts/package-lock.json
+
+      - name: Install the check runner
+        run: npm ci
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: scripts
+
+      - run: npm run check:scripts
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            e2e/package-lock.json
+
+      - name: Install the check runner
+        run: npm ci
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: e2e
+
+      - name: Install browsers
+        run: npm run install-browsers
+        working-directory: e2e
+
+      - name: Start the stack
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait
+
+      # Compose reports the containers as started, not as serving. Poll the
+      # health endpoint through the frontend proxy, which is what the tests use.
+      - name: Wait for the stack
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:5173/api/v1/health/db >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "stack did not become ready in time" >&2
+          exit 1
+
+      - run: npm run check:e2e
+
+      - name: Collect the stack logs
+        if: failure()
+        run: docker compose logs --no-color
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+          retention-days: 7

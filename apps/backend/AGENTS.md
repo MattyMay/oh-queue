@@ -1,0 +1,292 @@
+# backend
+
+FastAPI + SQLAlchemy 2.0 (async) + Alembic, managed with
+[uv](https://docs.astral.sh/uv/).
+
+## Commands
+
+```bash
+uv sync                             # install the dependencies
+uv run pytest                       # tests (needs Postgres)
+uv run ruff check . --fix           # lint
+uv run ruff format .                # format
+uv run pyright                      # type check, strict
+npx check-runner                    # every check, in parallel
+```
+
+The tests and the `migrations` check need Postgres: `docker compose up -d
+db` from the repo root.
+
+## Where things go
+
+To add an endpoint: add a method to a service in `services/`, add the
+request and response schemas in `schemas/`, and write the route in a module
+under `api/routes/`, one module for each resource. Mount a new module in
+`api/router.py`, and register a new model module in
+`app/models/__init__.py`. `tests/test_wiring.py` fails when you forget
+either.
+
+Route function names must be unique across the app. Each operation in the
+schema takes the name of its route function, and the frontend client
+takes its names from those.
+
+Put a test in the directory of the layer it calls: `tests/api/`,
+`tests/services/`, `tests/models/`, `tests/db/`, or `tests/core/`. A test
+that sends requests through `client` belongs in `tests/api/`, even when it
+also reads the database.
+
+## Layers
+
+Each layer imports only the layers below it:
+
+```
+main → api → schemas → services → models → db → core
+```
+
+- **`api/`** speaks HTTP. A route reads the request, calls a service, and
+  builds the `*Public` schema from what the service returns. It does not
+  import `sqlalchemy`, `app.models`, or `app.db`. Only `api/deps.py` sees
+  the database session: it builds the services from it.
+- **`schemas/`** is the shape of the API. A `*Public` schema has an `of`
+  classmethod that builds it from a service's type, with its constructor.
+  Then Pyright checks each field. Do not set `from_attributes`, and do not
+  build a schema with `model_validate`: Pyright cannot check either.
+  `tests/test_wiring.py` fails when a schema sets `from_attributes`. A
+  schema imports service types and `core/`, not models or the database.
+- **`services/`** is what the app does. A service is a class that takes its
+  dependencies, such as the session and the settings, in its constructor.
+  It does not import `fastapi`, `starlette`, or `app.schemas`.
+- **`core/`** holds what every layer shares, such as `Role`.
+
+A service returns its own types, not models. Each one is a
+`@dataclass(frozen=True, slots=True, kw_only=True)` in the service's
+module, with the model's plain name: `services.courses.Course`. Inside a
+service, write the model as `models.Course`. A new field on a model
+reaches the API only when you add it to the dataclass and to the schema.
+
+A service refuses a request with an error from `services/errors.py`.
+`api/errors.py` gives each error its status. A route catches a service
+error only when the answer is not JSON, such as a redirect.
+
+The `layers` check (`uv run lint-imports`) holds these rules. Its
+contracts are in `[tool.importlinter]` in `pyproject.toml`.
+
+## Transactions
+
+A request is one transaction. `get_db` in `api/deps.py` commits it after
+the route returns, and rolls it back when the route raises. A refused
+request therefore changes nothing. Keep `scope="function"` on `get_db`.
+With the default scope, FastAPI commits after it sends the response, so a
+commit that fails still answers 200.
+
+A service does not commit and does not roll back. Then services compose:
+one service can call another, and a route can call two, in one
+transaction.
+
+- **Flush when you need the database's answer**, such as a new id, or a
+  constraint that must refuse a change while the service can still raise.
+- **Let a unique constraint refuse a duplicate.** A check before the
+  insert is not enough: two requests can both pass it. Use `db.add` for a
+  row that cannot repeat another, such as one with only a generated key.
+  When a caller can cause a duplicate, insert like this:
+
+  ```python
+  row = await db.scalar(
+      insert(models.Queue)  # from sqlalchemy.dialects.postgresql
+      .values(course_id=course_id, name=name)
+      .on_conflict_do_nothing(
+          index_elements=[models.Queue.course_id, func.lower(models.Queue.name)]
+      )
+      .returning(models.Queue)
+  )
+  ```
+
+  Give the columns or expressions of one unique index. The statement
+  returns the new row as a model in the session, or `None` for a
+  duplicate. Raise `ConflictError` when a duplicate is an error. Read the
+  row that is there when it is not, as `find_or_add_row` does.
+- **Catch a duplicate on update.** `UPDATE` has no `ON CONFLICT`. When a
+  caller can change a row so that it repeats another, such as a rename,
+  run the update in a savepoint (`db.begin_nested()`). Catch the
+  `IntegrityError` of that unique index only, and raise `ConflictError`.
+- **Change state with a conditional update.** Two users can act on one
+  row at once, such as two staff members who help the same student. Do
+  not read the state, check it in Python, and then write it. Put the
+  check in the statement:
+
+  ```python
+  row = await db.scalar(
+      update(models.QueueEntry)
+      .where(models.QueueEntry.id == entry_id, models.QueueEntry.status == "waiting")
+      .values(status="helping", helper_id=actor.id)
+      .returning(models.QueueEntry)
+  )
+  ```
+
+  No row back means that another request changed the row first: raise
+  `ConflictError`. A rule over many rows, such as "one open entry for each
+  student in a queue", is a partial unique index. Insert against it with
+  `on_conflict_do_nothing`.
+- **Keep a write that a failure must not undo.** Raising rolls back the
+  whole request. When the service must keep a record of a failure, such
+  as a calendar's sync error, return the failure as a value. The route
+  then returns an error response, and does not raise.
+- **Send events after the commit.** An SSE subscriber must see a change
+  only when it is committed. So a service records an event, and the
+  boundary sends it after the commit, with Postgres `NOTIFY`. Each SSE
+  route `LISTEN`s. Then every backend process gets every event. Do not
+  keep subscribers in the memory of one process. Nothing sends events
+  yet. Build that hook with the first event.
+- **Do not hold a transaction open.** A streaming route, such as SSE, does
+  not take `_Db`. It opens a short transaction each time it reads.
+
+Code outside a request, such as a script, opens its own transaction with
+`new_transaction()`. Work whose pieces are independent, such as syncing
+each calendar, opens one transaction for each piece, so that one failure
+does not undo the others.
+
+## Check permissions
+
+Services check permissions, not routes. A service method that acts for
+someone takes an `actor` first: the signed-in user, or `SYSTEM`.
+
+- Check a permission with `AccessService.require_role` or
+  `require_superuser`. `AccessService` decides. It does not load the rows
+  that services act on.
+- A super user has the admin role in every course, with no membership.
+- A service that needs another service's row loads it through that
+  service's `load(actor, id, minimum)`, which checks the role. For
+  example, `ScheduleService` takes `QueueService` and calls
+  `QueueService.load`. Do not call `db.get(models.Queue, ...)` outside
+  `QueueService`. Then no method can forget the check. A new resource
+  whose rows other services need gets its own `load`.
+- Routes call the methods that return the service's own types, such as
+  `get`, not `load`.
+- `SYSTEM` is the app itself, acting for an operator at the command line.
+  It passes every check. Scripts act as it. The API layer must not import
+  it.
+
+Declare every answer a route can give, from `api/responses.py`, such as
+`responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND}`. A route that reads
+the session takes `CurrentUser` and declares `UNAUTHORIZED`.
+
+Scripts act through services, never through models or SQL. The `layers`
+check holds them to that.
+
+## Models and migrations
+
+```bash
+npm run migration -- "<describe the change>"   # from the repo root
+```
+
+- Register a new model in `app/models/__init__.py` before you generate.
+  Autogenerate sees only the models imported there.
+- Upgrade the database to head before you generate a migration.
+  Autogenerate compares the models with the database, not with the
+  migration files, so a database behind head gives a migration that
+  repeats older changes.
+- Read each generated migration. Autogenerate writes a rename as a drop
+  and an add, and it does not see a new value in a Postgres enum. Add an
+  enum value by hand, with `ALTER TYPE ... ADD VALUE`.
+- When a migration changes a column's type, make sure the old values
+  convert.
+
+The tests build their tables from the models, so they cannot see a bad
+migration. The `migrations` check does: it runs every migration on an
+empty database, and compares the result with the models.
+
+Store times like this:
+
+- An instant is `DateTime(timezone=True)`, in UTC. Get the current one
+  with `datetime.now(UTC)`, never a naive `datetime.now()`.
+- A wall time, such as when a schedule starts, has no zone. It is in the
+  course's time zone. Name the column or its docstring so that a reader
+  knows.
+
+Name each table in singular snake_case, after what one row is, such as
+`course_member`. Do not use a word that Postgres reserves: raw SQL does not
+quote it, so `SELECT * FROM user` reads the current database role. Add a
+word instead: the table for `User` is `user_account`. The `tables` check
+holds these rules.
+
+Declare each relationship with `relationship` from `app/db/base.py`. It
+sets `lazy="raise"`, because an async session cannot run SQL when code
+reads an attribute. Load a relationship in the query that needs it:
+`selectinload` for a collection, `joinedload` for a single object. Set
+another `lazy` on the model only when every query needs the relationship
+and it is small.
+
+A queue takes its open times from schedules or from a calendar, never
+both. The database holds it to that, through `queue.hours_source`. A
+service that adds the first row of a source sets it, and a service that
+deletes the last row clears it. A new source of open times follows the
+same pattern.
+
+A calendar's URL is a secret: it can read the whole calendar. Do not
+return it from the API, and do not put it in an error message or a log.
+
+## Response bodies
+
+- A route that answers 2xx with JSON returns a named `*Public` schema. The
+  frontend checks a body at runtime only against a named schema. A `dict`,
+  a plain value, or a union in the return type gets none.
+- A route that returns one of several shapes returns a `RootModel` union
+  with a `*Public` name, such as `QueueForRolePublic`. Give the shapes a
+  field that tells them apart, and set it as the discriminator.
+- A route that returns a list returns an object, with the items in its
+  `data` field, such as `CoursesWithRolePublic`. The object can take more
+  fields later, such as a page cursor, without breaking callers.
+- A route that redirects declares it, so the schema shows no body:
+  `status_code=status.HTTP_303_SEE_OTHER, response_class=RedirectResponse`.
+
+Name each schema with its resource and a suffix from `SUFFIXES` in
+`scripts/schema_names.py`, such as `QueueCreate` or `QueuePublic`. The
+suffix says how a route may use the schema. A `PUT` or `PATCH` body is an
+`Update` schema, never a `Create` schema, because an update changes a
+resource that exists. A `Create` schema may sit inside it, for a new
+nested resource. Before you add more exceptions like that one, think
+about a route for the nested resource instead. To allow a new kind of
+schema, add its suffix to `SUFFIXES`.
+
+The `schema` check holds every rule in this section.
+
+## Settings
+
+Add a setting to `Settings` in `app/core/config.py`. Do not read
+`os.environ`.
+
+Pass the settings to what needs them, so that a test can change them:
+
+- A route takes `AppSettings` from `api/deps.py`.
+- A service takes `Settings` in its constructor.
+- A function in `core/` takes `Settings` as a parameter, as
+  `create_session_token` does.
+
+Do not import the module-level `settings` anywhere else.
+`tests/test_wiring.py` fails when a route or service module does.
+
+## Tests
+
+All I/O is async. Do not add a sync database call. `async def test_...`
+needs no marker.
+
+- The tests build their tables once for each run, in
+  `<POSTGRES_DB>_test`. The `db` fixture empties every table before each
+  test. The tests commit for real.
+- The `client` fixture shares the `db` session with the app. So an API
+  test cannot see whether a request committed. To test the request's
+  transaction itself, give the app its own sessions, as
+  `tests/api/test_transactions.py` does.
+- Setup that calls a service and must commit its work wraps the call in
+  `transaction(db)`. Otherwise a request that rolls back takes the setup
+  with it.
+- `tests/build.py` builds services with their dependencies, wired the way
+  `api/deps.py` wires them.
+- Give each outside dependency a fake through `app.dependency_overrides`,
+  as `conftest.py` does for Google and the calendar feeds.
+- To test a race, hold a row in an open transaction on `other_db`, start
+  the service call as a task, and wait until it blocks. Poll `pg_locks`,
+  not `pg_stat_activity`: Postgres takes a snapshot of
+  `pg_stat_activity` once for each transaction, so the second read in a
+  transaction does not change. See
+  `test_grant_finds_a_user_another_transaction_adds_at_once`.

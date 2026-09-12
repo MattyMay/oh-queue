@@ -1,0 +1,63 @@
+from fastapi import FastAPI
+from fastapi.routing import APIRoute
+from starlette.middleware.sessions import SessionMiddleware
+
+from app.api.errors import add_error_handlers
+from app.api.router import api_router
+from app.core.config import DEFAULT_SECRET_KEY, Settings, settings
+
+
+def create_app(config: Settings) -> FastAPI:
+    """Build the app with its middleware and routes.
+
+    Args:
+        config: The settings the app runs on.
+
+    Raises:
+        RuntimeError: If `DEV_AUTH` is on, or `SECRET_KEY` has its
+            development value, where cookies are secure.
+    """
+    if config.DEV_AUTH and config.SECURE_COOKIES:
+        msg = (
+            "DEV_AUTH signs anyone in without Google. Turn it off where the "
+            "site is served over HTTPS (SECURE_COOKIES=true)."
+        )
+        raise RuntimeError(msg)
+    if config.SECRET_KEY == DEFAULT_SECRET_KEY and config.SECURE_COOKIES:
+        msg = (
+            "SECRET_KEY has its development value, so anyone can sign a "
+            "session. Set a random value where the site is served over HTTPS "
+            "(SECURE_COOKIES=true)."
+        )
+        raise RuntimeError(msg)
+
+    app = FastAPI(
+        title=config.PROJECT_NAME,
+        openapi_url=f"{config.API_V1_PREFIX}/openapi.json",
+        docs_url="/api/docs",
+        redoc_url="/api/redoc",
+        swagger_ui_oauth2_redirect_url="/api/docs/oauth2-redirect",
+        generate_unique_id_function=_operation_id,
+    )
+
+    # Holds the OAuth state and nonce between the redirect to Google and the
+    # callback. It is not the sign-in session; that is a signed cookie.
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=config.SECRET_KEY,
+        session_cookie="oh_queue_oauth",
+        same_site="lax",
+        https_only=config.SECURE_COOKIES,
+    )
+
+    add_error_handlers(app)
+    app.include_router(api_router, prefix=config.API_V1_PREFIX)
+    return app
+
+
+def _operation_id(route: APIRoute) -> str:
+    """Name an operation after its route function, for generated clients."""
+    return route.name
+
+
+app = create_app(settings)

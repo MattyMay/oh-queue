@@ -1,0 +1,17 @@
+{
+  "lint": "uv run ruff check .",
+  "format": "uv run ruff format --check .",
+  "types": "uv run pyright",
+  "layers": "uv run lint-imports",
+  "test": {
+    "command": "uv run pytest",
+    "tags": ["runs-code"]
+  },
+  "schema": "uv run python -m scripts.openapi --check",
+  "tables": "uv run python -m scripts.table_names",
+  "relationships": "uv run python -m scripts.relationships",
+  "migrations": {
+    "command": "uv run python -m scripts.migrations",
+    "tags": ["runs-code"]
+  }
+}

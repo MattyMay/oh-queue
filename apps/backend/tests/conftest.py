@@ -1,0 +1,221 @@
+import asyncio
+from collections.abc import AsyncGenerator
+from typing import Any, NoReturn, override
+from urllib.parse import urlencode
+
+import httpx2
+import pytest
+from authlib.integrations.starlette_client import OAuthError
+from httpx2 import ASGITransport
+from sqlalchemy import TextClause, text
+from sqlalchemy.engine import URL, make_url
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    create_async_engine,
+)
+from sqlalchemy.pool import NullPool
+from starlette.requests import Request
+from starlette.responses import RedirectResponse, Response
+
+from app.api.deps import get_calendar_feed, get_db, get_google_client
+from app.core.config import Settings, get_settings, settings
+from app.core.oauth import OAuthClient
+from app.db.base import Base
+from app.db.session import session_factory, transaction
+from app.main import app
+from app.services.calendars import CalendarFeed
+from app.services.errors import CalendarSyncError
+
+TEST_DATABASE = f"{settings.POSTGRES_DB}_test"
+
+# The tests state the configuration they run against, so that the machine
+# running them cannot change what they mean.
+TEST_SETTINGS = settings.model_copy(
+    update={
+        "ALLOWED_EMAIL_DOMAIN": "school.example",
+        "BACKEND_URL": "http://backend.example",
+        "FRONTEND_URL": "http://frontend.example",
+        "DEV_AUTH": False,
+    }
+)
+
+
+class FakeProvider(OAuthClient):
+    """Stands in for the identity provider.
+
+    It answers with the claims the test gives it.
+    """
+
+    def __init__(self) -> None:
+        self.claims: dict[str, Any] = {}
+        self.refusal: OAuthError | None = None
+
+    @override
+    async def authorize_redirect(
+        self, request: Request, redirect_uri: str, **kwargs: str
+    ) -> Response:
+        """Answer the way a provider does: a redirect carrying the request."""
+        return RedirectResponse(
+            f"{redirect_uri}?{urlencode(kwargs)}", status_code=302
+        )
+
+    @override
+    async def authorize_access_token(self, request: Request) -> dict[str, Any]:
+        """Answer the token exchange with the claims the test set.
+
+        Raises:
+            OAuthError: The refusal the test set, if any.
+        """
+        if self.refusal is not None:
+            raise self.refusal
+        return {"userinfo": self.claims}
+
+
+class FakeCalendarFeed:
+    """Stands in for the network, with the feeds a test sets.
+
+    A URL with no feed answers as a feed that is not found.
+    """
+
+    def __init__(self) -> None:
+        self.feeds: dict[str, bytes] = {}
+
+    async def fetch(self, url: str) -> bytes:
+        """Return the feed the test set for a URL."""
+        if url not in self.feeds:
+            msg = "The calendar answered with status 404"
+            raise CalendarSyncError(msg)
+        return self.feeds[url]
+
+
+@pytest.fixture
+def calendar_feed() -> FakeCalendarFeed:
+    """The calendar feeds the app reads."""
+    return FakeCalendarFeed()
+
+
+@pytest.fixture
+def provider() -> FakeProvider:
+    """The OAuth provider the app signs users in against."""
+    return FakeProvider()
+
+
+@pytest.fixture
+def config() -> Settings:
+    """The settings the app runs on during a test."""
+    return TEST_SETTINGS
+
+
+@pytest.fixture
+def monkeypatch() -> NoReturn:
+    """Refuse pytest's own `monkeypatch`. Inject the dependency instead."""
+    pytest.fail(
+        "Do not monkeypatch. Inject the dependency, for example with "
+        "app.dependency_overrides. See AGENTS.md."
+    )
+
+
+@pytest.fixture(scope="session")
+def _schema() -> None:
+    """Build the test database's tables once for the whole run."""
+    asyncio.run(_build_schema())
+
+
+@pytest.fixture
+async def engine(_schema: None) -> AsyncGenerator[AsyncEngine, None]:
+    """The engine of the test database, with every table empty."""
+    engine = create_async_engine(_test_database_url())
+    async with engine.begin() as connection:
+        await connection.execute(_empty_every_table())
+    yield engine
+    await engine.dispose()
+
+
+@pytest.fixture
+async def db(engine: AsyncEngine) -> AsyncGenerator[AsyncSession, None]:
+    """A session on the test database."""
+    async with session_factory(engine)() as session:
+        yield session
+
+
+@pytest.fixture
+async def other_db(engine: AsyncEngine) -> AsyncGenerator[AsyncSession, None]:
+    """A second session on the test database, as another request has."""
+    async with session_factory(engine)() as session:
+        yield session
+
+
+@pytest.fixture
+async def client(
+    db: AsyncSession,
+    provider: FakeProvider,
+    config: Settings,
+    calendar_feed: FakeCalendarFeed,
+) -> AsyncGenerator[httpx2.AsyncClient, None]:
+    """An HTTP client that talks to the app.
+
+    The app uses the test database, provider, settings, and calendar feeds.
+    """
+
+    async def use_test_db() -> AsyncGenerator[AsyncSession, None]:
+        async with transaction(db):
+            yield db
+
+    def use_fake_provider() -> OAuthClient:
+        return provider
+
+    def use_test_settings() -> Settings:
+        return config
+
+    def use_fake_feed() -> CalendarFeed:
+        return calendar_feed
+
+    app.dependency_overrides[get_db] = use_test_db
+    app.dependency_overrides[get_google_client] = use_fake_provider
+    app.dependency_overrides[get_settings] = use_test_settings
+    app.dependency_overrides[get_calendar_feed] = use_fake_feed
+    transport = ASGITransport(app=app)
+    async with httpx2.AsyncClient(
+        transport=transport, base_url="http://test"
+    ) as ac:
+        yield ac
+    app.dependency_overrides.clear()
+
+
+async def _build_schema() -> None:
+    """Add the test database if it is missing, then build its tables anew."""
+    await _create_test_database()
+    engine = create_async_engine(_test_database_url(), poolclass=NullPool)
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.drop_all)
+        await connection.run_sync(Base.metadata.create_all)
+    await engine.dispose()
+
+
+async def _create_test_database() -> None:
+    """Add the test database to the server, unless it is already there."""
+    engine = create_async_engine(
+        settings.database_url, isolation_level="AUTOCOMMIT", poolclass=NullPool
+    )
+    async with engine.connect() as connection:
+        exists = await connection.scalar(
+            text("SELECT 1 FROM pg_database WHERE datname = :name"),
+            {"name": TEST_DATABASE},
+        )
+        if exists is None:
+            await connection.execute(text(f'CREATE DATABASE "{TEST_DATABASE}"'))
+    await engine.dispose()
+
+
+def _test_database_url() -> URL:
+    """The connection URL of the test database, beside the one the app uses."""
+    return make_url(settings.database_url).set(database=TEST_DATABASE)
+
+
+def _empty_every_table() -> TextClause:
+    """Empty every table the models define, and restart their id sequences."""
+    tables = ", ".join(
+        f'"{table.name}"' for table in Base.metadata.sorted_tables
+    )
+    return text(f"TRUNCATE {tables} RESTART IDENTITY")

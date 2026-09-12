@@ -1,0 +1,61 @@
+# Rules here hold for the whole repo. A pattern without a slash matches at
+# every level, so a package only needs its own file for what it alone makes.
+
+# Dependencies
+node_modules/
+# Local configuration. The .env.example files are the tracked copies.
+.env
+.env.local
+.env.*.local
+docker-compose.override.yml
+.claude/settings.local.json
+# Keys and certificates, such as for local HTTPS
+*.pem
+*.key
+# Python, beside the code that made it
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.import_linter_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+# JavaScript tool caches
+.eslintcache
+*.tsbuildinfo
+# Logs
+*.log
+# Editors
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+.history/
+*.code-workspace
+.idea/
+*.iml
+*.sublime-workspace
+.fleet/
+## Vim and Neovim: swap, undo, and session files, and tags at the root
+[._]*.sw[a-p]
+[._]*.un~
+Session.vim
+Sessionx.vim
+.netrwhist
+.nvimlog
+/tags
+/TAGS
+## Emacs: backups, auto-saves, and locks
+*~
+\#*\#
+.#*
+# Operating systems
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+.directory
+.Trash-*

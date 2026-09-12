@@ -1,0 +1,317 @@
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import httpx2
+import pytest
+import time_machine
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.hours import HoursSource
+from app.core.recurrence import Recurrence
+from app.core.roles import Role
+from app.core.security import SESSION_COOKIE_NAME, create_session_token
+from app.db.session import transaction
+from app.models.course import Course, CourseMember
+from app.models.queue import Queue
+from app.models.queue_schedule import QueueSchedule
+from app.models.time_interval import TimeInterval
+from app.models.user import User
+from app.services.system import SYSTEM
+from tests.build import schedule_service
+from tests.conftest import TEST_SETTINGS
+
+
+async def test_a_student_reads_a_queue_without_its_hours_source(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    course_id = await _sign_in_to_course(client, db, Role.student)
+    queue = Queue(
+        course_id=course_id, name="Lab", hours_source=HoursSource.calendar
+    )
+    db.add(queue)
+    await db.commit()
+
+    resp = await client.get(f"/api/v1/queues/{queue.id}")
+
+    assert resp.status_code == 200
+    assert resp.json() == {
+        "id": queue.id,
+        "course_id": course_id,
+        "name": "Lab",
+        "role": "Student",
+    }
+
+
+@pytest.mark.parametrize("role", [Role.staff, Role.admin])
+async def test_staff_read_a_queue_with_its_hours_source(
+    client: httpx2.AsyncClient, db: AsyncSession, role: Role
+) -> None:
+    course_id = await _sign_in_to_course(client, db, role)
+    queue = Queue(
+        course_id=course_id, name="Lab", hours_source=HoursSource.calendar
+    )
+    db.add(queue)
+    await db.commit()
+
+    resp = await client.get(f"/api/v1/queues/{queue.id}")
+
+    assert resp.status_code == 200
+    assert resp.json() == {
+        "id": queue.id,
+        "course_id": course_id,
+        "name": "Lab",
+        "role": role.value,
+        "hours_source": "calendar",
+    }
+
+
+async def test_a_non_member_does_not_read_a_queue(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    course_id = await _sign_in_to_course(client, db, None)
+    queue = Queue(course_id=course_id, name="Lab")
+    db.add(queue)
+    await db.commit()
+
+    resp = await client.get(f"/api/v1/queues/{queue.id}")
+
+    assert resp.status_code == 403
+
+
+async def test_reading_an_unknown_queue(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    await _sign_in_to_course(client, db, Role.student)
+
+    resp = await client.get("/api/v1/queues/404")
+
+    assert resp.status_code == 404
+
+
+async def test_a_member_lists_the_queues_of_their_course_by_name(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    course_id = await _sign_in_to_course(client, db, Role.student)
+    other = Course(name="EECS 281", timezone="America/Detroit")
+    db.add(other)
+    await db.flush()
+    office = Queue(course_id=course_id, name="Office")
+    lab = Queue(course_id=course_id, name="lab")
+    exam = Queue(course_id=course_id, name="Exam")
+    db.add_all([office, lab, exam, Queue(course_id=other.id, name="Help")])
+    await db.commit()
+
+    resp = await client.get(f"/api/v1/courses/{course_id}/queues")
+
+    assert resp.status_code == 200
+    assert resp.json()["data"] == [
+        {"id": exam.id, "course_id": course_id, "name": "Exam"},
+        {"id": lab.id, "course_id": course_id, "name": "lab"},
+        {"id": office.id, "course_id": course_id, "name": "Office"},
+    ]
+
+
+async def test_a_non_member_does_not_list_queues(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    course_id = await _sign_in_to_course(client, db, None)
+
+    resp = await client.get(f"/api/v1/courses/{course_id}/queues")
+
+    assert resp.status_code == 403
+
+
+async def test_listing_the_queues_of_an_unknown_course(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    await _sign_in_to_course(client, db, Role.student)
+
+    resp = await client.get("/api/v1/courses/404/queues")
+
+    assert resp.status_code == 404
+
+
+async def test_an_admin_adds_a_queue_to_their_course(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    course_id = await _sign_in_to_course(client, db, Role.admin)
+
+    resp = await client.post(
+        f"/api/v1/courses/{course_id}/queues", json={"name": "  Lab "}
+    )
+
+    assert resp.status_code == 201
+    queue = (await db.execute(select(Queue))).scalar_one()
+    assert queue.course_id == course_id
+    assert queue.name == "Lab"
+    assert resp.json() == {
+        "id": queue.id,
+        "course_id": course_id,
+        "name": "Lab",
+    }
+
+
+@pytest.mark.parametrize("role", [Role.staff, Role.student, None])
+async def test_only_an_admin_adds_a_queue(
+    client: httpx2.AsyncClient, db: AsyncSession, role: Role | None
+) -> None:
+    course_id = await _sign_in_to_course(client, db, role)
+
+    resp = await client.post(
+        f"/api/v1/courses/{course_id}/queues", json={"name": "Lab"}
+    )
+
+    assert resp.status_code == 403
+    assert await _count(db, Queue) == 0
+
+
+async def test_adding_a_queue_to_an_unknown_course(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    await _sign_in_to_course(client, db, Role.admin)
+
+    resp = await client.post("/api/v1/courses/404/queues", json={"name": "Lab"})
+
+    assert resp.status_code == 404
+
+
+@pytest.mark.parametrize("name", ["Lab", " Lab ", "lab"])
+async def test_two_queues_in_a_course_do_not_share_a_name(
+    client: httpx2.AsyncClient, db: AsyncSession, name: str
+) -> None:
+    course_id = await _sign_in_to_course(client, db, Role.admin)
+    db.add(Queue(course_id=course_id, name="Lab"))
+    await db.commit()
+
+    resp = await client.post(
+        f"/api/v1/courses/{course_id}/queues", json={"name": name}
+    )
+
+    assert resp.status_code == 409
+    assert await _count(db, Queue) == 1
+
+
+async def test_queues_in_two_courses_can_share_a_name(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    course_id = await _sign_in_to_course(client, db, Role.admin)
+    other = Course(name="EECS 281", timezone="America/Detroit")
+    db.add(other)
+    await db.flush()
+    db.add(Queue(course_id=other.id, name="Lab"))
+    await db.commit()
+
+    resp = await client.post(
+        f"/api/v1/courses/{course_id}/queues", json={"name": "Lab"}
+    )
+
+    assert resp.status_code == 201
+    assert await _count(db, Queue) == 2
+
+
+@pytest.mark.parametrize("name", ["", "   ", "x" * 201])
+async def test_a_queue_needs_a_name(
+    client: httpx2.AsyncClient, db: AsyncSession, name: str
+) -> None:
+    course_id = await _sign_in_to_course(client, db, Role.admin)
+
+    resp = await client.post(
+        f"/api/v1/courses/{course_id}/queues", json={"name": name}
+    )
+
+    assert resp.status_code == 422
+    assert await _count(db, Queue) == 0
+
+
+async def test_an_admin_deletes_a_queue_and_its_open_times(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    course_id = await _sign_in_to_course(client, db, Role.admin)
+    deleted = Queue(course_id=course_id, name="Lab")
+    kept = Queue(course_id=course_id, name="Office")
+    db.add_all([deleted, kept])
+    await db.commit()
+    await _add_schedule(db, deleted.id)
+    await _add_schedule(db, kept.id)
+    db.expunge_all()
+
+    resp = await client.delete(f"/api/v1/queues/{deleted.id}")
+
+    assert resp.status_code == 204
+    assert list(await db.scalars(select(Queue.id))) == [kept.id]
+    assert set(await db.scalars(select(QueueSchedule.queue_id))) == {kept.id}
+    assert set(await db.scalars(select(TimeInterval.queue_id))) == {kept.id}
+
+
+@pytest.mark.parametrize("role", [Role.staff, Role.student, None])
+async def test_only_an_admin_deletes_a_queue(
+    client: httpx2.AsyncClient, db: AsyncSession, role: Role | None
+) -> None:
+    course_id = await _sign_in_to_course(client, db, role)
+    queue = Queue(course_id=course_id, name="Lab")
+    db.add(queue)
+    await db.commit()
+
+    resp = await client.delete(f"/api/v1/queues/{queue.id}")
+
+    assert resp.status_code == 403
+    assert await _count(db, Queue) == 1
+
+
+async def test_deleting_an_unknown_queue(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    await _sign_in_to_course(client, db, Role.admin)
+
+    resp = await client.delete("/api/v1/queues/404")
+
+    assert resp.status_code == 404
+
+
+async def _sign_in_to_course(
+    client: httpx2.AsyncClient, db: AsyncSession, role: Role | None
+) -> int:
+    """Add a course, and sign in as a user in it.
+
+    Args:
+        client: The client to sign in.
+        db: The test database.
+        role: The user's role in the course, or None for no role.
+
+    Returns:
+        The course's id.
+    """
+    course = Course(name="EECS 280", timezone="America/Detroit")
+    user = User(email="tester@school.example")
+    db.add_all([course, user])
+    await db.flush()
+    if role is not None:
+        db.add(CourseMember(course_id=course.id, user_id=user.id, role=role))
+    await db.commit()
+    client.cookies.set(
+        SESSION_COOKIE_NAME, create_session_token(user.id, TEST_SETTINGS)
+    )
+    return course.id
+
+
+async def _add_schedule(db: AsyncSession, queue_id: int) -> None:
+    """Add a schedule to a queue, with open times that have not started."""
+    with time_machine.travel(datetime(2026, 12, 1, tzinfo=UTC)):
+        async with transaction(db):
+            await schedule_service(db).create(
+                SYSTEM,
+                queue_id,
+                Recurrence(
+                    rule="FREQ=WEEKLY;BYDAY=MO;COUNT=2",
+                    starts_at=datetime.fromisoformat("2027-01-04T15:00:00"),
+                    duration=timedelta(hours=1),
+                ),
+            )
+
+
+async def _count(db: AsyncSession, model: type[Any]) -> int:
+    """Return how many rows a model's table has."""
+    count = await db.scalar(select(func.count()).select_from(model))
+    assert count is not None
+    return count
