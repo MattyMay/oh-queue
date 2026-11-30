@@ -7,7 +7,14 @@ from fastapi import APIRouter, Depends, Response, status
 from fastapi.sse import EventSourceResponse
 
 from app.api.deps import Changes, CurrentUser, Queues
-from app.api.responses import CONFLICT, FORBIDDEN, NOT_FOUND, UNAUTHORIZED
+from app.api.responses import (
+    CONFLICT,
+    CREATED,
+    FORBIDDEN,
+    NOT_FOUND,
+    UNAUTHORIZED,
+)
+from app.api.urls import Urls
 from app.schemas.queue import (
     QueueChangePublic,
     QueueCreate,
@@ -33,17 +40,29 @@ async def list_queues(
 @router.post(
     "/courses/{course_id}/queues",
     status_code=status.HTTP_201_CREATED,
-    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND, **CONFLICT},
+    responses={
+        **CREATED,
+        **UNAUTHORIZED,
+        **FORBIDDEN,
+        **NOT_FOUND,
+        **CONFLICT,
+    },
 )
 async def create_queue(
-    course_id: int, body: QueueCreate, user: CurrentUser, queues: Queues
+    course_id: int,
+    body: QueueCreate,
+    user: CurrentUser,
+    queues: Queues,
+    urls: Urls,
 ) -> QueuePublic:
     """Add a queue to a course. Admins of the course only.
 
     It answers 409 when a queue in the course already has the name, in any
     letter case.
     """
-    return QueuePublic.of(await queues.create(user, course_id, body.name))
+    queue = await queues.create(user, course_id, body.name)
+    urls.locate("read_queue", queue_id=queue.id)
+    return QueuePublic.of(queue)
 
 
 @router.get(

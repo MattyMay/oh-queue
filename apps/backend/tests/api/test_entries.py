@@ -85,6 +85,7 @@ async def test_a_student_joins_a_queue(
     assert body["description"] == "Segfault in P2"
     assert body["status"] == "waiting"
     assert body["pinned"] is False
+    assert resp.headers["location"] == f"/api/v1/entries/{body['id']}"
 
 
 async def test_a_student_does_not_join_a_queue_twice(
@@ -266,6 +267,52 @@ async def test_a_non_member_does_not_read_the_entries(
     resp = await client.get(f"/api/v1/queues/{setup.queue_id}/entries")
 
     assert resp.status_code == 403
+
+
+async def test_a_student_reads_their_entry(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+
+    resp = await client.get(f"/api/v1/entries/{entry_id}")
+
+    assert resp.status_code == 200
+    assert resp.json()["id"] == entry_id
+    assert resp.json()["student"]["id"] == setup.alice.id
+
+
+@pytest.mark.parametrize("who", ["staff", "admin"])
+async def test_staff_read_an_entry(
+    client: httpx2.AsyncClient, setup: Setup, who: str
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, getattr(setup, who))
+
+    resp = await client.get(f"/api/v1/entries/{entry_id}")
+
+    assert resp.status_code == 200
+    assert resp.json()["id"] == entry_id
+
+
+async def test_a_student_does_not_read_another_students_entry(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.bob)
+
+    resp = await client.get(f"/api/v1/entries/{entry_id}")
+
+    assert resp.status_code == 403
+
+
+async def test_reading_an_unknown_entry(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    _sign_in(client, setup.staff)
+
+    resp = await client.get("/api/v1/entries/404")
+
+    assert resp.status_code == 404
 
 
 async def test_a_student_edits_their_waiting_entry_and_keeps_their_place(
@@ -560,7 +607,7 @@ async def test_staff_pin_and_unpin_an_entry(
     assert unpinned.json()["pinned"] is False
 
 
-async def test_staff_do_not_pin_twice_or_unpin_an_unpinned_entry(
+async def test_pinning_twice_or_unpinning_an_unpinned_entry_changes_nothing(
     client: httpx2.AsyncClient, setup: Setup
 ) -> None:
     entry_id = await _join(client, setup, setup.alice)
@@ -570,8 +617,13 @@ async def test_staff_do_not_pin_twice_or_unpin_an_unpinned_entry(
     await client.put(f"/api/v1/entries/{entry_id}/pin")
     pin_again = await client.put(f"/api/v1/entries/{entry_id}/pin")
 
-    assert unpin.status_code == 409
-    assert pin_again.status_code == 409
+    assert unpin.status_code == 200
+    assert unpin.json()["pinned"] is False
+    assert pin_again.status_code == 200
+    assert pin_again.json()["pinned"] is True
+    events = await client.get(f"/api/v1/entries/{entry_id}/events")
+    kinds = [event["kind"] for event in events.json()["data"]]
+    assert kinds == ["joined", "pinned"]
 
 
 async def test_staff_do_not_pin_a_closed_entry(

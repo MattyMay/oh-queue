@@ -187,6 +187,27 @@ class EntryService:
             position=waiting.index(own) + 1 if own in waiting else None,
         )
 
+    async def get(self, actor: Actor, entry_id: int) -> Entry:
+        """Return an entry.
+
+        Args:
+            actor: Who asks. The entry's student, and staff and admins of the
+                course, may read it.
+            entry_id: The entry.
+
+        Returns:
+            The entry.
+
+        Raises:
+            NotFoundError: The entry does not exist.
+            PermissionDeniedError: The actor is not the entry's student, and
+                not staff of the course.
+        """
+        row = await self._load(actor, entry_id)
+        if _user_id(actor) != row.student_id:
+            await self._require_staff(actor, row)
+        return await self._read(entry_id)
+
     async def edit(
         self, actor: Actor, entry_id: int, description: str
     ) -> Entry:
@@ -352,6 +373,8 @@ class EntryService:
     async def pin(self, actor: Actor, entry_id: int, *, pinned: bool) -> Entry:
         """Pin an open entry to the top of its queue, or unpin it.
 
+        An entry that is already pinned or unpinned stays as it is.
+
         Args:
             actor: Who asks. Only staff and admins of the course may.
             entry_id: The entry.
@@ -363,10 +386,12 @@ class EntryService:
         Raises:
             NotFoundError: The entry does not exist.
             PermissionDeniedError: The actor is not staff of the course.
-            ConflictError: The entry is closed, or already pinned or
-                unpinned.
+            ConflictError: The entry is closed.
         """
-        await self._require_staff(actor, await self._load(actor, entry_id))
+        row = await self._load(actor, entry_id)
+        await self._require_staff(actor, row)
+        if row.status is not EntryStatus.closed and row.pinned is pinned:
+            return await self._read(entry_id)
         await self._change(
             entry_id,
             models.Entry.status != EntryStatus.closed,
@@ -483,14 +508,18 @@ class EntryService:
     async def _changed(self, entry_id: int) -> Entry:
         """Signal an entry's queue, and return the entry as it is now."""
         await self._db.flush()
+        entry = await self._read(entry_id)
+        await announce_queue_change(self._db, entry.queue_id)
+        return entry
+
+    async def _read(self, entry_id: int) -> Entry:
+        """Return an entry as it is in the database now."""
         result = await self._db.execute(
             _with_people(select(models.Entry))
             .where(models.Entry.id == entry_id)
             .execution_options(populate_existing=True)
         )
-        row = result.scalar_one()
-        await announce_queue_change(self._db, row.queue_id)
-        return _to_entry(row)
+        return _to_entry(result.scalar_one())
 
 
 _ORDER = (

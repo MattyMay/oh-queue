@@ -3,7 +3,14 @@
 from fastapi import APIRouter, Response, status
 
 from app.api.deps import Courses, CurrentUser
-from app.api.responses import CONFLICT, FORBIDDEN, NOT_FOUND, UNAUTHORIZED
+from app.api.responses import (
+    CONFLICT,
+    CREATED,
+    FORBIDDEN,
+    NOT_FOUND,
+    UNAUTHORIZED,
+)
+from app.api.urls import Urls
 from app.schemas.course import (
     CourseCreate,
     CoursePublic,
@@ -18,16 +25,21 @@ router = APIRouter(prefix="/courses", tags=["courses"])
 @router.post(
     "",
     status_code=status.HTTP_201_CREATED,
-    responses={**UNAUTHORIZED, **FORBIDDEN, **CONFLICT},
+    responses={**CREATED, **UNAUTHORIZED, **FORBIDDEN, **CONFLICT},
 )
 async def create_course(
-    body: CourseCreate, user: CurrentUser, courses: Courses
+    body: CourseCreate,
+    user: CurrentUser,
+    courses: Courses,
+    urls: Urls,
 ) -> CoursePublic:
     """Create a course. Super users only.
 
     It answers 409 when a course already has the name, in any letter case.
     """
-    return CoursePublic.of(await courses.create(user, body.name, body.timezone))
+    course = await courses.create(user, body.name, body.timezone)
+    urls.locate("read_course", course_id=course.id)
+    return CoursePublic.of(course)
 
 
 @router.get("", responses=UNAUTHORIZED)
@@ -67,16 +79,44 @@ async def delete_course(
 @router.post(
     "/{course_id}/members",
     status_code=status.HTTP_201_CREATED,
-    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND, **CONFLICT},
+    responses={
+        **CREATED,
+        **UNAUTHORIZED,
+        **FORBIDDEN,
+        **NOT_FOUND,
+        **CONFLICT,
+    },
 )
 async def add_member(
-    course_id: int, body: MemberCreate, user: CurrentUser, courses: Courses
+    course_id: int,
+    body: MemberCreate,
+    user: CurrentUser,
+    courses: Courses,
+    urls: Urls,
 ) -> MemberPublic:
     """Give the user with an address a role in a course. Admins only.
 
     The user is added when they are new. It answers 409 when the user is
     already a member of the course.
     """
-    return MemberPublic.of(
-        await courses.add_member(user, course_id, body.email, body.role)
+    member = await courses.add_member(user, course_id, body.email, body.role)
+    urls.locate(
+        "read_member",
+        course_id=course_id,
+        user_id=member.user.id,
     )
+    return MemberPublic.of(member)
+
+
+@router.get(
+    "/{course_id}/members/{user_id}",
+    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
+)
+async def read_member(
+    course_id: int, user_id: int, user: CurrentUser, courses: Courses
+) -> MemberPublic:
+    """Return a member of a course.
+
+    Admins of the course read any member. A member reads themselves.
+    """
+    return MemberPublic.of(await courses.get_member(user, course_id, user_id))

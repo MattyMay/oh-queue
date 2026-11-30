@@ -77,6 +77,39 @@ async def test_listing_the_schedules_of_an_unknown_queue(
     assert resp.status_code == 404
 
 
+async def test_a_member_reads_a_schedule(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    queue_id = await _sign_in_to_queue(client, db, Role.student)
+    schedule_id = await _add_schedule(db, queue_id, "2027-01-04T15:00:00")
+
+    resp = await client.get(f"/api/v1/schedules/{schedule_id}")
+
+    assert resp.status_code == 200
+    assert resp.json() == {**BODY, "id": schedule_id, "queue_id": queue_id}
+
+
+async def test_a_non_member_does_not_read_a_schedule(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    queue_id = await _sign_in_to_queue(client, db, None)
+    schedule_id = await _add_schedule(db, queue_id, "2027-01-04T15:00:00")
+
+    resp = await client.get(f"/api/v1/schedules/{schedule_id}")
+
+    assert resp.status_code == 403
+
+
+async def test_reading_an_unknown_schedule(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    await _sign_in_to_queue(client, db, Role.admin)
+
+    resp = await client.get("/api/v1/schedules/404")
+
+    assert resp.status_code == 404
+
+
 async def test_an_admin_adds_a_schedule(
     client: httpx2.AsyncClient, db: AsyncSession
 ) -> None:
@@ -87,6 +120,7 @@ async def test_an_admin_adds_a_schedule(
     assert resp.status_code == 201
     schedule = (await db.execute(select(QueueSchedule))).scalar_one()
     assert resp.json() == {**BODY, "id": schedule.id, "queue_id": queue_id}
+    assert resp.headers["location"] == f"/api/v1/schedules/{schedule.id}"
     assert await _count(db, TimeInterval) == 4
 
 

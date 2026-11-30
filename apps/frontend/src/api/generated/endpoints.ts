@@ -858,6 +858,100 @@ export const useAddMember = <TError = ErrorType<HTTPError | HTTPValidationError>
       return useMutation(useAddMemberMutationOptions(options), queryClient);
     }
 
+export const getReadMemberUrl = (courseId: number,
+    userId: number,) => {
+
+
+
+
+  return `/api/v1/courses/${courseId}/members/${userId}`
+}
+
+/**
+ * Return a member of a course.
+ *
+ * Admins of the course read any member. A member reads themselves.
+ * @summary Read Member
+ */
+export const useReadMemberHook = (): (courseId: number,
+    userId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<MemberPublic> => {
+
+      const customFetcher = useApiClient();
+      return (courseId: number,
+    userId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getReadMemberUrl(courseId,userId),
+  {
+    ...options,
+    method: 'GET'
+
+    ,
+    schema: MemberPublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getReadMemberQueryKey = (courseId: MaybeRefOrGetter<number>,
+    userId: MaybeRefOrGetter<number>,) => {
+    return [
+    'api','v1','courses',courseId,'members',userId
+    ] as const;
+    }
+
+
+export const useReadMemberQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(courseId: MaybeRefOrGetter<number>,
+    userId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  getReadMemberQueryKey(courseId,userId);
+
+  const readMember =  useReadMemberHook();
+
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>> = ({ signal }) => readMember(toValue(courseId),toValue(userId), { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: computed(() => toValue(courseId) !== null && toValue(courseId) !== undefined && toValue(userId) !== null && toValue(userId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError, TData>
+}
+
+export type ReadMemberQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>>
+export type ReadMemberQueryError = ErrorType<HTTPError | HTTPValidationError>
+
+
+/**
+ * @summary Read Member
+ */
+
+export function useReadMember<TData = Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
+ courseId: MaybeRefOrGetter<number>,
+    userId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useReadMemberQueryOptions(courseId,userId,options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+
+  return query;
+}
+
+
+
+
+
+
+
 export const getListQueuesUrl = (courseId: number,) => {
 
 
@@ -1043,6 +1137,92 @@ export const useCreateQueue = <TError = ErrorType<HTTPError | HTTPValidationErro
       > => {
       return useMutation(useCreateQueueMutationOptions(options), queryClient);
     }
+
+export const getReadEntryUrl = (entryId: number,) => {
+
+
+
+
+  return `/api/v1/entries/${entryId}`
+}
+
+/**
+ * Return an entry. Its student, and staff and admins of the course only.
+ * @summary Read Entry
+ */
+export const useReadEntryHook = (): (entryId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<EntryPublic> => {
+
+      const customFetcher = useApiClient();
+      return (entryId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getReadEntryUrl(entryId),
+  {
+    ...options,
+    method: 'GET'
+
+    ,
+    schema: EntryPublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getReadEntryQueryKey = (entryId: MaybeRefOrGetter<number>,) => {
+    return [
+    'api','v1','entries',entryId
+    ] as const;
+    }
+
+
+export const useReadEntryQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(entryId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  getReadEntryQueryKey(entryId);
+
+  const readEntry =  useReadEntryHook();
+
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>> = ({ signal }) => readEntry(toValue(entryId), { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: computed(() => toValue(entryId) !== null && toValue(entryId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>, TError, TData>
+}
+
+export type ReadEntryQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>>
+export type ReadEntryQueryError = ErrorType<HTTPError | HTTPValidationError>
+
+
+/**
+ * @summary Read Entry
+ */
+
+export function useReadEntry<TData = Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
+ entryId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useReadEntryQueryOptions(entryId,options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+
+  return query;
+}
+
+
+
+
+
+
 
 export const getEditEntryUrl = (entryId: number,) => {
 
@@ -1612,8 +1792,8 @@ export const getUnpinEntryUrl = (entryId: number,) => {
 /**
  * Take the pin off an open entry.
  *
- * Staff and admins of the course only. It answers 409 when the entry is
- * closed or not pinned.
+ * Staff and admins of the course only. An entry that is not pinned stays
+ * so. It answers 409 when the entry is closed.
  * @summary Unpin Entry
  */
 export const useUnpinEntryHook = (): (entryId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<EntryPublic> => {
@@ -1696,8 +1876,8 @@ export const getPinEntryUrl = (entryId: number,) => {
 /**
  * Pin an open entry to the top of its queue.
  *
- * Staff and admins of the course only. It answers 409 when the entry is
- * closed or already pinned.
+ * Staff and admins of the course only. A pinned entry stays pinned. It
+ * answers 409 when the entry is closed.
  * @summary Pin Entry
  */
 export const usePinEntryHook = (): (entryId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<EntryPublic> => {
@@ -2923,6 +3103,92 @@ export const useDeleteQueueSchedule = <TError = ErrorType<HTTPError | HTTPValida
       > => {
       return useMutation(useDeleteQueueScheduleMutationOptions(options), queryClient);
     }
+
+export const getReadQueueScheduleUrl = (scheduleId: number,) => {
+
+
+
+
+  return `/api/v1/schedules/${scheduleId}`
+}
+
+/**
+ * Return a schedule to a member of its queue's course.
+ * @summary Read Queue Schedule
+ */
+export const useReadQueueScheduleHook = (): (scheduleId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<SchedulePublic> => {
+
+      const customFetcher = useApiClient();
+      return (scheduleId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getReadQueueScheduleUrl(scheduleId),
+  {
+    ...options,
+    method: 'GET'
+
+    ,
+    schema: SchedulePublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getReadQueueScheduleQueryKey = (scheduleId: MaybeRefOrGetter<number>,) => {
+    return [
+    'api','v1','schedules',scheduleId
+    ] as const;
+    }
+
+
+export const useReadQueueScheduleQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(scheduleId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  getReadQueueScheduleQueryKey(scheduleId);
+
+  const readQueueSchedule =  useReadQueueScheduleHook();
+
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>> = ({ signal }) => readQueueSchedule(toValue(scheduleId), { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: computed(() => toValue(scheduleId) !== null && toValue(scheduleId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>, TError, TData>
+}
+
+export type ReadQueueScheduleQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>>
+export type ReadQueueScheduleQueryError = ErrorType<HTTPError | HTTPValidationError>
+
+
+/**
+ * @summary Read Queue Schedule
+ */
+
+export function useReadQueueSchedule<TData = Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
+ scheduleId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useReadQueueScheduleQueryOptions(scheduleId,options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+
+  return query;
+}
+
+
+
+
+
+
 
 export const getUpdateQueueScheduleUrl = (scheduleId: number,) => {
 

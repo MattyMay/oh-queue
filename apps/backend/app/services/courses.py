@@ -4,11 +4,13 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
 
 from app import models
 from app.core.roles import Role
 from app.services.access import AccessService, Actor
 from app.services.errors import ConflictError, NotFoundError
+from app.services.system import System
 from app.services.users import User, find_or_add_row, to_user
 
 
@@ -168,6 +170,43 @@ class CourseService:
             raise ConflictError(msg)
         return Member(course_id=course_id, user=to_user(user), role=role)
 
+    async def get_member(
+        self, actor: Actor, course_id: int, user_id: int
+    ) -> Member:
+        """Return a member of a course.
+
+        Args:
+            actor: Who asks. An admin of the course may read any member. A
+                member may read themselves.
+            course_id: The course.
+            user_id: The member's user.
+
+        Returns:
+            The member.
+
+        Raises:
+            NotFoundError: The course does not exist, or the user is not a
+                member of it.
+            PermissionDeniedError: The actor is not a member of the course,
+                or reads another member without the admin role.
+        """
+        minimum = Role.student if _user_id(actor) == user_id else Role.admin
+        await self._access.require_role(actor, course_id, minimum)
+        member = await self._db.scalar(
+            select(models.CourseMember)
+            .where(
+                models.CourseMember.course_id == course_id,
+                models.CourseMember.user_id == user_id,
+            )
+            .options(joinedload(models.CourseMember.user))
+        )
+        if member is None:
+            msg = "Member not found"
+            raise NotFoundError(msg)
+        return Member(
+            course_id=course_id, user=to_user(member.user), role=member.role
+        )
+
     async def _row(self, course_id: int) -> models.Course:
         """Return the row of a course, or raise NotFoundError."""
         row = await self._db.get(models.Course, course_id)
@@ -175,6 +214,11 @@ class CourseService:
             msg = "Course not found"
             raise NotFoundError(msg)
         return row
+
+
+def _user_id(actor: Actor) -> int | None:
+    """Return the actor's user id, or None for the app itself."""
+    return None if isinstance(actor, System) else actor.id
 
 
 def _to_course(row: models.Course) -> Course:

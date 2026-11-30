@@ -40,3 +40,14 @@ CONFLICT: dict[int | str, dict[str, Any]] = {
         "description": "Clashes with a resource that already exists",
     },
 }
+
+CREATED: dict[int | str, dict[str, Any]] = {
+    status.HTTP_201_CREATED: {
+        "headers": {
+            "Location": {
+                "description": "The path of the new resource",
+                "schema": {"type": "string"},
+            },
+        },
+    },
+}

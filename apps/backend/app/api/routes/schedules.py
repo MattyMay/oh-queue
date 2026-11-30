@@ -3,7 +3,14 @@
 from fastapi import APIRouter, Response, status
 
 from app.api.deps import CurrentUser, Schedules
-from app.api.responses import CONFLICT, FORBIDDEN, NOT_FOUND, UNAUTHORIZED
+from app.api.responses import (
+    CONFLICT,
+    CREATED,
+    FORBIDDEN,
+    NOT_FOUND,
+    UNAUTHORIZED,
+)
+from app.api.urls import Urls
 from app.schemas.schedule import (
     ScheduleCreate,
     SchedulePublic,
@@ -28,19 +35,40 @@ async def list_queue_schedules(
 @router.post(
     "/queues/{queue_id}/schedules",
     status_code=status.HTTP_201_CREATED,
-    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND, **CONFLICT},
+    responses={
+        **CREATED,
+        **UNAUTHORIZED,
+        **FORBIDDEN,
+        **NOT_FOUND,
+        **CONFLICT,
+    },
 )
 async def create_queue_schedule(
-    queue_id: int, body: ScheduleCreate, user: CurrentUser, schedules: Schedules
+    queue_id: int,
+    body: ScheduleCreate,
+    user: CurrentUser,
+    schedules: Schedules,
+    urls: Urls,
 ) -> SchedulePublic:
     """Add a schedule to a queue, and open the queue at each occurrence.
 
     Admins of the course only. It answers 409 when an occurrence overlaps
     another time the queue is open.
     """
-    return SchedulePublic.of(
-        await schedules.create(user, queue_id, body.recurrence())
-    )
+    schedule = await schedules.create(user, queue_id, body.recurrence())
+    urls.locate("read_queue_schedule", schedule_id=schedule.id)
+    return SchedulePublic.of(schedule)
+
+
+@router.get(
+    "/schedules/{schedule_id}",
+    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
+)
+async def read_queue_schedule(
+    schedule_id: int, user: CurrentUser, schedules: Schedules
+) -> SchedulePublic:
+    """Return a schedule to a member of its queue's course."""
+    return SchedulePublic.of(await schedules.get(user, schedule_id))
 
 
 @router.put(

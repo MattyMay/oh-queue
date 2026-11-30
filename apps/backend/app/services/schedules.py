@@ -64,6 +64,24 @@ class ScheduleService:
         )
         return [_to_schedule(row) for row in rows]
 
+    async def get(self, actor: Actor, schedule_id: int) -> Schedule:
+        """Return a schedule.
+
+        Args:
+            actor: Who asks. Any member of the queue's course may read it.
+            schedule_id: The schedule.
+
+        Returns:
+            The schedule.
+
+        Raises:
+            NotFoundError: The schedule does not exist.
+            PermissionDeniedError: The actor is not a member of the course.
+        """
+        row = await self._row(schedule_id)
+        await self._queues.load(actor, row.queue_id, Role.student)
+        return _to_schedule(row)
+
     async def create(
         self, actor: Actor, queue_id: int, recurrence: Recurrence
     ) -> Schedule:

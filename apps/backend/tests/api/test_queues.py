@@ -156,6 +156,7 @@ async def test_an_admin_adds_a_queue_to_their_course(
         "course_id": course_id,
         "name": "Lab",
     }
+    assert resp.headers["location"] == f"/api/v1/queues/{queue.id}"
 
 
 @pytest.mark.parametrize("role", [Role.staff, Role.student, None])

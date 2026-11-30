@@ -3,7 +3,14 @@
 from fastapi import APIRouter, status
 
 from app.api.deps import CurrentUser, Entries
-from app.api.responses import CONFLICT, FORBIDDEN, NOT_FOUND, UNAUTHORIZED
+from app.api.responses import (
+    CONFLICT,
+    CREATED,
+    FORBIDDEN,
+    NOT_FOUND,
+    UNAUTHORIZED,
+)
+from app.api.urls import Urls
 from app.schemas.entry import (
     ClosureCreate,
     EntriesForRolePublic,
@@ -20,17 +27,29 @@ router = APIRouter(tags=["entries"])
 @router.post(
     "/queues/{queue_id}/entries",
     status_code=status.HTTP_201_CREATED,
-    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND, **CONFLICT},
+    responses={
+        **CREATED,
+        **UNAUTHORIZED,
+        **FORBIDDEN,
+        **NOT_FOUND,
+        **CONFLICT,
+    },
 )
 async def join_queue(
-    queue_id: int, body: EntryCreate, user: CurrentUser, entries: Entries
+    queue_id: int,
+    body: EntryCreate,
+    user: CurrentUser,
+    entries: Entries,
+    urls: Urls,
 ) -> EntryPublic:
     """Add an entry for the reader to the end of a queue.
 
     Students of the course only. It answers 409 when the reader already has
     an open entry in the queue.
     """
-    return EntryPublic.of(await entries.join(user, queue_id, body.description))
+    entry = await entries.join(user, queue_id, body.description)
+    urls.locate("read_entry", entry_id=entry.id)
+    return EntryPublic.of(entry)
 
 
 @router.get(
@@ -47,6 +66,16 @@ async def list_entries(
     wait, and only their own entry, with its place.
     """
     return EntriesForRolePublic.of(await entries.list_for_queue(user, queue_id))
+
+
+@router.get(
+    "/entries/{entry_id}", responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND}
+)
+async def read_entry(
+    entry_id: int, user: CurrentUser, entries: Entries
+) -> EntryPublic:
+    """Return an entry. Its student, and staff and admins of the course only."""
+    return EntryPublic.of(await entries.get(user, entry_id))
 
 
 @router.patch(
@@ -136,8 +165,8 @@ async def pin_entry(
 ) -> EntryPublic:
     """Pin an open entry to the top of its queue.
 
-    Staff and admins of the course only. It answers 409 when the entry is
-    closed or already pinned.
+    Staff and admins of the course only. A pinned entry stays pinned. It
+    answers 409 when the entry is closed.
     """
     return EntryPublic.of(await entries.pin(user, entry_id, pinned=True))
 
@@ -151,8 +180,8 @@ async def unpin_entry(
 ) -> EntryPublic:
     """Take the pin off an open entry.
 
-    Staff and admins of the course only. It answers 409 when the entry is
-    closed or not pinned.
+    Staff and admins of the course only. An entry that is not pinned stays
+    so. It answers 409 when the entry is closed.
     """
     return EntryPublic.of(await entries.pin(user, entry_id, pinned=False))
 
