@@ -27,7 +27,7 @@
     </form>
 
     <template v-else>
-      <form v-if="entry.status === 'waiting'" @submit.prevent="save">
+      <form v-if="entry.links.edit" @submit.prevent="save">
         <label for="edit-description">What you need help with</label>
         <textarea
           id="edit-description"
@@ -40,7 +40,12 @@
 
       <p v-else data-testid="description">{{ entry.description }}</p>
 
-      <button type="button" :disabled="busy" @click="leave">
+      <button
+        v-if="entry.links.leave"
+        type="button"
+        :disabled="busy"
+        @click="leave"
+      >
         Leave the queue
       </button>
     </template>

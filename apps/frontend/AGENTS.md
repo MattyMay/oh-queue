@@ -52,6 +52,11 @@ the backend, so that it can proxy `/api`.
   message for each status the route documents and the view can explain,
   such as 403 or 404. Show one general message for every other failure.
   `CourseView.vue` does this.
+- Show a button for an action only when the resource's link for it is
+  set, such as `entry.links.start_help`. Do not decide it from the role
+  or the state. The backend decides, and the link says what it decided.
+  Send the request with the generated composable, not with the link's
+  `href`.
 - Vue Query retries only a failure that can pass on another try. See
   `api/retry.ts`. Do not set `retry` on a query unless a failure must show
   at once, as `useAuth` does for 401.

@@ -23,6 +23,7 @@ import {
   EntryCreate,
   EntryUpdate,
   type EntriesForRolePublic,
+  type EntryLinksPublic,
   type EntryPublic,
   type UserPublic,
 } from '@/api/generated/schemas'
@@ -62,20 +63,32 @@ function entry(changes: Partial<EntryPublic> = {}): EntryPublic {
     pinned: false,
     priority: 0,
     joined_at: '2026-11-30T15:00:00Z',
-    links: {
-      self: { href: '/api/v1/entries/10', method: 'GET' },
-      queue: { href: `/api/v1/queues/${QUEUE_ID}`, method: 'GET' },
-      read_events: null,
-      edit: null,
-      leave: null,
-      start_help: null,
-      stop_help: null,
-      hand_off: null,
-      close: null,
-      pin: null,
-      unpin: null,
-    },
+    links: links(),
     ...changes,
+  }
+}
+
+type Action = Exclude<keyof EntryLinksPublic, 'self' | 'queue'>
+
+/** Build the links of an entry that offers only the given actions. */
+function links(...offered: Action[]): EntryLinksPublic {
+  const link = (action: Action) =>
+    offered.includes(action)
+      ? { href: `/api/v1/entries/10/${action}`, method: 'POST' as const }
+      : null
+
+  return {
+    self: { href: '/api/v1/entries/10', method: 'GET' },
+    queue: { href: `/api/v1/queues/${QUEUE_ID}`, method: 'GET' },
+    read_events: link('read_events'),
+    edit: link('edit'),
+    leave: link('leave'),
+    start_help: link('start_help'),
+    stop_help: link('stop_help'),
+    hand_off: link('hand_off'),
+    close: link('close'),
+    pin: link('pin'),
+    unpin: link('unpin'),
   }
 }
 
@@ -163,7 +176,21 @@ describe('the queue page for a student', () => {
     ])
 
     expect(wrapper.get('[data-testid="helper"]').text()).toBe('Grace Hopper')
+  })
+
+  it('offers only the changes its entry links to', async () => {
+    const wrapper = await mountQueue([
+      queueFor('Student'),
+      getListEntriesMockHandler200(forStudent(entry({ links: links() }))),
+    ])
+
     expect(wrapper.find('#edit-description').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="description"]').text()).toBe(
+      'Segfault in P2',
+    )
+    expect(
+      wrapper.findAll('[aria-labelledby="student-queue-heading"] button'),
+    ).toEqual([])
   })
 
   it('saves a new description of a waiting entry', async () => {
@@ -171,7 +198,9 @@ describe('the queue page for a student', () => {
 
     const wrapper = await mountQueue([
       queueFor('Student'),
-      getListEntriesMockHandler200(forStudent(entry())),
+      getListEntriesMockHandler200(
+        forStudent(entry({ links: links('edit', 'leave') })),
+      ),
       getEditEntryMockHandler200(async ({ request, params }) => {
         sent = EntryUpdate.parse(await request.json()).description
         expect(params.entryId).toBe('10')
@@ -195,7 +224,9 @@ describe('the queue page for a student', () => {
 
     const wrapper = await mountQueue([
       queueFor('Student'),
-      getListEntriesMockHandler200(forStudent(entry({ status, helper }))),
+      getListEntriesMockHandler200(
+        forStudent(entry({ status, helper, links: links('leave') })),
+      ),
       getLeaveEntryMockHandler200(({ params }) => {
         left = String(params.entryId)
 
@@ -246,7 +277,10 @@ describe('the queue page for staff', () => {
 
     const wrapper = await mountQueue([
       queueFor('Staff'),
-      getListEntriesMockHandler200({ role: 'Staff', data: [entry()] }),
+      getListEntriesMockHandler200({
+        role: 'Staff',
+        data: [entry({ links: links('start_help') })],
+      }),
       getStartHelpMockHandler200(({ params }) => {
         helped = String(params.entryId)
 
@@ -267,7 +301,13 @@ describe('the queue page for staff', () => {
       queueFor('Staff'),
       getListEntriesMockHandler200({
         role: 'Staff',
-        data: [entry({ status: 'being_helped', helper: GRACE })],
+        data: [
+          entry({
+            status: 'being_helped',
+            helper: GRACE,
+            links: links('stop_help'),
+          }),
+        ],
       }),
       getStopHelpMockHandler200(({ params }) => {
         stopped = String(params.entryId)
@@ -276,7 +316,6 @@ describe('the queue page for staff', () => {
       }),
     ])
 
-    expect(wrapper.find('[data-action="help"]').exists()).toBe(false)
     expect(wrapper.get('[data-testid="helper"]').text()).toBe('Grace Hopper')
 
     await wrapper.get('[data-action="stop-help"]').trigger('click')
@@ -292,7 +331,10 @@ describe('the queue page for staff', () => {
 
       const wrapper = await mountQueue([
         queueFor('Staff'),
-        getListEntriesMockHandler200({ role: 'Staff', data: [entry()] }),
+        getListEntriesMockHandler200({
+          role: 'Staff',
+          data: [entry({ links: links('close') })],
+        }),
         getCloseEntryMockHandler200(async ({ request }) => {
           outcome = ClosureCreate.parse(await request.json()).outcome
 
@@ -314,7 +356,10 @@ describe('the queue page for staff', () => {
       queueFor('Staff'),
       getListEntriesMockHandler200({
         role: 'Staff',
-        data: [entry({ id: 10 }), entry({ id: 11, pinned: true })],
+        data: [
+          entry({ id: 10, links: links('pin') }),
+          entry({ id: 11, pinned: true, links: links('unpin') }),
+        ],
       }),
       getPinEntryMockHandler200(({ params }) => {
         calls.push(`pin ${String(params.entryId)}`)
@@ -338,10 +383,34 @@ describe('the queue page for staff', () => {
     expect(calls).toEqual(['pin 10', 'unpin 11'])
   })
 
+  it('offers only the actions each entry links to', async () => {
+    const wrapper = await mountQueue([
+      queueFor('Staff'),
+      getListEntriesMockHandler200({
+        role: 'Staff',
+        data: [
+          entry({ id: 10, links: links('stop_help', 'unpin') }),
+          entry({ id: 11, links: links() }),
+        ],
+      }),
+    ])
+
+    const actions = (id: number) =>
+      wrapper
+        .findAll(`[data-entry="${id}"] button`)
+        .map((button) => button.attributes('data-action'))
+
+    expect(actions(10)).toEqual(['stop-help', 'unpin'])
+    expect(actions(11)).toEqual([])
+  })
+
   it('explains a change that someone else made first', async () => {
     const wrapper = await mountQueue([
       queueFor('Staff'),
-      getListEntriesMockHandler200({ role: 'Staff', data: [entry()] }),
+      getListEntriesMockHandler200({
+        role: 'Staff',
+        data: [entry({ links: links('start_help') })],
+      }),
       getStartHelpMockHandler409({ detail: 'refused' }),
     ])
 

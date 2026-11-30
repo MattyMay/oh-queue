@@ -27,7 +27,7 @@
 
         <div class="actions">
           <button
-            v-if="entry.status === 'waiting'"
+            v-if="entry.links.start_help"
             type="button"
             data-action="help"
             :disabled="busy"
@@ -36,7 +36,7 @@
             Help <span class="visually-hidden">{{ name(entry) }}</span>
           </button>
           <button
-            v-else
+            v-if="entry.links.stop_help"
             type="button"
             data-action="stop-help"
             :disabled="busy"
@@ -47,7 +47,7 @@
           </button>
 
           <button
-            v-if="entry.pinned"
+            v-if="entry.links.unpin"
             type="button"
             data-action="unpin"
             :disabled="busy"
@@ -56,7 +56,7 @@
             Unpin <span class="visually-hidden">{{ name(entry) }}</span>
           </button>
           <button
-            v-else
+            v-if="entry.links.pin"
             type="button"
             data-action="pin"
             :disabled="busy"
@@ -65,17 +65,19 @@
             Pin <span class="visually-hidden">{{ name(entry) }}</span>
           </button>
 
-          <button
-            v-for="closing in CLOSINGS"
-            :key="closing.outcome"
-            type="button"
-            :data-action="`close-${closing.outcome}`"
-            :disabled="busy"
-            @click="close(entry.id, closing.outcome)"
-          >
-            {{ closing.label }}
-            <span class="visually-hidden">{{ name(entry) }}</span>
-          </button>
+          <template v-if="entry.links.close">
+            <button
+              v-for="closing in CLOSINGS"
+              :key="closing.outcome"
+              type="button"
+              :data-action="`close-${closing.outcome}`"
+              :disabled="busy"
+              @click="close(entry.id, closing.outcome)"
+            >
+              {{ closing.label }}
+              <span class="visually-hidden">{{ name(entry) }}</span>
+            </button>
+          </template>
         </div>
       </li>
     </ol>
@@ -98,7 +100,7 @@ import {
 import type {
   EntriesForStaffPublic,
   EntryPublic,
-  Outcome,
+  StaffOutcome,
 } from '@/api/generated/schemas'
 import { personName } from '@/names'
 
@@ -108,7 +110,7 @@ const props = defineProps<{
   entries: EntriesForStaffPublic
 }>()
 
-const CLOSINGS: { outcome: Exclude<Outcome, 'left'>; label: string }[] = [
+const CLOSINGS: { outcome: StaffOutcome; label: string }[] = [
   { outcome: 'helped', label: 'Helped' },
   { outcome: 'not_found', label: 'Not found' },
   { outcome: 'removed', label: 'Remove' },
@@ -162,7 +164,7 @@ function run(
   mutation.mutate({ entryId }, { onSettled: refresh })
 }
 
-function close(entryId: number, outcome: Exclude<Outcome, 'left'>): void {
+function close(entryId: number, outcome: StaffOutcome): void {
   start()
   closeEntry.mutate({ entryId, data: { outcome } }, { onSettled: refresh })
 }
