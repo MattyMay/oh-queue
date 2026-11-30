@@ -56,9 +56,9 @@ import { computed, ref, watch } from 'vue'
 import { ApiError } from '@/api/client'
 import {
   getListEntriesQueryKey,
-  useCloseEntry,
   useEditEntry,
   useJoinQueue,
+  useLeaveEntry,
 } from '@/api/generated/endpoints'
 import type { EntriesForStudentPublic } from '@/api/generated/schemas'
 import { personName } from '@/names'
@@ -75,7 +75,7 @@ const joinQueue = useJoinQueue()
 
 const editEntry = useEditEntry()
 
-const closeEntry = useCloseEntry()
+const leaveEntry = useLeaveEntry()
 
 const description = ref('')
 
@@ -87,7 +87,7 @@ const busy = computed(
   () =>
     joinQueue.isPending.value ||
     editEntry.isPending.value ||
-    closeEntry.isPending.value,
+    leaveEntry.isPending.value,
 )
 
 watch(
@@ -103,7 +103,7 @@ const PROBLEMS = new Map([
   [409, 'Your entry changed before your request. Look at it again.'],
 ])
 
-const mutations = [joinQueue, editEntry, closeEntry]
+const mutations = [joinQueue, editEntry, leaveEntry]
 
 const problem = computed(() => {
   const error = mutations.map((m) => m.error.value).find((e) => e !== null)
@@ -148,10 +148,7 @@ function leave(): void {
 
   if (current !== null) {
     start()
-    closeEntry.mutate(
-      { entryId: current.id, data: { outcome: 'left' } },
-      { onSettled: refresh },
-    )
+    leaveEntry.mutate({ entryId: current.id }, { onSettled: refresh })
   }
 }
 

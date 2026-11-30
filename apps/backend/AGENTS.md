@@ -262,6 +262,27 @@ schema, add its suffix to `SUFFIXES`.
 
 The `schema` check holds every rule in this section.
 
+## Links and locations
+
+- Each resource has a `GET` route. A route that answers 201 declares
+  `CREATED` and calls `urls.locate(...)`, so `Location` holds the path of
+  the new resource.
+- A resource that a reader can act on carries `links`: an `*LinksPublic`
+  schema with one named field for each link. `self` is always set. An
+  action's link is null when the reader may not take it now. The
+  frontend shows an action only when its link is set.
+- The service decides the actions. Keep one table of rules for each
+  resource, as `_RULES` in `services/entries.py`. A rule says who may
+  take the action and in which states. The same rule builds the links
+  and refuses the request: 403 for the wrong reader, 409 for the wrong
+  state. Do not check an action a second way.
+- Build a path with `urls.path(...)` from the route's function name. A
+  path has no host: behind the proxy, the request names a host that only
+  the compose network can reach.
+- One action, one route. Do not let a body field decide who may send a
+  request. For example, a student leaves with `POST .../leave`, and staff
+  close with `POST .../close`.
+
 ## Settings
 
 Add a setting to `Settings` in `app/core/config.py`. Do not read

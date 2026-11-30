@@ -1334,9 +1334,8 @@ export const getCloseEntryUrl = (entryId: number,) => {
 /**
  * Close an open entry, with how it closed.
  *
- * Only the entry's student may close it as `left`. Only staff and admins
- * of the course may close it with another outcome. It answers 409 when
- * the entry is already closed.
+ * Staff and admins of the course only. It answers 409 when the entry is
+ * already closed.
  * @summary Close Entry
  */
 export const useCloseEntryHook = (): (entryId: number,
@@ -1779,6 +1778,90 @@ export const useStartHelp = <TError = ErrorType<HTTPError | HTTPValidationError>
         TContext
       > => {
       return useMutation(useStartHelpMutationOptions(options), queryClient);
+    }
+
+export const getLeaveEntryUrl = (entryId: number,) => {
+
+
+
+
+  return `/api/v1/entries/${entryId}/leave`
+}
+
+/**
+ * Close an open entry as `left`.
+ *
+ * The entry's student only. It answers 409 when the entry is already
+ * closed.
+ * @summary Leave Entry
+ */
+export const useLeaveEntryHook = (): (entryId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<EntryPublic> => {
+
+      const customFetcher = useApiClient();
+      return (entryId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getLeaveEntryUrl(entryId),
+  {
+    ...options,
+    method: 'POST'
+
+    ,
+    schema: EntryPublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getLeaveEntryMutationKey = () => ['leaveEntry'] as const;
+
+export const useLeaveEntryMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLeaveEntryHook>>>, TError,LeaveEntryMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLeaveEntryHook>>>, TError,LeaveEntryMutationVariables, TContext> => {
+
+const mutationKey = getLeaveEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const leaveEntry =  useLeaveEntryHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useLeaveEntryHook>>>, LeaveEntryMutationVariables> = (props) => {
+          const {entryId} = props ?? {};
+
+          return  leaveEntry(entryId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LeaveEntryMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useLeaveEntryHook>>>>
+
+    export type LeaveEntryMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type LeaveEntryMutationVariables = {entryId: number}
+
+    /**
+ * @summary Leave Entry
+ */
+export const useLeaveEntry = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLeaveEntryHook>>>, TError,LeaveEntryMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof useLeaveEntryHook>>>,
+        TError,
+        LeaveEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(useLeaveEntryMutationOptions(options), queryClient);
     }
 
 export const getUnpinEntryUrl = (entryId: number,) => {

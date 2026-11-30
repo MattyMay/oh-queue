@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -8,7 +9,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from app import models
-from app.core.entries import EntryEventKind, EntryStatus, Outcome
+from app.core.entries import (
+    EntryAction,
+    EntryEventKind,
+    EntryStatus,
+    Outcome,
+    StaffOutcome,
+)
 from app.core.roles import Role
 from app.db.changes import announce_queue_change
 from app.services.access import AccessService, Actor
@@ -27,7 +34,8 @@ class Entry:
     """One request for help, made by a student in one queue.
 
     `helper` is set only while the entry is being helped, and `outcome`
-    only when it is closed.
+    only when it is closed. `actions` holds what the actor who asked for
+    the entry may do to it now.
     """
 
     id: int
@@ -40,6 +48,7 @@ class Entry:
     pinned: bool
     priority: int
     joined_at: datetime
+    actions: frozenset[EntryAction]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -138,7 +147,7 @@ class EntryService:
             msg = "You already have an open entry in this queue"
             raise ConflictError(msg)
         self._record(entry_id, EntryEventKind.joined, actor)
-        return await self._changed(entry_id)
+        return await self._changed(actor, entry_id)
 
     async def list_for_queue(
         self, actor: Actor, queue_id: int
@@ -174,7 +183,7 @@ class EntryService:
         )
         if role is Role.staff or role is Role.admin:
             return EntriesForStaff(
-                role=role, entries=[_to_entry(r) for r in rows]
+                role=role, entries=[_to_entry(r, actor, role) for r in rows]
             )
         waiting = [row for row in rows if row.status is EntryStatus.waiting]
         own = next(
@@ -183,7 +192,7 @@ class EntryService:
         return EntriesForStudent(
             role=Role.student,
             waiting=len(waiting),
-            entry=_to_entry(own) if own is not None else None,
+            entry=_to_entry(own, actor, Role.student) if own else None,
             position=waiting.index(own) + 1 if own in waiting else None,
         )
 
@@ -203,10 +212,11 @@ class EntryService:
             PermissionDeniedError: The actor is not the entry's student, and
                 not staff of the course.
         """
-        row = await self._load(actor, entry_id)
-        if _user_id(actor) != row.student_id:
-            await self._require_staff(actor, row)
-        return await self._read(entry_id)
+        row, role = await self._load(actor, entry_id)
+        if not (_is_student(actor, role, row) or _is_staff(actor, role, row)):
+            msg = "Only the entry's student and staff may read it"
+            raise PermissionDeniedError(msg)
+        return await self._read(actor, entry_id)
 
     async def edit(
         self, actor: Actor, entry_id: int, description: str
@@ -226,14 +236,34 @@ class EntryService:
             PermissionDeniedError: The actor is not the entry's student.
             ConflictError: The entry is not waiting.
         """
-        self._require_student(actor, await self._load(actor, entry_id))
-        await self._change(
-            entry_id,
-            models.Entry.status == EntryStatus.waiting,
-            description=description,
+        await self._act(
+            actor, entry_id, EntryAction.edit, description=description
         )
         self._record(entry_id, EntryEventKind.edited, actor)
-        return await self._changed(entry_id)
+        return await self._changed(actor, entry_id)
+
+    async def leave(self, actor: Actor, entry_id: int) -> Entry:
+        """Close an open entry as `left`.
+
+        Args:
+            actor: Who asks. Only the entry's student may leave.
+            entry_id: The entry.
+
+        Returns:
+            The entry, closed.
+
+        Raises:
+            NotFoundError: The entry does not exist.
+            PermissionDeniedError: The actor is not the entry's student.
+            ConflictError: The entry is already closed.
+        """
+        await self._act(
+            actor, entry_id, EntryAction.leave, **_closed(Outcome.left)
+        )
+        self._record(
+            entry_id, EntryEventKind.closed, actor, outcome=Outcome.left
+        )
+        return await self._changed(actor, entry_id)
 
     async def start_help(self, actor: Actor, entry_id: int) -> Entry:
         """Start to help a waiting entry. The actor becomes its helper.
@@ -251,20 +281,18 @@ class EntryService:
                 is the app itself.
             ConflictError: The entry is not waiting.
         """
-        await self._require_staff(actor, await self._load(actor, entry_id))
-        if isinstance(actor, System):
-            msg = "Only a person can help a student"
-            raise PermissionDeniedError(msg)
-        await self._change(
+        helper_id = _user_id(actor)
+        await self._act(
+            actor,
             entry_id,
-            models.Entry.status == EntryStatus.waiting,
+            EntryAction.start_help,
             status=EntryStatus.being_helped,
-            helper_id=actor.id,
+            helper_id=helper_id,
         )
         self._record(
-            entry_id, EntryEventKind.help_started, actor, helper_id=actor.id
+            entry_id, EntryEventKind.help_started, actor, helper_id=helper_id
         )
-        return await self._changed(entry_id)
+        return await self._changed(actor, entry_id)
 
     async def stop_help(self, actor: Actor, entry_id: int) -> Entry:
         """Put an entry that is being helped back to waiting.
@@ -283,15 +311,15 @@ class EntryService:
             PermissionDeniedError: The actor is not staff of the course.
             ConflictError: The entry is not being helped.
         """
-        await self._require_staff(actor, await self._load(actor, entry_id))
-        await self._change(
+        await self._act(
+            actor,
             entry_id,
-            models.Entry.status == EntryStatus.being_helped,
+            EntryAction.stop_help,
             status=EntryStatus.waiting,
             helper_id=None,
         )
         self._record(entry_id, EntryEventKind.help_stopped, actor)
-        return await self._changed(entry_id)
+        return await self._changed(actor, entry_id)
 
     async def hand_off(
         self, actor: Actor, entry_id: int, helper_id: int
@@ -312,8 +340,7 @@ class EntryService:
             PermissionDeniedError: The actor is not staff of the course.
             ConflictError: The entry is not being helped.
         """
-        row = await self._load(actor, entry_id)
-        await self._require_staff(actor, row)
+        row = await self._permit(actor, entry_id, EntryAction.hand_off)
         helper = await self._db.get(models.User, helper_id)
         role = (
             await self._access.role_in(to_user(helper), row.queue.course_id)
@@ -323,25 +350,19 @@ class EntryService:
         if role is None or not role.includes(Role.staff):
             msg = "No staff member of the course has this id"
             raise NotFoundError(msg)
-        await self._change(
-            entry_id,
-            models.Entry.status == EntryStatus.being_helped,
-            helper_id=helper_id,
-        )
+        await self._change(row, EntryAction.hand_off, helper_id=helper_id)
         self._record(
             entry_id, EntryEventKind.handed_off, actor, helper_id=helper_id
         )
-        return await self._changed(entry_id)
+        return await self._changed(actor, entry_id)
 
     async def close(
-        self, actor: Actor, entry_id: int, outcome: Outcome
+        self, actor: Actor, entry_id: int, outcome: StaffOutcome
     ) -> Entry:
         """Close an open entry, with how it closed.
 
         Args:
-            actor: Who asks. Only the entry's student may close it as
-                `left`. Only staff and admins of the course may close it
-                with another outcome.
+            actor: Who asks. Only staff and admins of the course may.
             entry_id: The entry.
             outcome: How the entry closed.
 
@@ -350,25 +371,13 @@ class EntryService:
 
         Raises:
             NotFoundError: The entry does not exist.
-            PermissionDeniedError: The actor may not close the entry with
-                this outcome.
+            PermissionDeniedError: The actor is not staff of the course.
             ConflictError: The entry is already closed.
         """
-        row = await self._load(actor, entry_id)
-        if outcome is Outcome.left:
-            self._require_student(actor, row)
-        else:
-            await self._require_staff(actor, row)
-        await self._change(
-            entry_id,
-            models.Entry.status != EntryStatus.closed,
-            status=EntryStatus.closed,
-            helper_id=None,
-            pinned=False,
-            outcome=outcome,
-        )
-        self._record(entry_id, EntryEventKind.closed, actor, outcome=outcome)
-        return await self._changed(entry_id)
+        closed = Outcome(outcome.value)
+        await self._act(actor, entry_id, EntryAction.close, **_closed(closed))
+        self._record(entry_id, EntryEventKind.closed, actor, outcome=closed)
+        return await self._changed(actor, entry_id)
 
     async def pin(self, actor: Actor, entry_id: int, *, pinned: bool) -> Entry:
         """Pin an open entry to the top of its queue, or unpin it.
@@ -388,19 +397,14 @@ class EntryService:
             PermissionDeniedError: The actor is not staff of the course.
             ConflictError: The entry is closed.
         """
-        row = await self._load(actor, entry_id)
-        await self._require_staff(actor, row)
+        action = EntryAction.pin if pinned else EntryAction.unpin
+        row = await self._permit(actor, entry_id, action)
         if row.status is not EntryStatus.closed and row.pinned is pinned:
-            return await self._read(entry_id)
-        await self._change(
-            entry_id,
-            models.Entry.status != EntryStatus.closed,
-            models.Entry.pinned.is_not(pinned),
-            pinned=pinned,
-        )
+            return await self._read(actor, entry_id)
+        await self._change(row, action, pinned=pinned)
         kind = EntryEventKind.pinned if pinned else EntryEventKind.unpinned
         self._record(entry_id, kind, actor)
-        return await self._changed(entry_id)
+        return await self._changed(actor, entry_id)
 
     async def history(self, actor: Actor, entry_id: int) -> list[EntryEvent]:
         """Return each change to an entry, the earliest first.
@@ -416,7 +420,7 @@ class EntryService:
             NotFoundError: The entry does not exist.
             PermissionDeniedError: The actor is not staff of the course.
         """
-        await self._require_staff(actor, await self._load(actor, entry_id))
+        await self._permit(actor, entry_id, EntryAction.read_events)
         rows = await self._db.scalars(
             select(models.EntryEvent)
             .where(models.EntryEvent.entry_id == entry_id)
@@ -428,8 +432,42 @@ class EntryService:
         )
         return [_to_event(row) for row in rows]
 
-    async def _load(self, actor: Actor, entry_id: int) -> models.Entry:
-        """Load an entry and its queue, when the actor is in the course.
+    async def _act(
+        self,
+        actor: Actor,
+        entry_id: int,
+        action: EntryAction,
+        **values: object,
+    ) -> None:
+        """Change an entry, when its rule allows the actor and its state.
+
+        Raises:
+            NotFoundError: The entry does not exist.
+            PermissionDeniedError: The rule refuses the actor.
+            ConflictError: The rule refuses the entry's state.
+        """
+        row = await self._permit(actor, entry_id, action)
+        await self._change(row, action, **values)
+
+    async def _permit(
+        self, actor: Actor, entry_id: int, action: EntryAction
+    ) -> models.Entry:
+        """Load an entry, when the action's rule allows the actor.
+
+        Raises:
+            NotFoundError: The entry does not exist.
+            PermissionDeniedError: The rule refuses the actor.
+        """
+        row, role = await self._load(actor, entry_id)
+        if not _RULES[action].who(actor, role, row):
+            msg = f"You may not {action.value} this entry"
+            raise PermissionDeniedError(msg)
+        return row
+
+    async def _load(
+        self, actor: Actor, entry_id: int
+    ) -> tuple[models.Entry, Role | None]:
+        """Load an entry and its queue, with the actor's role in the course.
 
         Raises:
             NotFoundError: The entry does not exist.
@@ -446,38 +484,22 @@ class EntryService:
         await self._access.require_role(
             actor, row.queue.course_id, Role.student
         )
-        return row
-
-    def _require_student(self, actor: Actor, row: models.Entry) -> None:
-        """Refuse an actor who is not the entry's student.
-
-        Raises:
-            PermissionDeniedError: The actor is not the entry's student.
-        """
-        if _user_id(actor) != row.student_id:
-            msg = "Only the entry's student may do this"
-            raise PermissionDeniedError(msg)
-
-    async def _require_staff(self, actor: Actor, row: models.Entry) -> None:
-        """Refuse an actor who is not staff of the entry's course.
-
-        Raises:
-            PermissionDeniedError: The actor is not staff of the course.
-        """
-        await self._access.require_role(actor, row.queue.course_id, Role.staff)
+        return row, await self._access.role_in(actor, row.queue.course_id)
 
     async def _change(
-        self, entry_id: int, *conditions: ColumnElement[bool], **values: object
+        self, row: models.Entry, action: EntryAction, **values: object
     ) -> None:
-        """Change an entry, only while it meets the conditions.
+        """Change an entry, only while the action's rule allows its state.
+
+        The rule is a condition of the update, so that a request that
+        changed the entry first wins.
 
         Raises:
-            ConflictError: The entry does not meet the conditions, because
-                it is in another state, or another request changed it first.
+            ConflictError: The rule refuses the entry's state.
         """
         changed = await self._db.scalar(
             update(models.Entry)
-            .where(models.Entry.id == entry_id, *conditions)
+            .where(models.Entry.id == row.id, *_RULES[action].where())
             .values(**values, updated_at=func.now())
             .returning(models.Entry.id)
         )
@@ -505,21 +527,24 @@ class EntryService:
             )
         )
 
-    async def _changed(self, entry_id: int) -> Entry:
+    async def _changed(self, actor: Actor, entry_id: int) -> Entry:
         """Signal an entry's queue, and return the entry as it is now."""
         await self._db.flush()
-        entry = await self._read(entry_id)
+        entry = await self._read(actor, entry_id)
         await announce_queue_change(self._db, entry.queue_id)
         return entry
 
-    async def _read(self, entry_id: int) -> Entry:
-        """Return an entry as it is in the database now."""
+    async def _read(self, actor: Actor, entry_id: int) -> Entry:
+        """Return an entry as it is in the database now, for an actor."""
         result = await self._db.execute(
             _with_people(select(models.Entry))
             .where(models.Entry.id == entry_id)
+            .options(joinedload(models.Entry.queue))
             .execution_options(populate_existing=True)
         )
-        return _to_entry(result.scalar_one())
+        row = result.scalar_one()
+        role = await self._access.role_in(actor, row.queue.course_id)
+        return _to_entry(row, actor, role)
 
 
 _ORDER = (
@@ -544,8 +569,14 @@ def _user_id(actor: Actor) -> int | None:
     return None if isinstance(actor, System) else actor.id
 
 
-def _to_entry(row: models.Entry) -> Entry:
-    """Copy an entry row, with its student and helper, into an `Entry`."""
+def _to_entry(row: models.Entry, actor: Actor, role: Role | None) -> Entry:
+    """Copy an entry row, with its student and helper, into an `Entry`.
+
+    Args:
+        row: The entry, with its student and helper loaded.
+        actor: Who asked for the entry.
+        role: The actor's role in the entry's course, if any.
+    """
     return Entry(
         id=row.id,
         queue_id=row.queue_id,
@@ -557,7 +588,93 @@ def _to_entry(row: models.Entry) -> Entry:
         pinned=row.pinned,
         priority=row.priority,
         joined_at=row.created_at,
+        actions=_actions(row, actor, role),
     )
+
+
+def _actions(
+    row: models.Entry, actor: Actor, role: Role | None
+) -> frozenset[EntryAction]:
+    """Return what an actor may do to an entry in its state now."""
+    return frozenset(
+        action
+        for action, rule in _RULES.items()
+        if rule.who(actor, role, row) and rule.allows(row)
+    )
+
+
+def _is_student(actor: Actor, _role: Role | None, row: models.Entry) -> bool:
+    """Tell whether the actor is the entry's student."""
+    return _user_id(actor) == row.student_id
+
+
+def _is_staff(_actor: Actor, role: Role | None, _row: models.Entry) -> bool:
+    """Tell whether the actor is staff or an admin of the entry's course."""
+    return role is not None and role.includes(Role.staff)
+
+
+def _is_staff_person(
+    actor: Actor, role: Role | None, row: models.Entry
+) -> bool:
+    """Tell whether the actor is a person who is staff of the course."""
+    return not isinstance(actor, System) and _is_staff(actor, role, row)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Rule:
+    """Who may take an action on an entry, and in which states.
+
+    `who` decides from the actor, their role in the course, and the entry.
+    The entry must have one of `statuses`. When `pinned` is set, the entry
+    must also be pinned, or not, to match.
+    """
+
+    who: Callable[[Actor, Role | None, models.Entry], bool]
+    statuses: frozenset[EntryStatus]
+    pinned: bool | None = None
+
+    def allows(self, row: models.Entry) -> bool:
+        """Tell whether the entry's state allows the action."""
+        return row.status in self.statuses and (
+            self.pinned is None or row.pinned is self.pinned
+        )
+
+    def where(self) -> list[ColumnElement[bool]]:
+        """Return the conditions on an entry's row that allow the action."""
+        conditions: list[ColumnElement[bool]] = [
+            models.Entry.status.in_(self.statuses)
+        ]
+        if self.pinned is not None:
+            conditions.append(models.Entry.pinned.is_(self.pinned))
+        return conditions
+
+
+_WAITING = frozenset({EntryStatus.waiting})
+_HELPED = frozenset({EntryStatus.being_helped})
+_OPEN = _WAITING | _HELPED
+_ANY = frozenset(EntryStatus)
+
+_RULES: dict[EntryAction, _Rule] = {
+    EntryAction.edit: _Rule(who=_is_student, statuses=_WAITING),
+    EntryAction.leave: _Rule(who=_is_student, statuses=_OPEN),
+    EntryAction.start_help: _Rule(who=_is_staff_person, statuses=_WAITING),
+    EntryAction.stop_help: _Rule(who=_is_staff, statuses=_HELPED),
+    EntryAction.hand_off: _Rule(who=_is_staff, statuses=_HELPED),
+    EntryAction.close: _Rule(who=_is_staff, statuses=_OPEN),
+    EntryAction.pin: _Rule(who=_is_staff, statuses=_OPEN, pinned=False),
+    EntryAction.unpin: _Rule(who=_is_staff, statuses=_OPEN, pinned=True),
+    EntryAction.read_events: _Rule(who=_is_staff, statuses=_ANY),
+}
+
+
+def _closed(outcome: Outcome) -> dict[str, object]:
+    """Return the values that close an entry with an outcome."""
+    return {
+        "status": EntryStatus.closed,
+        "helper_id": None,
+        "pinned": False,
+        "outcome": outcome,
+    }
 
 
 def _to_event(row: models.EntryEvent) -> EntryEvent:

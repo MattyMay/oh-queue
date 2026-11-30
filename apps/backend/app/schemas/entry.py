@@ -10,8 +10,15 @@ from pydantic import (
     StringConstraints,
 )
 
-from app.core.entries import EntryEventKind, EntryStatus, Outcome
+from app.core.entries import (
+    EntryAction,
+    EntryEventKind,
+    EntryStatus,
+    Outcome,
+    StaffOutcome,
+)
 from app.core.roles import Role
+from app.schemas.link import LinkPublic, Paths
 from app.schemas.user import UserPublic
 from app.services.entries import (
     EntriesForStaff,
@@ -47,10 +54,69 @@ class HandOffCreate(BaseModel):
 
 
 class ClosureCreate(BaseModel):
-    """The body that closes an entry."""
+    """The body that closes an entry, as staff."""
 
-    outcome: Outcome
+    outcome: StaffOutcome
     """How the entry closed."""
+
+
+class EntryLinksPublic(BaseModel):
+    """The requests the reader may send about an entry now.
+
+    A link is null when the reader may not send its request now.
+    """
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
+
+    self: LinkPublic
+    queue: LinkPublic
+    read_events: LinkPublic | None = None
+    """Read each change to the entry."""
+    edit: LinkPublic | None = None
+    """Change the description. The body is an `EntryUpdate`."""
+    leave: LinkPublic | None = None
+    """Close the entry as `left`."""
+    start_help: LinkPublic | None = None
+    stop_help: LinkPublic | None = None
+    hand_off: LinkPublic | None = None
+    """Pass the entry to another helper. The body is a `HandOffCreate`."""
+    close: LinkPublic | None = None
+    """Close the entry with an outcome. The body is a `ClosureCreate`."""
+    pin: LinkPublic | None = None
+    unpin: LinkPublic | None = None
+
+    @classmethod
+    def of(cls, entry: Entry, paths: Paths) -> Self:
+        """Build the links of an entry, from what the reader may do to it."""
+        here = paths.path("read_entry", entry_id=entry.id)
+
+        def to(
+            action: EntryAction,
+            route: str,
+            method: Literal["GET", "POST", "PUT", "PATCH", "DELETE"],
+        ) -> LinkPublic | None:
+            if action not in entry.actions:
+                return None
+            return LinkPublic(
+                href=paths.path(route, entry_id=entry.id), method=method
+            )
+
+        return cls(
+            self=LinkPublic(href=here, method="GET"),
+            queue=LinkPublic(
+                href=paths.path("read_queue", queue_id=entry.queue_id),
+                method="GET",
+            ),
+            read_events=to(EntryAction.read_events, "list_entry_events", "GET"),
+            edit=to(EntryAction.edit, "edit_entry", "PATCH"),
+            leave=to(EntryAction.leave, "leave_entry", "POST"),
+            start_help=to(EntryAction.start_help, "start_help", "POST"),
+            stop_help=to(EntryAction.stop_help, "stop_help", "DELETE"),
+            hand_off=to(EntryAction.hand_off, "hand_off_entry", "POST"),
+            close=to(EntryAction.close, "close_entry", "POST"),
+            pin=to(EntryAction.pin, "pin_entry", "PUT"),
+            unpin=to(EntryAction.unpin, "unpin_entry", "DELETE"),
+        )
 
 
 class EntryPublic(BaseModel):
@@ -70,10 +136,11 @@ class EntryPublic(BaseModel):
     pinned: bool
     priority: int
     joined_at: datetime
+    links: EntryLinksPublic
 
     @classmethod
-    def of(cls, entry: Entry) -> Self:
-        """Build the public form of an entry."""
+    def of(cls, entry: Entry, paths: Paths) -> Self:
+        """Build the public form of an entry, with the reader's links."""
         return cls(
             id=entry.id,
             queue_id=entry.queue_id,
@@ -85,6 +152,7 @@ class EntryPublic(BaseModel):
             pinned=entry.pinned,
             priority=entry.priority,
             joined_at=entry.joined_at,
+            links=EntryLinksPublic.of(entry, paths),
         )
 
 
@@ -141,12 +209,13 @@ class EntriesForStudentPublic(BaseModel):
     Null unless the entry waits."""
 
     @classmethod
-    def of(cls, entries: EntriesForStudent) -> Self:
+    def of(cls, entries: EntriesForStudent, paths: Paths) -> Self:
         """Build the public form of the entries a student sees."""
+        own = entries.entry
         return cls(
             role=entries.role,
             waiting=entries.waiting,
-            entry=EntryPublic.of(entries.entry) if entries.entry else None,
+            entry=EntryPublic.of(own, paths) if own else None,
             position=entries.position,
         )
 
@@ -162,11 +231,11 @@ class EntriesForStaffPublic(BaseModel):
     """Every open entry, in queue order."""
 
     @classmethod
-    def of(cls, entries: EntriesForStaff) -> Self:
+    def of(cls, entries: EntriesForStaff, paths: Paths) -> Self:
         """Build the public form of the entries staff or an admin sees."""
         return cls(
             role=entries.role,
-            data=[EntryPublic.of(entry) for entry in entries.entries],
+            data=[EntryPublic.of(entry, paths) for entry in entries.entries],
         )
 
 
@@ -181,8 +250,10 @@ class EntriesForRolePublic(
     """The open entries of a queue, as the reader's role may see them."""
 
     @classmethod
-    def of(cls, entries: EntriesForStudent | EntriesForStaff) -> Self:
+    def of(
+        cls, entries: EntriesForStudent | EntriesForStaff, paths: Paths
+    ) -> Self:
         """Build the public form of the entries, for the reader's role."""
         if isinstance(entries, EntriesForStudent):
-            return cls(EntriesForStudentPublic.of(entries))
-        return cls(EntriesForStaffPublic.of(entries))
+            return cls(EntriesForStudentPublic.of(entries, paths))
+        return cls(EntriesForStaffPublic.of(entries, paths))

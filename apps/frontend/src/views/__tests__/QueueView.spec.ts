@@ -9,6 +9,7 @@ import {
   getEditEntryMockHandler200,
   getJoinQueueMockHandler201,
   getJoinQueueMockHandler409,
+  getLeaveEntryMockHandler200,
   getListEntriesMockHandler200,
   getPinEntryMockHandler200,
   getReadQueueMockHandler200,
@@ -61,6 +62,10 @@ function entry(changes: Partial<EntryPublic> = {}): EntryPublic {
     pinned: false,
     priority: 0,
     joined_at: '2026-11-30T15:00:00Z',
+    links: {
+      self: { href: '/api/v1/entries/10', method: 'GET' },
+      queue: { href: `/api/v1/queues/${QUEUE_ID}`, method: 'GET' },
+    },
     ...changes,
   }
 }
@@ -177,13 +182,13 @@ describe('the queue page for a student', () => {
     ['waiting', null],
     ['being_helped', GRACE],
   ] as const)('leaves the queue while %s', async (status, helper) => {
-    let outcome: string | undefined
+    let left: string | undefined
 
     const wrapper = await mountQueue([
       queueFor('Student'),
       getListEntriesMockHandler200(forStudent(entry({ status, helper }))),
-      getCloseEntryMockHandler200(async ({ request }) => {
-        outcome = ClosureCreate.parse(await request.json()).outcome
+      getLeaveEntryMockHandler200(({ params }) => {
+        left = String(params.entryId)
 
         return entry({ status: 'closed', outcome: 'left' })
       }),
@@ -192,7 +197,7 @@ describe('the queue page for a student', () => {
     await findButton(wrapper, /leave/i).trigger('click')
     await flushPromises()
 
-    expect(outcome).toBe('left')
+    expect(left).toBe('10')
   })
 
   it('explains a join that the backend refuses', async () => {

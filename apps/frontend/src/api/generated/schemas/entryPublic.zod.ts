@@ -18,6 +18,52 @@ export const EntryPublic = zod.object({
 }).describe('A user, as the API returns it.'),zod.null()]).describe('Who helps, set only while the entry is being helped.'),
   "id": zod.int(),
   "joined_at": zod.iso.datetime({"offset":true}),
+  "links": zod.object({
+  "close": zod.union([zod.object({
+  "href": zod.string(),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).optional().describe('Close the entry with an outcome. The body is a `ClosureCreate`.'),
+  "edit": zod.union([zod.object({
+  "href": zod.string(),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).optional().describe('Change the description. The body is an `EntryUpdate`.'),
+  "hand_off": zod.union([zod.object({
+  "href": zod.string(),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).optional().describe('Pass the entry to another helper. The body is a `HandOffCreate`.'),
+  "leave": zod.union([zod.object({
+  "href": zod.string(),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).optional().describe('Close the entry as `left`.'),
+  "pin": zod.union([zod.object({
+  "href": zod.string(),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).optional(),
+  "queue": zod.object({
+  "href": zod.string(),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),
+  "read_events": zod.union([zod.object({
+  "href": zod.string(),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).optional().describe('Read each change to the entry.'),
+  "self": zod.object({
+  "href": zod.string(),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),
+  "start_help": zod.union([zod.object({
+  "href": zod.string(),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).optional(),
+  "stop_help": zod.union([zod.object({
+  "href": zod.string(),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).optional(),
+  "unpin": zod.union([zod.object({
+  "href": zod.string(),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).optional()
+}).describe('The requests the reader may send about an entry now.\n\nA link is null when the reader may not send its request now.'),
   "outcome": zod.union([zod.enum(['helped', 'not_found', 'removed', 'left']).describe('How an entry closed.'),zod.null()]).describe('How the entry closed, set only when it is closed.'),
   "pinned": zod.boolean(),
   "priority": zod.int(),

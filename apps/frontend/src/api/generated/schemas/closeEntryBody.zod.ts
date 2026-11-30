@@ -7,8 +7,8 @@
 import * as zod from 'zod';
 
 export const CloseEntryBody = zod.object({
-  "outcome": zod.enum(['helped', 'not_found', 'removed', 'left']).describe('How an entry closed.')
-}).describe('The body that closes an entry.')
+  "outcome": zod.enum(['helped', 'not_found', 'removed']).describe('How staff may close an entry. Only its student closes it as `left`.')
+}).describe('The body that closes an entry, as staff.')
 
 export type CloseEntryBody = zod.input<typeof CloseEntryBody>;
 export type CloseEntryBodyOutput = zod.output<typeof CloseEntryBody>;

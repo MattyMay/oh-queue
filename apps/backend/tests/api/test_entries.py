@@ -105,7 +105,7 @@ async def test_a_student_joins_again_after_their_entry_closes(
     client: httpx2.AsyncClient, setup: Setup
 ) -> None:
     entry_id = await _join(client, setup, setup.alice)
-    await _close(client, entry_id, "left")
+    await _leave(client, entry_id)
 
     resp = await client.post(
         f"/api/v1/queues/{setup.queue_id}/entries",
@@ -120,7 +120,7 @@ async def test_a_student_joins_again_and_again(
 ) -> None:
     for _ in range(10):
         entry_id = await _join(client, setup, setup.alice)
-        await _close(client, entry_id, "left")
+        await _leave(client, entry_id)
 
 
 @pytest.mark.parametrize("who", ["staff", "admin"])
@@ -313,6 +313,119 @@ async def test_reading_an_unknown_entry(
     resp = await client.get("/api/v1/entries/404")
 
     assert resp.status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("who", "state", "expected"),
+    [
+        ("alice", "waiting", {"edit": "PATCH ", "leave": "POST /leave"}),
+        ("alice", "being_helped", {"leave": "POST /leave"}),
+        ("alice", "closed", {}),
+        (
+            "staff",
+            "waiting",
+            {
+                "read_events": "GET /events",
+                "start_help": "POST /help",
+                "close": "POST /close",
+                "pin": "PUT /pin",
+            },
+        ),
+        (
+            "admin",
+            "pinned",
+            {
+                "read_events": "GET /events",
+                "start_help": "POST /help",
+                "close": "POST /close",
+                "unpin": "DELETE /pin",
+            },
+        ),
+        (
+            "staff",
+            "being_helped",
+            {
+                "read_events": "GET /events",
+                "stop_help": "DELETE /help",
+                "hand_off": "POST /hand-off",
+                "close": "POST /close",
+                "pin": "PUT /pin",
+            },
+        ),
+        ("staff", "closed", {"read_events": "GET /events"}),
+    ],
+)
+async def test_an_entry_links_to_what_the_reader_may_do_now(
+    client: httpx2.AsyncClient,
+    setup: Setup,
+    who: str,
+    state: str,
+    expected: dict[str, str],
+) -> None:
+    await _join(client, setup, setup.bob)
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+    if state == "pinned":
+        await client.put(f"/api/v1/entries/{entry_id}/pin")
+    if state == "being_helped":
+        await client.post(f"/api/v1/entries/{entry_id}/help")
+    if state == "closed":
+        await _close(client, entry_id, "helped")
+    _sign_in(client, getattr(setup, who))
+
+    resp = await client.get(f"/api/v1/entries/{entry_id}")
+
+    here = f"/api/v1/entries/{entry_id}"
+    links = {
+        "self": {"href": here, "method": "GET"},
+        "queue": {"href": f"/api/v1/queues/{setup.queue_id}", "method": "GET"},
+    }
+    for name, request in expected.items():
+        method, suffix = request.split(" ")
+        links[name] = {"href": here + suffix, "method": method}
+    assert {k: v for k, v in resp.json()["links"].items() if v} == links
+
+
+async def test_an_action_answers_with_the_links_of_the_new_state(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+
+    resp = await client.post(f"/api/v1/entries/{entry_id}/help")
+
+    links = resp.json()["links"]
+    assert links["start_help"] is None
+    assert links["stop_help"] is not None
+
+
+async def test_staff_read_the_links_of_each_open_entry(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    alice = await _join(client, setup, setup.alice)
+    bob = await _join(client, setup, setup.bob)
+    _sign_in(client, setup.staff)
+
+    resp = await client.get(f"/api/v1/queues/{setup.queue_id}/entries")
+
+    links = [entry["links"] for entry in resp.json()["data"]]
+    assert [link["self"]["href"] for link in links] == [
+        f"/api/v1/entries/{alice}",
+        f"/api/v1/entries/{bob}",
+    ]
+    assert all(link["start_help"] is not None for link in links)
+
+
+async def test_a_student_reads_the_links_of_their_own_entry(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    await _join(client, setup, setup.alice)
+
+    resp = await client.get(f"/api/v1/queues/{setup.queue_id}/entries")
+
+    links = resp.json()["entry"]["links"]
+    assert links["edit"] is not None
+    assert links["start_help"] is None
 
 
 async def test_a_student_edits_their_waiting_entry_and_keeps_their_place(
@@ -552,30 +665,59 @@ async def test_a_student_leaves_while_open(
         await client.post(f"/api/v1/entries/{entry_id}/help")
         _sign_in(client, setup.alice)
 
-    resp = await client.post(
-        f"/api/v1/entries/{entry_id}/close", json={"outcome": "left"}
-    )
+    resp = await client.post(f"/api/v1/entries/{entry_id}/leave")
 
     assert resp.status_code == 200
     assert resp.json()["status"] == "closed"
     assert resp.json()["outcome"] == "left"
 
 
-@pytest.mark.parametrize(
-    ("who", "outcome"),
-    [("staff", "left"), ("bob", "left"), ("alice", "helped")],
-)
-async def test_only_the_student_leaves_and_only_staff_close_otherwise(
-    client: httpx2.AsyncClient, setup: Setup, who: str, outcome: str
+@pytest.mark.parametrize("who", ["staff", "bob"])
+async def test_only_the_entrys_student_leaves(
+    client: httpx2.AsyncClient, setup: Setup, who: str
 ) -> None:
     entry_id = await _join(client, setup, setup.alice)
     _sign_in(client, getattr(setup, who))
 
+    resp = await client.post(f"/api/v1/entries/{entry_id}/leave")
+
+    assert resp.status_code == 403
+
+
+async def test_a_closed_entry_is_not_left(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    await _leave(client, entry_id)
+
+    resp = await client.post(f"/api/v1/entries/{entry_id}/leave")
+
+    assert resp.status_code == 409
+
+
+async def test_a_student_does_not_close_their_entry(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+
     resp = await client.post(
-        f"/api/v1/entries/{entry_id}/close", json={"outcome": outcome}
+        f"/api/v1/entries/{entry_id}/close", json={"outcome": "helped"}
     )
 
     assert resp.status_code == 403
+
+
+async def test_staff_do_not_close_an_entry_as_left(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+
+    resp = await client.post(
+        f"/api/v1/entries/{entry_id}/close", json={"outcome": "left"}
+    )
+
+    assert resp.status_code == 422
 
 
 async def test_a_closed_entry_does_not_close_again(
@@ -721,6 +863,18 @@ async def test_each_change_to_an_entry_signals_its_queue(
             await _next(signals)
 
 
+async def test_leaving_signals_the_queue(
+    client: httpx2.AsyncClient, setup: Setup, queue_changes: QueueChanges
+) -> None:
+    async with queue_changes.subscribe(setup.queue_id) as signals:
+        entry_id = await _join(client, setup, setup.alice)
+        await _next(signals)
+
+        await _leave(client, entry_id)
+
+        await _next(signals)
+
+
 def _sign_in(client: httpx2.AsyncClient, user: User) -> None:
     """Make the client's next requests as a user."""
     client.cookies.set(
@@ -737,6 +891,12 @@ async def _join(client: httpx2.AsyncClient, setup: Setup, user: User) -> int:
     )
     assert resp.status_code == 201
     return resp.json()["id"]
+
+
+async def _leave(client: httpx2.AsyncClient, entry_id: int) -> None:
+    """Leave the queue as the signed-in student."""
+    resp = await client.post(f"/api/v1/entries/{entry_id}/leave")
+    assert resp.status_code == 200
 
 
 async def _close(
