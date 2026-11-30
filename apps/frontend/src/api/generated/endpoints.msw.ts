@@ -17,13 +17,21 @@ import type {
 } from 'msw';
 
 import {
+  EntryEventKind,
+  EntryStatus,
   HoursSource,
+  Outcome,
   Role
 } from './schemas';
 import type {
   CoursePublic,
   CoursesWithRolePublic,
   DatabaseHealthPublic,
+  EntriesForRolePublic,
+  EntriesForStaffPublic,
+  EntriesForStudentPublic,
+  EntryEventsPublic,
+  EntryPublic,
   HTTPError,
   HTTPValidationError,
   HealthPublic,
@@ -148,6 +156,163 @@ export const getCreateQueueResponseMock409 = (overrideResponse: Partial<Extract<
 
 export const getCreateQueueResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
+export const getEditEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+
+
+export const getEditEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+
+
+export const getEditEntryResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getEditEntryResponseMock403 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getEditEntryResponseMock404 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getEditEntryResponseMock409 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getEditEntryResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
+
+export const getCloseEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+
+
+export const getCloseEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+
+
+export const getCloseEntryResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getCloseEntryResponseMock403 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getCloseEntryResponseMock404 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getCloseEntryResponseMock409 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getCloseEntryResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
+
+export const getListEntryEventsResponseMock = (overrideResponse: Partial<Extract<EntryEventsPublic, object>> = {}): EntryEventsPublic => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({actor: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), at: faker.date.past().toISOString().slice(0, 19) + 'Z', helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), kind: faker.helpers.arrayElement(Object.values(EntryEventKind)), outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,])})), ...overrideResponse})
+
+
+export const getListEntryEventsResponseMock200 = (overrideResponse: Partial<Extract<EntryEventsPublic, object>> = {}): EntryEventsPublic => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({actor: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), at: faker.date.past().toISOString().slice(0, 19) + 'Z', helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), kind: faker.helpers.arrayElement(Object.values(EntryEventKind)), outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,])})), ...overrideResponse})
+
+
+export const getListEntryEventsResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getListEntryEventsResponseMock403 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getListEntryEventsResponseMock404 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getListEntryEventsResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
+
+export const getHandOffEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+
+
+export const getHandOffEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+
+
+export const getHandOffEntryResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getHandOffEntryResponseMock403 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getHandOffEntryResponseMock404 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getHandOffEntryResponseMock409 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getHandOffEntryResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
+
+export const getStopHelpResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+
+
+export const getStopHelpResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+
+
+export const getStopHelpResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getStopHelpResponseMock403 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getStopHelpResponseMock404 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getStopHelpResponseMock409 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getStopHelpResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
+
+export const getStartHelpResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+
+
+export const getStartHelpResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+
+
+export const getStartHelpResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getStartHelpResponseMock403 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getStartHelpResponseMock404 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getStartHelpResponseMock409 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getStartHelpResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
+
+export const getUnpinEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+
+
+export const getUnpinEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+
+
+export const getUnpinEntryResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getUnpinEntryResponseMock403 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getUnpinEntryResponseMock404 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getUnpinEntryResponseMock409 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getUnpinEntryResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
+
+export const getPinEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+
+
+export const getPinEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+
+
+export const getPinEntryResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getPinEntryResponseMock403 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getPinEntryResponseMock404 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getPinEntryResponseMock409 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getPinEntryResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
+
 export const getHealthResponseMock = (overrideResponse: Partial<Extract<HealthPublic, object>> = {}): HealthPublic => ({status: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
 
 
@@ -264,6 +429,47 @@ export const getSyncQueueCalendarResponseMock422 = (overrideResponse: Partial<Ex
 
 
 export const getSyncQueueCalendarResponseMock502 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+export const getListEntriesResponseEntriesForStudentPublicMock = (overrideResponse: Partial<EntriesForStudentPublic> = {}): EntriesForStudentPublic => ({...{entry: faker.helpers.arrayElement([{description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}},null,]), position: faker.helpers.arrayElement([faker.number.int(),null,]), role: faker.helpers.arrayElement(['Student'] as const), waiting: faker.number.int()}, ...overrideResponse});
+
+export const getListEntriesResponseEntriesForStaffPublicMock = (overrideResponse: Partial<EntriesForStaffPublic> = {}): EntriesForStaffPublic => ({...{data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}})), role: faker.helpers.arrayElement(['Admin','Staff'] as const)}, ...overrideResponse});
+
+export const getListEntriesResponseMock = (): EntriesForRolePublic => (faker.helpers.arrayElement([{...getListEntriesResponseEntriesForStudentPublicMock()},{...getListEntriesResponseEntriesForStaffPublicMock()},]))
+
+
+export const getListEntriesResponseMock200 = (): EntriesForRolePublic => (faker.helpers.arrayElement([{...getListEntriesResponseEntriesForStudentPublicMock()},{...getListEntriesResponseEntriesForStaffPublicMock()},]))
+
+
+export const getListEntriesResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getListEntriesResponseMock403 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getListEntriesResponseMock404 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getListEntriesResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
+
+export const getJoinQueueResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+
+
+export const getJoinQueueResponseMock201 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+
+
+export const getJoinQueueResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getJoinQueueResponseMock403 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getJoinQueueResponseMock404 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getJoinQueueResponseMock409 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getJoinQueueResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
 export const getListQueueSchedulesResponseMock = (overrideResponse: Partial<Extract<SchedulesPublic, object>> = {}): SchedulesPublic => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({duration: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), queue_id: faker.number.int(), rule: faker.string.alpha({length: {min: 10, max: 20}}), starts_at: faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?$")})), ...overrideResponse})
 
@@ -895,6 +1101,713 @@ export const getCreateQueueMockHandler422 = (overrideResponse?: HTTPValidationEr
   }, options)
 }
 
+export const getEditEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.patch('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditEntryResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getEditEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.patch('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditEntryResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getEditEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.patch('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditEntryResponseMock401(),
+      { status: 401
+      })
+  }, options)
+}
+
+
+export const getEditEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.patch('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditEntryResponseMock403(),
+      { status: 403
+      })
+  }, options)
+}
+
+
+export const getEditEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.patch('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditEntryResponseMock404(),
+      { status: 404
+      })
+  }, options)
+}
+
+
+export const getEditEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.patch('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditEntryResponseMock409(),
+      { status: 409
+      })
+  }, options)
+}
+
+
+export const getEditEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.patch('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditEntryResponseMock422(),
+      { status: 422
+      })
+  }, options)
+}
+
+export const getCloseEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/close', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCloseEntryResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getCloseEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/close', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCloseEntryResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getCloseEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/close', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCloseEntryResponseMock401(),
+      { status: 401
+      })
+  }, options)
+}
+
+
+export const getCloseEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/close', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCloseEntryResponseMock403(),
+      { status: 403
+      })
+  }, options)
+}
+
+
+export const getCloseEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/close', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCloseEntryResponseMock404(),
+      { status: 404
+      })
+  }, options)
+}
+
+
+export const getCloseEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/close', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCloseEntryResponseMock409(),
+      { status: 409
+      })
+  }, options)
+}
+
+
+export const getCloseEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/close', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCloseEntryResponseMock422(),
+      { status: 422
+      })
+  }, options)
+}
+
+export const getListEntryEventsMockHandler = (overrideResponse?: EntryEventsPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<EntryEventsPublic> | EntryEventsPublic), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/entries/:entryId/events', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListEntryEventsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getListEntryEventsMockHandler200 = (overrideResponse?: EntryEventsPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<EntryEventsPublic> | EntryEventsPublic), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/entries/:entryId/events', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListEntryEventsResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getListEntryEventsMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/entries/:entryId/events', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListEntryEventsResponseMock401(),
+      { status: 401
+      })
+  }, options)
+}
+
+
+export const getListEntryEventsMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/entries/:entryId/events', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListEntryEventsResponseMock403(),
+      { status: 403
+      })
+  }, options)
+}
+
+
+export const getListEntryEventsMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/entries/:entryId/events', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListEntryEventsResponseMock404(),
+      { status: 404
+      })
+  }, options)
+}
+
+
+export const getListEntryEventsMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/entries/:entryId/events', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListEntryEventsResponseMock422(),
+      { status: 422
+      })
+  }, options)
+}
+
+export const getHandOffEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getHandOffEntryResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getHandOffEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getHandOffEntryResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getHandOffEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getHandOffEntryResponseMock401(),
+      { status: 401
+      })
+  }, options)
+}
+
+
+export const getHandOffEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getHandOffEntryResponseMock403(),
+      { status: 403
+      })
+  }, options)
+}
+
+
+export const getHandOffEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getHandOffEntryResponseMock404(),
+      { status: 404
+      })
+  }, options)
+}
+
+
+export const getHandOffEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getHandOffEntryResponseMock409(),
+      { status: 409
+      })
+  }, options)
+}
+
+
+export const getHandOffEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getHandOffEntryResponseMock422(),
+      { status: 422
+      })
+  }, options)
+}
+
+export const getStopHelpMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.delete('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStopHelpResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getStopHelpMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.delete('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStopHelpResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getStopHelpMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStopHelpResponseMock401(),
+      { status: 401
+      })
+  }, options)
+}
+
+
+export const getStopHelpMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStopHelpResponseMock403(),
+      { status: 403
+      })
+  }, options)
+}
+
+
+export const getStopHelpMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStopHelpResponseMock404(),
+      { status: 404
+      })
+  }, options)
+}
+
+
+export const getStopHelpMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStopHelpResponseMock409(),
+      { status: 409
+      })
+  }, options)
+}
+
+
+export const getStopHelpMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.delete('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStopHelpResponseMock422(),
+      { status: 422
+      })
+  }, options)
+}
+
+export const getStartHelpMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStartHelpResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getStartHelpMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStartHelpResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getStartHelpMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStartHelpResponseMock401(),
+      { status: 401
+      })
+  }, options)
+}
+
+
+export const getStartHelpMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStartHelpResponseMock403(),
+      { status: 403
+      })
+  }, options)
+}
+
+
+export const getStartHelpMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStartHelpResponseMock404(),
+      { status: 404
+      })
+  }, options)
+}
+
+
+export const getStartHelpMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStartHelpResponseMock409(),
+      { status: 409
+      })
+  }, options)
+}
+
+
+export const getStartHelpMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStartHelpResponseMock422(),
+      { status: 422
+      })
+  }, options)
+}
+
+export const getUnpinEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.delete('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUnpinEntryResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getUnpinEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.delete('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUnpinEntryResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getUnpinEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUnpinEntryResponseMock401(),
+      { status: 401
+      })
+  }, options)
+}
+
+
+export const getUnpinEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUnpinEntryResponseMock403(),
+      { status: 403
+      })
+  }, options)
+}
+
+
+export const getUnpinEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUnpinEntryResponseMock404(),
+      { status: 404
+      })
+  }, options)
+}
+
+
+export const getUnpinEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUnpinEntryResponseMock409(),
+      { status: 409
+      })
+  }, options)
+}
+
+
+export const getUnpinEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.delete('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUnpinEntryResponseMock422(),
+      { status: 422
+      })
+  }, options)
+}
+
+export const getPinEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.put('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPinEntryResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getPinEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.put('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPinEntryResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getPinEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPinEntryResponseMock401(),
+      { status: 401
+      })
+  }, options)
+}
+
+
+export const getPinEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPinEntryResponseMock403(),
+      { status: 403
+      })
+  }, options)
+}
+
+
+export const getPinEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPinEntryResponseMock404(),
+      { status: 404
+      })
+  }, options)
+}
+
+
+export const getPinEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPinEntryResponseMock409(),
+      { status: 409
+      })
+  }, options)
+}
+
+
+export const getPinEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.put('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPinEntryResponseMock422(),
+      { status: 422
+      })
+  }, options)
+}
+
 export const getHealthMockHandler = (overrideResponse?: HealthPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HealthPublic> | HealthPublic), options?: RequestHandlerOptions) => {
   return http.get('*/api/v1/health', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
@@ -1438,6 +2351,173 @@ export const getSyncQueueCalendarMockHandler502 = (overrideResponse?: HTTPError 
   }, options)
 }
 
+export const getListEntriesMockHandler = (overrideResponse?: EntriesForRolePublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<EntriesForRolePublic> | EntriesForRolePublic), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListEntriesResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getListEntriesMockHandler200 = (overrideResponse?: EntriesForRolePublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<EntriesForRolePublic> | EntriesForRolePublic), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListEntriesResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getListEntriesMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListEntriesResponseMock401(),
+      { status: 401
+      })
+  }, options)
+}
+
+
+export const getListEntriesMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListEntriesResponseMock403(),
+      { status: 403
+      })
+  }, options)
+}
+
+
+export const getListEntriesMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListEntriesResponseMock404(),
+      { status: 404
+      })
+  }, options)
+}
+
+
+export const getListEntriesMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListEntriesResponseMock422(),
+      { status: 422
+      })
+  }, options)
+}
+
+export const getJoinQueueMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getJoinQueueResponseMock(),
+      { status: 201
+      })
+  }, options)
+}
+
+
+export const getJoinQueueMockHandler201 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getJoinQueueResponseMock201(),
+      { status: 201
+      })
+  }, options)
+}
+
+
+export const getJoinQueueMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getJoinQueueResponseMock401(),
+      { status: 401
+      })
+  }, options)
+}
+
+
+export const getJoinQueueMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getJoinQueueResponseMock403(),
+      { status: 403
+      })
+  }, options)
+}
+
+
+export const getJoinQueueMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getJoinQueueResponseMock404(),
+      { status: 404
+      })
+  }, options)
+}
+
+
+export const getJoinQueueMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getJoinQueueResponseMock409(),
+      { status: 409
+      })
+  }, options)
+}
+
+
+export const getJoinQueueMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getJoinQueueResponseMock422(),
+      { status: 422
+      })
+  }, options)
+}
+
 export const getListQueueSchedulesMockHandler = (overrideResponse?: SchedulesPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<SchedulesPublic> | SchedulesPublic), options?: RequestHandlerOptions) => {
   return http.get('*/api/v1/queues/:queueId/schedules', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
@@ -1778,6 +2858,14 @@ export const getOhQueueMock = () => [
   getReadCourseMockHandler(),
   getListQueuesMockHandler(),
   getCreateQueueMockHandler(),
+  getEditEntryMockHandler(),
+  getCloseEntryMockHandler(),
+  getListEntryEventsMockHandler(),
+  getHandOffEntryMockHandler(),
+  getStopHelpMockHandler(),
+  getStartHelpMockHandler(),
+  getUnpinEntryMockHandler(),
+  getPinEntryMockHandler(),
   getHealthMockHandler(),
   getHealthDbMockHandler(),
   getDeleteQueueMockHandler(),
@@ -1786,6 +2874,8 @@ export const getOhQueueMock = () => [
   getReadQueueCalendarMockHandler(),
   getUpdateQueueCalendarMockHandler(),
   getSyncQueueCalendarMockHandler(),
+  getListEntriesMockHandler(),
+  getJoinQueueMockHandler(),
   getListQueueSchedulesMockHandler(),
   getCreateQueueScheduleMockHandler(),
   getDeleteQueueScheduleMockHandler(),

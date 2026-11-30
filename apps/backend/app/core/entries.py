@@ -1,0 +1,31 @@
+import enum
+
+
+class EntryStatus(enum.Enum):
+    """Where an entry is in its life."""
+
+    waiting = "waiting"
+    being_helped = "being_helped"
+    closed = "closed"
+
+
+class Outcome(enum.Enum):
+    """How an entry closed."""
+
+    helped = "helped"
+    not_found = "not_found"
+    removed = "removed"
+    left = "left"
+
+
+class EntryEventKind(enum.Enum):
+    """What changed in an entry."""
+
+    joined = "joined"
+    edited = "edited"
+    help_started = "help_started"
+    help_stopped = "help_stopped"
+    handed_off = "handed_off"
+    pinned = "pinned"
+    unpinned = "unpinned"
+    closed = "closed"

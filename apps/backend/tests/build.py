@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.access import AccessService
 from app.services.calendars import CalendarFeed, CalendarService
+from app.services.entries import EntryService
 from app.services.queues import QueueService
 from app.services.schedules import ScheduleService
 
@@ -21,3 +22,8 @@ def schedule_service(db: AsyncSession) -> ScheduleService:
 def calendar_service(db: AsyncSession, feed: CalendarFeed) -> CalendarService:
     """Return the calendar service on a session, reading `feed`."""
     return CalendarService(db, AccessService(db), queue_service(db), feed)
+
+
+def entry_service(db: AsyncSession) -> EntryService:
+    """Return the entry service on a session."""
+    return EntryService(db, AccessService(db), queue_service(db))

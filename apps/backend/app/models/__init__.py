@@ -7,6 +7,7 @@ Import each model module here so that Alembic autogenerate and
 """
 
 from app.models.course import Course, CourseMember
+from app.models.entry import Entry, EntryEvent
 from app.models.queue import Queue
 from app.models.queue_calendar import QueueCalendar
 from app.models.queue_schedule import QueueSchedule
@@ -16,6 +17,8 @@ from app.models.user import User
 __all__ = [
     "Course",
     "CourseMember",
+    "Entry",
+    "EntryEvent",
     "Queue",
     "QueueCalendar",
     "QueueSchedule",

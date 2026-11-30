@@ -22,6 +22,7 @@ from app.services.calendars import (
     HttpCalendarFeed,
 )
 from app.services.courses import CourseService
+from app.services.entries import EntryService
 from app.services.health import HealthService
 from app.services.queues import QueueService
 from app.services.schedules import ScheduleService
@@ -100,6 +101,14 @@ def get_schedule_service(db: _Db, queues: Queues) -> ScheduleService:
 
 
 Schedules = Annotated[ScheduleService, Depends(get_schedule_service)]
+
+
+def get_entry_service(db: _Db, access: Access, queues: Queues) -> EntryService:
+    """Return the service for the entries of queues."""
+    return EntryService(db, access, queues)
+
+
+Entries = Annotated[EntryService, Depends(get_entry_service)]
 
 
 def get_calendar_feed() -> CalendarFeed:

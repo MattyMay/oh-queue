@@ -1,0 +1,684 @@
+from dataclasses import dataclass
+from typing import Any
+
+import httpx2
+import pytest
+from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.roles import Role
+from app.core.security import SESSION_COOKIE_NAME, create_session_token
+from app.models.course import Course, CourseMember
+from app.models.entry import Entry
+from app.models.queue import Queue
+from app.models.user import User
+from tests.conftest import TEST_SETTINGS
+
+
+@dataclass(frozen=True)
+class Setup:
+    """A queue in a course, with members in each role.
+
+    Attributes:
+        queue_id: The queue.
+        alice: A student.
+        bob: A student.
+        staff: A staff member.
+        other_staff: A staff member.
+        admin: An admin.
+    """
+
+    queue_id: int
+    alice: User
+    bob: User
+    staff: User
+    other_staff: User
+    admin: User
+
+
+@pytest.fixture
+async def setup(db: AsyncSession) -> Setup:
+    """Add a queue in a course, with members in each role."""
+    course = Course(name="EECS 280", timezone="America/Detroit")
+    db.add(course)
+    await db.flush()
+    queue = Queue(course_id=course.id, name="Lab")
+    db.add(queue)
+    users = {
+        name: User(email=f"{name}@school.example", first_name=name)
+        for name in ["alice", "bob", "staff", "other_staff", "admin"]
+    }
+    db.add_all(users.values())
+    await db.flush()
+    roles = {
+        "alice": Role.student,
+        "bob": Role.student,
+        "staff": Role.staff,
+        "other_staff": Role.staff,
+        "admin": Role.admin,
+    }
+    db.add_all(
+        CourseMember(course_id=course.id, user_id=users[name].id, role=role)
+        for name, role in roles.items()
+    )
+    await db.commit()
+    return Setup(queue_id=queue.id, **users)
+
+
+async def test_a_student_joins_a_queue(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    _sign_in(client, setup.alice)
+
+    resp = await client.post(
+        f"/api/v1/queues/{setup.queue_id}/entries",
+        json={"description": "  Segfault in P2  "},
+    )
+
+    assert resp.status_code == 201
+    body = resp.json()
+    assert body["queue_id"] == setup.queue_id
+    assert body["student"]["id"] == setup.alice.id
+    assert body["description"] == "Segfault in P2"
+    assert body["status"] == "waiting"
+    assert body["pinned"] is False
+
+
+async def test_a_student_does_not_join_a_queue_twice(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    await _join(client, setup, setup.alice)
+
+    resp = await client.post(
+        f"/api/v1/queues/{setup.queue_id}/entries",
+        json={"description": "Again"},
+    )
+
+    assert resp.status_code == 409
+
+
+async def test_a_student_joins_again_after_their_entry_closes(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    await _close(client, entry_id, "left")
+
+    resp = await client.post(
+        f"/api/v1/queues/{setup.queue_id}/entries",
+        json={"description": "Again"},
+    )
+
+    assert resp.status_code == 201
+
+
+@pytest.mark.parametrize("who", ["staff", "admin"])
+async def test_staff_do_not_join_a_queue(
+    client: httpx2.AsyncClient, setup: Setup, who: str
+) -> None:
+    _sign_in(client, getattr(setup, who))
+
+    resp = await client.post(
+        f"/api/v1/queues/{setup.queue_id}/entries",
+        json={"description": "Help"},
+    )
+
+    assert resp.status_code == 403
+
+
+async def test_a_non_member_does_not_join_a_queue(
+    client: httpx2.AsyncClient, db: AsyncSession, setup: Setup
+) -> None:
+    stranger = User(email="stranger@school.example")
+    db.add(stranger)
+    await db.commit()
+    _sign_in(client, stranger)
+
+    resp = await client.post(
+        f"/api/v1/queues/{setup.queue_id}/entries",
+        json={"description": "Help"},
+    )
+
+    assert resp.status_code == 403
+
+
+async def test_joining_an_unknown_queue(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    _sign_in(client, setup.alice)
+
+    resp = await client.post(
+        "/api/v1/queues/404/entries", json={"description": "Help"}
+    )
+
+    assert resp.status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("description", "code"), [("   ", 422), ("x" * 500, 201), ("x" * 501, 422)]
+)
+async def test_a_description_has_1_to_500_characters(
+    client: httpx2.AsyncClient, setup: Setup, description: str, code: int
+) -> None:
+    _sign_in(client, setup.alice)
+
+    resp = await client.post(
+        f"/api/v1/queues/{setup.queue_id}/entries",
+        json={"description": description},
+    )
+
+    assert resp.status_code == code
+
+
+async def test_staff_read_the_open_entries_in_queue_order(
+    client: httpx2.AsyncClient, db: AsyncSession, setup: Setup
+) -> None:
+    carol = await _add_student(db, setup, "carol")
+    dave = await _add_student(db, setup, "dave")
+    first = await _join(client, setup, setup.alice)
+    closed = await _join(client, setup, setup.bob)
+    earlier = await _join(client, setup, carol)
+    later = await _join(client, setup, dave)
+    _sign_in(client, setup.staff)
+    await _close(client, closed, "helped")
+    await db.execute(update(Entry).where(Entry.id == later).values(priority=1))
+    await db.commit()
+    await client.put(f"/api/v1/entries/{earlier}/pin")
+
+    resp = await client.get(f"/api/v1/queues/{setup.queue_id}/entries")
+
+    assert resp.status_code == 200
+    assert resp.json()["role"] == "Staff"
+    assert [e["id"] for e in resp.json()["data"]] == [earlier, later, first]
+
+
+async def test_a_student_reads_their_place_in_the_queue(
+    client: httpx2.AsyncClient, db: AsyncSession, setup: Setup
+) -> None:
+    carol = await _add_student(db, setup, "carol")
+    helped = await _join(client, setup, setup.bob)
+    await _join(client, setup, carol)
+    own = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+    await client.post(f"/api/v1/entries/{helped}/help")
+    _sign_in(client, setup.alice)
+
+    resp = await client.get(f"/api/v1/queues/{setup.queue_id}/entries")
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["role"] == "Student"
+    assert body["waiting"] == 2
+    assert body["entry"]["id"] == own
+    assert body["position"] == 2
+    assert "data" not in body
+
+
+async def test_a_student_without_an_entry_reads_only_the_count(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    await _join(client, setup, setup.bob)
+    _sign_in(client, setup.alice)
+
+    resp = await client.get(f"/api/v1/queues/{setup.queue_id}/entries")
+
+    assert resp.json() == {
+        "role": "Student",
+        "waiting": 1,
+        "entry": None,
+        "position": None,
+    }
+
+
+async def test_a_student_being_helped_has_no_place(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+    await client.post(f"/api/v1/entries/{entry_id}/help")
+    _sign_in(client, setup.alice)
+
+    resp = await client.get(f"/api/v1/queues/{setup.queue_id}/entries")
+
+    body = resp.json()
+    assert body["entry"]["helper"]["id"] == setup.staff.id
+    assert body["position"] is None
+
+
+async def test_a_non_member_does_not_read_the_entries(
+    client: httpx2.AsyncClient, db: AsyncSession, setup: Setup
+) -> None:
+    stranger = User(email="stranger@school.example")
+    db.add(stranger)
+    await db.commit()
+    _sign_in(client, stranger)
+
+    resp = await client.get(f"/api/v1/queues/{setup.queue_id}/entries")
+
+    assert resp.status_code == 403
+
+
+async def test_a_student_edits_their_waiting_entry_and_keeps_their_place(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    own = await _join(client, setup, setup.alice)
+    await _join(client, setup, setup.bob)
+    _sign_in(client, setup.alice)
+
+    resp = await client.patch(
+        f"/api/v1/entries/{own}", json={"description": "Now a linker error"}
+    )
+
+    assert resp.status_code == 200
+    assert resp.json()["description"] == "Now a linker error"
+    _sign_in(client, setup.staff)
+    listed = await client.get(f"/api/v1/queues/{setup.queue_id}/entries")
+    assert listed.json()["data"][0]["id"] == own
+
+
+@pytest.mark.parametrize("who", ["bob", "staff"])
+async def test_only_the_student_edits_an_entry(
+    client: httpx2.AsyncClient, setup: Setup, who: str
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, getattr(setup, who))
+
+    resp = await client.patch(
+        f"/api/v1/entries/{entry_id}", json={"description": "Changed"}
+    )
+
+    assert resp.status_code == 403
+
+
+async def test_a_student_does_not_edit_an_entry_being_helped(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+    await client.post(f"/api/v1/entries/{entry_id}/help")
+    _sign_in(client, setup.alice)
+
+    resp = await client.patch(
+        f"/api/v1/entries/{entry_id}", json={"description": "Changed"}
+    )
+
+    assert resp.status_code == 409
+
+
+async def test_editing_an_unknown_entry(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    _sign_in(client, setup.alice)
+
+    resp = await client.patch(
+        "/api/v1/entries/404", json={"description": "Changed"}
+    )
+
+    assert resp.status_code == 404
+
+
+@pytest.mark.parametrize("who", ["staff", "admin"])
+async def test_staff_start_to_help_a_waiting_entry(
+    client: httpx2.AsyncClient, setup: Setup, who: str
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    helper = getattr(setup, who)
+    _sign_in(client, helper)
+
+    resp = await client.post(f"/api/v1/entries/{entry_id}/help")
+
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "being_helped"
+    assert resp.json()["helper"]["id"] == helper.id
+
+
+async def test_staff_do_not_help_an_entry_another_staff_member_helps(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+    await client.post(f"/api/v1/entries/{entry_id}/help")
+    _sign_in(client, setup.other_staff)
+
+    resp = await client.post(f"/api/v1/entries/{entry_id}/help")
+
+    assert resp.status_code == 409
+
+
+async def test_a_student_does_not_start_help(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+
+    resp = await client.post(f"/api/v1/entries/{entry_id}/help")
+
+    assert resp.status_code == 403
+
+
+async def test_staff_put_an_entry_back_to_waiting_in_its_place(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    first = await _join(client, setup, setup.alice)
+    await _join(client, setup, setup.bob)
+    _sign_in(client, setup.staff)
+    await client.post(f"/api/v1/entries/{first}/help")
+
+    resp = await client.delete(f"/api/v1/entries/{first}/help")
+
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "waiting"
+    assert resp.json()["helper"] is None
+    _sign_in(client, setup.alice)
+    listed = await client.get(f"/api/v1/queues/{setup.queue_id}/entries")
+    assert listed.json()["position"] == 1
+
+
+async def test_staff_do_not_stop_help_on_a_waiting_entry(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+
+    resp = await client.delete(f"/api/v1/entries/{entry_id}/help")
+
+    assert resp.status_code == 409
+
+
+async def test_a_student_does_not_stop_help(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+    await client.post(f"/api/v1/entries/{entry_id}/help")
+    _sign_in(client, setup.alice)
+
+    resp = await client.delete(f"/api/v1/entries/{entry_id}/help")
+
+    assert resp.status_code == 403
+
+
+@pytest.mark.parametrize("to", ["other_staff", "admin"])
+async def test_staff_hand_off_an_entry(
+    client: httpx2.AsyncClient, setup: Setup, to: str
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+    await client.post(f"/api/v1/entries/{entry_id}/help")
+    helper = getattr(setup, to)
+
+    resp = await client.post(
+        f"/api/v1/entries/{entry_id}/hand-off", json={"helper_id": helper.id}
+    )
+
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "being_helped"
+    assert resp.json()["helper"]["id"] == helper.id
+
+
+async def test_staff_do_not_hand_off_to_a_student_or_an_unknown_user(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+    await client.post(f"/api/v1/entries/{entry_id}/help")
+
+    to_student = await client.post(
+        f"/api/v1/entries/{entry_id}/hand-off",
+        json={"helper_id": setup.bob.id},
+    )
+    to_unknown = await client.post(
+        f"/api/v1/entries/{entry_id}/hand-off", json={"helper_id": 404}
+    )
+
+    assert to_student.status_code == 404
+    assert to_unknown.status_code == 404
+
+
+async def test_staff_do_not_hand_off_a_waiting_entry(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+
+    resp = await client.post(
+        f"/api/v1/entries/{entry_id}/hand-off",
+        json={"helper_id": setup.other_staff.id},
+    )
+
+    assert resp.status_code == 409
+
+
+async def test_a_student_does_not_hand_off(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+    await client.post(f"/api/v1/entries/{entry_id}/help")
+    _sign_in(client, setup.alice)
+
+    resp = await client.post(
+        f"/api/v1/entries/{entry_id}/hand-off",
+        json={"helper_id": setup.other_staff.id},
+    )
+
+    assert resp.status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("outcome", "helping"),
+    [("helped", True), ("not_found", False), ("removed", False)],
+)
+async def test_staff_close_an_open_entry(
+    client: httpx2.AsyncClient, setup: Setup, outcome: str, *, helping: bool
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+    if helping:
+        await client.post(f"/api/v1/entries/{entry_id}/help")
+
+    resp = await client.post(
+        f"/api/v1/entries/{entry_id}/close", json={"outcome": outcome}
+    )
+
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "closed"
+    assert resp.json()["outcome"] == outcome
+
+
+@pytest.mark.parametrize("helping", [False, True])
+async def test_a_student_leaves_while_open(
+    client: httpx2.AsyncClient, setup: Setup, *, helping: bool
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    if helping:
+        _sign_in(client, setup.staff)
+        await client.post(f"/api/v1/entries/{entry_id}/help")
+        _sign_in(client, setup.alice)
+
+    resp = await client.post(
+        f"/api/v1/entries/{entry_id}/close", json={"outcome": "left"}
+    )
+
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "closed"
+    assert resp.json()["outcome"] == "left"
+
+
+@pytest.mark.parametrize(
+    ("who", "outcome"),
+    [("staff", "left"), ("bob", "left"), ("alice", "helped")],
+)
+async def test_only_the_student_leaves_and_only_staff_close_otherwise(
+    client: httpx2.AsyncClient, setup: Setup, who: str, outcome: str
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, getattr(setup, who))
+
+    resp = await client.post(
+        f"/api/v1/entries/{entry_id}/close", json={"outcome": outcome}
+    )
+
+    assert resp.status_code == 403
+
+
+async def test_a_closed_entry_does_not_close_again(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+    await _close(client, entry_id, "helped")
+
+    resp = await client.post(
+        f"/api/v1/entries/{entry_id}/close", json={"outcome": "removed"}
+    )
+
+    assert resp.status_code == 409
+
+
+async def test_staff_pin_and_unpin_an_entry(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+
+    pinned = await client.put(f"/api/v1/entries/{entry_id}/pin")
+    unpinned = await client.delete(f"/api/v1/entries/{entry_id}/pin")
+
+    assert pinned.status_code == 200
+    assert pinned.json()["pinned"] is True
+    assert unpinned.status_code == 200
+    assert unpinned.json()["pinned"] is False
+
+
+async def test_staff_do_not_pin_twice_or_unpin_an_unpinned_entry(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+
+    unpin = await client.delete(f"/api/v1/entries/{entry_id}/pin")
+    await client.put(f"/api/v1/entries/{entry_id}/pin")
+    pin_again = await client.put(f"/api/v1/entries/{entry_id}/pin")
+
+    assert unpin.status_code == 409
+    assert pin_again.status_code == 409
+
+
+async def test_staff_do_not_pin_a_closed_entry(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+    await _close(client, entry_id, "helped")
+
+    resp = await client.put(f"/api/v1/entries/{entry_id}/pin")
+
+    assert resp.status_code == 409
+
+
+async def test_a_student_does_not_pin(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+
+    resp = await client.put(f"/api/v1/entries/{entry_id}/pin")
+
+    assert resp.status_code == 403
+
+
+async def test_staff_read_each_change_to_an_entry(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+    await client.patch(
+        f"/api/v1/entries/{entry_id}", json={"description": "Changed"}
+    )
+    _sign_in(client, setup.staff)
+    await client.put(f"/api/v1/entries/{entry_id}/pin")
+    await client.delete(f"/api/v1/entries/{entry_id}/pin")
+    await client.post(f"/api/v1/entries/{entry_id}/help")
+    await client.delete(f"/api/v1/entries/{entry_id}/help")
+    await client.post(f"/api/v1/entries/{entry_id}/help")
+    await client.post(
+        f"/api/v1/entries/{entry_id}/hand-off",
+        json={"helper_id": setup.other_staff.id},
+    )
+    _sign_in(client, setup.other_staff)
+    await _close(client, entry_id, "helped")
+
+    resp = await client.get(f"/api/v1/entries/{entry_id}/events")
+
+    assert resp.status_code == 200
+    assert [_summary(event) for event in resp.json()["data"]] == [
+        ("joined", setup.alice.id, None, None),
+        ("edited", setup.alice.id, None, None),
+        ("pinned", setup.staff.id, None, None),
+        ("unpinned", setup.staff.id, None, None),
+        ("help_started", setup.staff.id, setup.staff.id, None),
+        ("help_stopped", setup.staff.id, None, None),
+        ("help_started", setup.staff.id, setup.staff.id, None),
+        ("handed_off", setup.staff.id, setup.other_staff.id, None),
+        ("closed", setup.other_staff.id, None, "helped"),
+    ]
+
+
+async def test_a_student_does_not_read_the_changes_to_their_entry(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+
+    resp = await client.get(f"/api/v1/entries/{entry_id}/events")
+
+    assert resp.status_code == 403
+
+
+def _sign_in(client: httpx2.AsyncClient, user: User) -> None:
+    """Make the client's next requests as a user."""
+    client.cookies.set(
+        SESSION_COOKIE_NAME, create_session_token(user.id, TEST_SETTINGS)
+    )
+
+
+async def _join(client: httpx2.AsyncClient, setup: Setup, user: User) -> int:
+    """Sign in as a student, and join the queue. Return the entry's id."""
+    _sign_in(client, user)
+    resp = await client.post(
+        f"/api/v1/queues/{setup.queue_id}/entries",
+        json={"description": "Help"},
+    )
+    assert resp.status_code == 201
+    return resp.json()["id"]
+
+
+async def _close(
+    client: httpx2.AsyncClient, entry_id: int, outcome: str
+) -> None:
+    """Close an entry as the signed-in user."""
+    resp = await client.post(
+        f"/api/v1/entries/{entry_id}/close", json={"outcome": outcome}
+    )
+    assert resp.status_code == 200
+
+
+async def _add_student(db: AsyncSession, setup: Setup, name: str) -> User:
+    """Add a student to the course of the queue."""
+    queue = await db.get_one(Queue, setup.queue_id)
+    user = User(email=f"{name}@school.example")
+    db.add(user)
+    await db.flush()
+    db.add(
+        CourseMember(
+            course_id=queue.course_id, user_id=user.id, role=Role.student
+        )
+    )
+    await db.commit()
+    return user
+
+
+def _summary(event: dict[str, Any]) -> tuple[Any, ...]:
+    """Return an event's kind, actor id, helper id, and outcome."""
+    return (
+        event["kind"],
+        event["actor"] and event["actor"]["id"],
+        event["helper"] and event["helper"]["id"],
+        event["outcome"],
+    )

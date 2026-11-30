@@ -5,6 +5,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './closeEntryBody.zod';
+export * from './closureCreate.zod';
 export * from './courseCreate.zod';
 export * from './coursePublic.zod';
 export * from './courseWithRolePublic.zod';
@@ -13,10 +15,25 @@ export * from './createCourseBody.zod';
 export * from './createQueueBody.zod';
 export * from './createQueueScheduleBody.zod';
 export * from './databaseHealthPublic.zod';
+export * from './editEntryBody.zod';
+export * from './entriesForRolePublic.zod';
+export * from './entriesForStaffPublic.zod';
+export * from './entriesForStudentPublic.zod';
+export * from './entryCreate.zod';
+export * from './entryEventKind.zod';
+export * from './entryEventPublic.zod';
+export * from './entryEventsPublic.zod';
+export * from './entryPublic.zod';
+export * from './entryStatus.zod';
+export * from './entryUpdate.zod';
 export * from './hTTPError.zod';
 export * from './hTTPValidationError.zod';
+export * from './handOffCreate.zod';
+export * from './handOffEntryBody.zod';
 export * from './healthPublic.zod';
 export * from './hoursSource.zod';
+export * from './joinQueueBody.zod';
+export * from './outcome.zod';
 export * from './queueCalendarPublic.zod';
 export * from './queueCalendarUpdate.zod';
 export * from './queueCreate.zod';

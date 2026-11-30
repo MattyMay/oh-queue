@@ -33,6 +33,9 @@ import {
   CoursePublic,
   CoursesWithRolePublic,
   DatabaseHealthPublic,
+  EntriesForRolePublic,
+  EntryEventsPublic,
+  EntryPublic,
   HealthPublic,
   QueueCalendarPublic,
   QueueForRolePublic,
@@ -43,9 +46,13 @@ import {
   UserPublic
 } from './schemas';
 import type {
+  ClosureCreate,
   CourseCreate,
+  EntryCreate,
+  EntryUpdate,
   HTTPError,
   HTTPValidationError,
+  HandOffCreate,
   QueueCalendarUpdate,
   QueueCreate,
   ScheduleCreate,
@@ -935,6 +942,731 @@ export const useCreateQueue = <TError = ErrorType<HTTPError | HTTPValidationErro
       return useMutation(useCreateQueueMutationOptions(options), queryClient);
     }
 
+export const getEditEntryUrl = (entryId: number,) => {
+
+
+
+
+  return `/api/v1/entries/${entryId}`
+}
+
+/**
+ * Change a waiting entry. It keeps its place.
+ *
+ * The entry's student only. It answers 409 when the entry is not waiting.
+ * @summary Edit Entry
+ */
+export const useEditEntryHook = (): (entryId: number,
+    entryUpdate: EntryUpdate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<EntryPublic> => {
+      const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+
+      const customFetcher = useApiClient();
+      return (entryId: number,
+    entryUpdate: EntryUpdate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getEditEntryUrl(entryId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(entryUpdate),
+    schema: EntryPublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getEditEntryMutationKey = () => ['editEntry'] as const;
+
+export const useEditEntryMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useEditEntryHook>>>, TError,EditEntryMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useEditEntryHook>>>, TError,EditEntryMutationVariables, TContext> => {
+
+const mutationKey = getEditEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const editEntry =  useEditEntryHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useEditEntryHook>>>, EditEntryMutationVariables> = (props) => {
+          const {entryId,data} = props ?? {};
+
+          return  editEntry(entryId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EditEntryMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useEditEntryHook>>>>
+    export type EditEntryMutationBody = EntryUpdate
+    export type EditEntryMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type EditEntryMutationVariables = {entryId: number;data: EntryUpdate}
+
+    /**
+ * @summary Edit Entry
+ */
+export const useEditEntry = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useEditEntryHook>>>, TError,EditEntryMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof useEditEntryHook>>>,
+        TError,
+        EditEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(useEditEntryMutationOptions(options), queryClient);
+    }
+
+export const getCloseEntryUrl = (entryId: number,) => {
+
+
+
+
+  return `/api/v1/entries/${entryId}/close`
+}
+
+/**
+ * Close an open entry, with how it closed.
+ *
+ * Only the entry's student may close it as `left`. Only staff and admins
+ * of the course may close it with another outcome. It answers 409 when
+ * the entry is already closed.
+ * @summary Close Entry
+ */
+export const useCloseEntryHook = (): (entryId: number,
+    closureCreate: ClosureCreate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<EntryPublic> => {
+      const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+
+      const customFetcher = useApiClient();
+      return (entryId: number,
+    closureCreate: ClosureCreate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getCloseEntryUrl(entryId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(closureCreate),
+    schema: EntryPublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getCloseEntryMutationKey = () => ['closeEntry'] as const;
+
+export const useCloseEntryMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useCloseEntryHook>>>, TError,CloseEntryMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useCloseEntryHook>>>, TError,CloseEntryMutationVariables, TContext> => {
+
+const mutationKey = getCloseEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const closeEntry =  useCloseEntryHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useCloseEntryHook>>>, CloseEntryMutationVariables> = (props) => {
+          const {entryId,data} = props ?? {};
+
+          return  closeEntry(entryId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CloseEntryMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useCloseEntryHook>>>>
+    export type CloseEntryMutationBody = ClosureCreate
+    export type CloseEntryMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type CloseEntryMutationVariables = {entryId: number;data: ClosureCreate}
+
+    /**
+ * @summary Close Entry
+ */
+export const useCloseEntry = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useCloseEntryHook>>>, TError,CloseEntryMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof useCloseEntryHook>>>,
+        TError,
+        CloseEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(useCloseEntryMutationOptions(options), queryClient);
+    }
+
+export const getListEntryEventsUrl = (entryId: number,) => {
+
+
+
+
+  return `/api/v1/entries/${entryId}/events`
+}
+
+/**
+ * Return each change to an entry, the earliest first.
+ *
+ * Staff and admins of the course only.
+ * @summary List Entry Events
+ */
+export const useListEntryEventsHook = (): (entryId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<EntryEventsPublic> => {
+
+      const customFetcher = useApiClient();
+      return (entryId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getListEntryEventsUrl(entryId),
+  {
+    ...options,
+    method: 'GET'
+
+    ,
+    schema: EntryEventsPublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getListEntryEventsQueryKey = (entryId: MaybeRefOrGetter<number>,) => {
+    return [
+    'api','v1','entries',entryId,'events'
+    ] as const;
+    }
+
+
+export const useListEntryEventsQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(entryId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  getListEntryEventsQueryKey(entryId);
+
+  const listEntryEvents =  useListEntryEventsHook();
+
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>> = ({ signal }) => listEntryEvents(toValue(entryId), { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: computed(() => toValue(entryId) !== null && toValue(entryId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>, TError, TData>
+}
+
+export type ListEntryEventsQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>>
+export type ListEntryEventsQueryError = ErrorType<HTTPError | HTTPValidationError>
+
+
+/**
+ * @summary List Entry Events
+ */
+
+export function useListEntryEvents<TData = Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
+ entryId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useListEntryEventsQueryOptions(entryId,options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+
+  return query;
+}
+
+
+
+
+
+
+
+export const getHandOffEntryUrl = (entryId: number,) => {
+
+
+
+
+  return `/api/v1/entries/${entryId}/hand-off`
+}
+
+/**
+ * Pass an entry that is being helped to another staff member.
+ *
+ * Staff and admins of the course only. It answers 404 when the new helper
+ * is not staff or an admin of the course, and 409 when the entry is not
+ * being helped.
+ * @summary Hand Off Entry
+ */
+export const useHandOffEntryHook = (): (entryId: number,
+    handOffCreate: HandOffCreate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<EntryPublic> => {
+      const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+
+      const customFetcher = useApiClient();
+      return (entryId: number,
+    handOffCreate: HandOffCreate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getHandOffEntryUrl(entryId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(handOffCreate),
+    schema: EntryPublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getHandOffEntryMutationKey = () => ['handOffEntry'] as const;
+
+export const useHandOffEntryMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useHandOffEntryHook>>>, TError,HandOffEntryMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useHandOffEntryHook>>>, TError,HandOffEntryMutationVariables, TContext> => {
+
+const mutationKey = getHandOffEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const handOffEntry =  useHandOffEntryHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useHandOffEntryHook>>>, HandOffEntryMutationVariables> = (props) => {
+          const {entryId,data} = props ?? {};
+
+          return  handOffEntry(entryId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type HandOffEntryMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useHandOffEntryHook>>>>
+    export type HandOffEntryMutationBody = HandOffCreate
+    export type HandOffEntryMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type HandOffEntryMutationVariables = {entryId: number;data: HandOffCreate}
+
+    /**
+ * @summary Hand Off Entry
+ */
+export const useHandOffEntry = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useHandOffEntryHook>>>, TError,HandOffEntryMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof useHandOffEntryHook>>>,
+        TError,
+        HandOffEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(useHandOffEntryMutationOptions(options), queryClient);
+    }
+
+export const getStopHelpUrl = (entryId: number,) => {
+
+
+
+
+  return `/api/v1/entries/${entryId}/help`
+}
+
+/**
+ * Put an entry that is being helped back to waiting, in its place.
+ *
+ * Staff and admins of the course only. It answers 409 when the entry is
+ * not being helped.
+ * @summary Stop Help
+ */
+export const useStopHelpHook = (): (entryId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<EntryPublic> => {
+
+      const customFetcher = useApiClient();
+      return (entryId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getStopHelpUrl(entryId),
+  {
+    ...options,
+    method: 'DELETE'
+
+    ,
+    schema: EntryPublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getStopHelpMutationKey = () => ['stopHelp'] as const;
+
+export const useStopHelpMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useStopHelpHook>>>, TError,StopHelpMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useStopHelpHook>>>, TError,StopHelpMutationVariables, TContext> => {
+
+const mutationKey = getStopHelpMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const stopHelp =  useStopHelpHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useStopHelpHook>>>, StopHelpMutationVariables> = (props) => {
+          const {entryId} = props ?? {};
+
+          return  stopHelp(entryId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StopHelpMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useStopHelpHook>>>>
+
+    export type StopHelpMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type StopHelpMutationVariables = {entryId: number}
+
+    /**
+ * @summary Stop Help
+ */
+export const useStopHelp = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useStopHelpHook>>>, TError,StopHelpMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof useStopHelpHook>>>,
+        TError,
+        StopHelpMutationVariables,
+        TContext
+      > => {
+      return useMutation(useStopHelpMutationOptions(options), queryClient);
+    }
+
+export const getStartHelpUrl = (entryId: number,) => {
+
+
+
+
+  return `/api/v1/entries/${entryId}/help`
+}
+
+/**
+ * Start to help a waiting entry. The reader becomes its helper.
+ *
+ * Staff and admins of the course only. It answers 409 when the entry is
+ * not waiting.
+ * @summary Start Help
+ */
+export const useStartHelpHook = (): (entryId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<EntryPublic> => {
+
+      const customFetcher = useApiClient();
+      return (entryId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getStartHelpUrl(entryId),
+  {
+    ...options,
+    method: 'POST'
+
+    ,
+    schema: EntryPublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getStartHelpMutationKey = () => ['startHelp'] as const;
+
+export const useStartHelpMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useStartHelpHook>>>, TError,StartHelpMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useStartHelpHook>>>, TError,StartHelpMutationVariables, TContext> => {
+
+const mutationKey = getStartHelpMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const startHelp =  useStartHelpHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useStartHelpHook>>>, StartHelpMutationVariables> = (props) => {
+          const {entryId} = props ?? {};
+
+          return  startHelp(entryId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartHelpMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useStartHelpHook>>>>
+
+    export type StartHelpMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type StartHelpMutationVariables = {entryId: number}
+
+    /**
+ * @summary Start Help
+ */
+export const useStartHelp = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useStartHelpHook>>>, TError,StartHelpMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof useStartHelpHook>>>,
+        TError,
+        StartHelpMutationVariables,
+        TContext
+      > => {
+      return useMutation(useStartHelpMutationOptions(options), queryClient);
+    }
+
+export const getUnpinEntryUrl = (entryId: number,) => {
+
+
+
+
+  return `/api/v1/entries/${entryId}/pin`
+}
+
+/**
+ * Take the pin off an open entry.
+ *
+ * Staff and admins of the course only. It answers 409 when the entry is
+ * closed or not pinned.
+ * @summary Unpin Entry
+ */
+export const useUnpinEntryHook = (): (entryId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<EntryPublic> => {
+
+      const customFetcher = useApiClient();
+      return (entryId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getUnpinEntryUrl(entryId),
+  {
+    ...options,
+    method: 'DELETE'
+
+    ,
+    schema: EntryPublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getUnpinEntryMutationKey = () => ['unpinEntry'] as const;
+
+export const useUnpinEntryMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useUnpinEntryHook>>>, TError,UnpinEntryMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useUnpinEntryHook>>>, TError,UnpinEntryMutationVariables, TContext> => {
+
+const mutationKey = getUnpinEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const unpinEntry =  useUnpinEntryHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useUnpinEntryHook>>>, UnpinEntryMutationVariables> = (props) => {
+          const {entryId} = props ?? {};
+
+          return  unpinEntry(entryId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnpinEntryMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useUnpinEntryHook>>>>
+
+    export type UnpinEntryMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type UnpinEntryMutationVariables = {entryId: number}
+
+    /**
+ * @summary Unpin Entry
+ */
+export const useUnpinEntry = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useUnpinEntryHook>>>, TError,UnpinEntryMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof useUnpinEntryHook>>>,
+        TError,
+        UnpinEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(useUnpinEntryMutationOptions(options), queryClient);
+    }
+
+export const getPinEntryUrl = (entryId: number,) => {
+
+
+
+
+  return `/api/v1/entries/${entryId}/pin`
+}
+
+/**
+ * Pin an open entry to the top of its queue.
+ *
+ * Staff and admins of the course only. It answers 409 when the entry is
+ * closed or already pinned.
+ * @summary Pin Entry
+ */
+export const usePinEntryHook = (): (entryId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<EntryPublic> => {
+
+      const customFetcher = useApiClient();
+      return (entryId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getPinEntryUrl(entryId),
+  {
+    ...options,
+    method: 'PUT'
+
+    ,
+    schema: EntryPublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getPinEntryMutationKey = () => ['pinEntry'] as const;
+
+export const usePinEntryMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePinEntryHook>>>, TError,PinEntryMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePinEntryHook>>>, TError,PinEntryMutationVariables, TContext> => {
+
+const mutationKey = getPinEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const pinEntry =  usePinEntryHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof usePinEntryHook>>>, PinEntryMutationVariables> = (props) => {
+          const {entryId} = props ?? {};
+
+          return  pinEntry(entryId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PinEntryMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof usePinEntryHook>>>>
+
+    export type PinEntryMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type PinEntryMutationVariables = {entryId: number}
+
+    /**
+ * @summary Pin Entry
+ */
+export const usePinEntry = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePinEntryHook>>>, TError,PinEntryMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof usePinEntryHook>>>,
+        TError,
+        PinEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(usePinEntryMutationOptions(options), queryClient);
+    }
+
 export const getHealthUrl = () => {
 
 
@@ -1630,6 +2362,196 @@ export const useSyncQueueCalendar = <TError = ErrorType<HTTPError | HTTPValidati
         TContext
       > => {
       return useMutation(useSyncQueueCalendarMutationOptions(options), queryClient);
+    }
+
+export const getListEntriesUrl = (queueId: number,) => {
+
+
+
+
+  return `/api/v1/queues/${queueId}/entries`
+}
+
+/**
+ * Return the open entries of a queue, in queue order.
+ *
+ * Pinned entries come first, then higher priority, then the earlier join.
+ * Staff and admins see every open entry. A student sees how many entries
+ * wait, and only their own entry, with its place.
+ * @summary List Entries
+ */
+export const useListEntriesHook = (): (queueId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<EntriesForRolePublic> => {
+
+      const customFetcher = useApiClient();
+      return (queueId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getListEntriesUrl(queueId),
+  {
+    ...options,
+    method: 'GET'
+
+    ,
+    schema: EntriesForRolePublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getListEntriesQueryKey = (queueId: MaybeRefOrGetter<number>,) => {
+    return [
+    'api','v1','queues',queueId,'entries'
+    ] as const;
+    }
+
+
+export const useListEntriesQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(queueId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  getListEntriesQueryKey(queueId);
+
+  const listEntries =  useListEntriesHook();
+
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>> = ({ signal }) => listEntries(toValue(queueId), { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: computed(() => toValue(queueId) !== null && toValue(queueId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>, TError, TData>
+}
+
+export type ListEntriesQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>>
+export type ListEntriesQueryError = ErrorType<HTTPError | HTTPValidationError>
+
+
+/**
+ * @summary List Entries
+ */
+
+export function useListEntries<TData = Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
+ queueId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useListEntriesQueryOptions(queueId,options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+
+  return query;
+}
+
+
+
+
+
+
+
+export const getJoinQueueUrl = (queueId: number,) => {
+
+
+
+
+  return `/api/v1/queues/${queueId}/entries`
+}
+
+/**
+ * Add an entry for the reader to the end of a queue.
+ *
+ * Students of the course only. It answers 409 when the reader already has
+ * an open entry in the queue.
+ * @summary Join Queue
+ */
+export const useJoinQueueHook = (): (queueId: number,
+    entryCreate: EntryCreate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<EntryPublic> => {
+      const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+
+      const customFetcher = useApiClient();
+      return (queueId: number,
+    entryCreate: EntryCreate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getJoinQueueUrl(queueId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(entryCreate),
+    schema: EntryPublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getJoinQueueMutationKey = () => ['joinQueue'] as const;
+
+export const useJoinQueueMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useJoinQueueHook>>>, TError,JoinQueueMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useJoinQueueHook>>>, TError,JoinQueueMutationVariables, TContext> => {
+
+const mutationKey = getJoinQueueMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const joinQueue =  useJoinQueueHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useJoinQueueHook>>>, JoinQueueMutationVariables> = (props) => {
+          const {queueId,data} = props ?? {};
+
+          return  joinQueue(queueId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type JoinQueueMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useJoinQueueHook>>>>
+    export type JoinQueueMutationBody = EntryCreate
+    export type JoinQueueMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type JoinQueueMutationVariables = {queueId: number;data: EntryCreate}
+
+    /**
+ * @summary Join Queue
+ */
+export const useJoinQueue = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useJoinQueueHook>>>, TError,JoinQueueMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof useJoinQueueHook>>>,
+        TError,
+        JoinQueueMutationVariables,
+        TContext
+      > => {
+      return useMutation(useJoinQueueMutationOptions(options), queryClient);
     }
 
 export const getListQueueSchedulesUrl = (queueId: number,) => {
