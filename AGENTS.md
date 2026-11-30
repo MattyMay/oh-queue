@@ -96,7 +96,8 @@ docker compose exec backend python -m scripts.superuser grant <email>
 ```
 
 The seed adds `admin@example.edu` (a super user), and `staff@example.edu`
-and `student@example.edu`, with different roles in each course. To seed
+and `student@example.edu`, with different roles in each course. Each
+course gets an "Office hours" queue, and EECS 280 also gets a "Lab" queue. To seed
 again, wipe the database: `docker compose down -v`.
 
 ## Settings
