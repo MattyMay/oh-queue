@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal
+from typing import Literal, assert_never
 
 from sqlalchemy import ColumnElement, Select, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
@@ -459,7 +459,7 @@ class EntryService:
             PermissionDeniedError: The rule refuses the actor.
         """
         row, role = await self._load(actor, entry_id)
-        if not _RULES[action].who(actor, role, row):
+        if not _rule(action).who(actor, role, row):
             msg = f"You may not {action.value} this entry"
             raise PermissionDeniedError(msg)
         return row
@@ -499,7 +499,7 @@ class EntryService:
         """
         changed = await self._db.scalar(
             update(models.Entry)
-            .where(models.Entry.id == row.id, *_RULES[action].where())
+            .where(models.Entry.id == row.id, *_rule(action).where())
             .values(**values, updated_at=func.now())
             .returning(models.Entry.id)
         )
@@ -598,8 +598,8 @@ def _actions(
     """Return what an actor may do to an entry in its state now."""
     return frozenset(
         action
-        for action, rule in _RULES.items()
-        if rule.who(actor, role, row) and rule.allows(row)
+        for action in EntryAction
+        if _rule(action).who(actor, role, row) and _rule(action).allows(row)
     )
 
 
@@ -654,17 +654,29 @@ _HELPED = frozenset({EntryStatus.being_helped})
 _OPEN = _WAITING | _HELPED
 _ANY = frozenset(EntryStatus)
 
-_RULES: dict[EntryAction, _Rule] = {
-    EntryAction.edit: _Rule(who=_is_student, statuses=_WAITING),
-    EntryAction.leave: _Rule(who=_is_student, statuses=_OPEN),
-    EntryAction.start_help: _Rule(who=_is_staff_person, statuses=_WAITING),
-    EntryAction.stop_help: _Rule(who=_is_staff, statuses=_HELPED),
-    EntryAction.hand_off: _Rule(who=_is_staff, statuses=_HELPED),
-    EntryAction.close: _Rule(who=_is_staff, statuses=_OPEN),
-    EntryAction.pin: _Rule(who=_is_staff, statuses=_OPEN, pinned=False),
-    EntryAction.unpin: _Rule(who=_is_staff, statuses=_OPEN, pinned=True),
-    EntryAction.read_events: _Rule(who=_is_staff, statuses=_ANY),
-}
+
+def _rule(action: EntryAction) -> _Rule:
+    """Return who may take an action on an entry, and in which states."""
+    match action:
+        case EntryAction.edit:
+            rule = _Rule(who=_is_student, statuses=_WAITING)
+        case EntryAction.leave:
+            rule = _Rule(who=_is_student, statuses=_OPEN)
+        case EntryAction.start_help:
+            rule = _Rule(who=_is_staff_person, statuses=_WAITING)
+        case EntryAction.stop_help | EntryAction.hand_off:
+            rule = _Rule(who=_is_staff, statuses=_HELPED)
+        case EntryAction.close:
+            rule = _Rule(who=_is_staff, statuses=_OPEN)
+        case EntryAction.pin:
+            rule = _Rule(who=_is_staff, statuses=_OPEN, pinned=False)
+        case EntryAction.unpin:
+            rule = _Rule(who=_is_staff, statuses=_OPEN, pinned=True)
+        case EntryAction.read_events:
+            rule = _Rule(who=_is_staff, statuses=_ANY)
+        case _:
+            assert_never(action)
+    return rule
 
 
 def _closed(outcome: Outcome) -> dict[str, object]:

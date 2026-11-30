@@ -7,7 +7,7 @@
 import * as zod from 'zod';
 
 export const LinkPublic = zod.object({
-  "href": zod.string(),
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.')
 

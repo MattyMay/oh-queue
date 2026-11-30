@@ -319,7 +319,7 @@
         "type": "object"
       },
       "EntryLinksPublic": {
-        "description": "The requests the reader may send about an entry now.\n\nA link is null when the reader may not send its request now.",
+        "description": "The requests the reader may send about an entry now.\n\nThere is one link for each `EntryAction`, with the action's name. It is\nnull when the reader may not take the action now.",
         "properties": {
           "close": {
             "anyOf": [
@@ -425,7 +425,16 @@
         },
         "required": [
           "self",
-          "queue"
+          "queue",
+          "read_events",
+          "edit",
+          "leave",
+          "start_help",
+          "stop_help",
+          "hand_off",
+          "close",
+          "pin",
+          "unpin"
         ],
         "title": "EntryLinksPublic",
         "type": "object"
@@ -600,6 +609,7 @@
         "description": "A request the reader may send now.",
         "properties": {
           "href": {
+            "description": "The path of the request. It has no host, so it holds under any host\nthat serves the app.",
             "title": "Href",
             "type": "string"
           },

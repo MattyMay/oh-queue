@@ -1,5 +1,6 @@
 from typing import Any
 
+from app.core.entries import EntryAction
 from app.core.security import SESSION_COOKIE_NAME
 from app.main import app
 
@@ -17,6 +18,15 @@ def test_operations_that_read_the_session_declare_401() -> None:
     assert signed_in
     for operation in signed_in:
         assert "401" in operation["responses"], operation["operationId"]
+
+
+def test_an_entry_has_a_link_for_each_action() -> None:
+    schema = app.openapi()["components"]["schemas"]["EntryLinksPublic"]
+
+    assert set(schema["properties"]) == {"self", "queue"} | {
+        action.value for action in EntryAction
+    }
+    assert set(schema["required"]) == set(schema["properties"])
 
 
 def operations() -> list[dict[str, Any]]:

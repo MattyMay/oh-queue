@@ -271,14 +271,15 @@ The `schema` check holds every rule in this section.
   schema with one named field for each link. `self` is always set. An
   action's link is null when the reader may not take it now. The
   frontend shows an action only when its link is set.
-- The service decides the actions. Keep one table of rules for each
-  resource, as `_RULES` in `services/entries.py`. A rule says who may
-  take the action and in which states. The same rule builds the links
-  and refuses the request: 403 for the wrong reader, 409 for the wrong
-  state. Do not check an action a second way.
+- The service decides the actions. Give each resource an enum of
+  actions, and one rule for each, as `_rule` in `services/entries.py`. A
+  rule says who may take the action and in which states. The same rule
+  builds the links and refuses the request: 403 for the wrong reader,
+  409 for the wrong state. Do not check an action a second way.
+- Map an enum of actions with `match` and `assert_never`, not with a
+  `dict`. Then Pyright fails when an action has no rule or no route.
 - Build a path with `urls.path(...)` from the route's function name. A
-  path has no host: behind the proxy, the request names a host that only
-  the compose network can reach.
+  path has no host, so it holds under any host that serves the app.
 - One action, one route. Do not let a body field decide who may send a
   request. For example, a student leaves with `POST .../leave`, and staff
   close with `POST .../close`.

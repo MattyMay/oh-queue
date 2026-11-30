@@ -8,8 +8,8 @@ from fastapi import Depends, Request, Response
 class UrlBuilder:
     """Builds the paths of routes for the request being answered.
 
-    A path has no scheme or host. Behind the proxy, the request names a host
-    that only the compose network can reach.
+    A path has no scheme or host, so it holds under any host that serves the
+    app.
     """
 
     def __init__(self, request: Request, response: Response) -> None:

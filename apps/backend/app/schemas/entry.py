@@ -1,6 +1,6 @@
 from collections.abc import Iterable
 from datetime import datetime
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal, Self, assert_never
 
 from pydantic import (
     BaseModel,
@@ -18,7 +18,7 @@ from app.core.entries import (
     StaffOutcome,
 )
 from app.core.roles import Role
-from app.schemas.link import LinkPublic, Paths
+from app.schemas.link import LinkPublic, Method, Paths
 from app.schemas.user import UserPublic
 from app.services.entries import (
     EntriesForStaff,
@@ -63,40 +63,38 @@ class ClosureCreate(BaseModel):
 class EntryLinksPublic(BaseModel):
     """The requests the reader may send about an entry now.
 
-    A link is null when the reader may not send its request now.
+    There is one link for each `EntryAction`, with the action's name. It is
+    null when the reader may not take the action now.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)
 
     self: LinkPublic
     queue: LinkPublic
-    read_events: LinkPublic | None = None
+    read_events: LinkPublic | None
     """Read each change to the entry."""
-    edit: LinkPublic | None = None
+    edit: LinkPublic | None
     """Change the description. The body is an `EntryUpdate`."""
-    leave: LinkPublic | None = None
+    leave: LinkPublic | None
     """Close the entry as `left`."""
-    start_help: LinkPublic | None = None
-    stop_help: LinkPublic | None = None
-    hand_off: LinkPublic | None = None
+    start_help: LinkPublic | None
+    stop_help: LinkPublic | None
+    hand_off: LinkPublic | None
     """Pass the entry to another helper. The body is a `HandOffCreate`."""
-    close: LinkPublic | None = None
+    close: LinkPublic | None
     """Close the entry with an outcome. The body is a `ClosureCreate`."""
-    pin: LinkPublic | None = None
-    unpin: LinkPublic | None = None
+    pin: LinkPublic | None
+    unpin: LinkPublic | None
 
     @classmethod
     def of(cls, entry: Entry, paths: Paths) -> Self:
         """Build the links of an entry, from what the reader may do to it."""
         here = paths.path("read_entry", entry_id=entry.id)
 
-        def to(
-            action: EntryAction,
-            route: str,
-            method: Literal["GET", "POST", "PUT", "PATCH", "DELETE"],
-        ) -> LinkPublic | None:
+        def to(action: EntryAction) -> LinkPublic | None:
             if action not in entry.actions:
                 return None
+            route, method = _entry_route(action)
             return LinkPublic(
                 href=paths.path(route, entry_id=entry.id), method=method
             )
@@ -107,16 +105,42 @@ class EntryLinksPublic(BaseModel):
                 href=paths.path("read_queue", queue_id=entry.queue_id),
                 method="GET",
             ),
-            read_events=to(EntryAction.read_events, "list_entry_events", "GET"),
-            edit=to(EntryAction.edit, "edit_entry", "PATCH"),
-            leave=to(EntryAction.leave, "leave_entry", "POST"),
-            start_help=to(EntryAction.start_help, "start_help", "POST"),
-            stop_help=to(EntryAction.stop_help, "stop_help", "DELETE"),
-            hand_off=to(EntryAction.hand_off, "hand_off_entry", "POST"),
-            close=to(EntryAction.close, "close_entry", "POST"),
-            pin=to(EntryAction.pin, "pin_entry", "PUT"),
-            unpin=to(EntryAction.unpin, "unpin_entry", "DELETE"),
+            read_events=to(EntryAction.read_events),
+            edit=to(EntryAction.edit),
+            leave=to(EntryAction.leave),
+            start_help=to(EntryAction.start_help),
+            stop_help=to(EntryAction.stop_help),
+            hand_off=to(EntryAction.hand_off),
+            close=to(EntryAction.close),
+            pin=to(EntryAction.pin),
+            unpin=to(EntryAction.unpin),
         )
+
+
+def _entry_route(action: EntryAction) -> tuple[str, Method]:
+    """Return the name and the method of the route that takes an action."""
+    match action:
+        case EntryAction.read_events:
+            route = "list_entry_events", "GET"
+        case EntryAction.edit:
+            route = "edit_entry", "PATCH"
+        case EntryAction.leave:
+            route = "leave_entry", "POST"
+        case EntryAction.start_help:
+            route = "start_help", "POST"
+        case EntryAction.stop_help:
+            route = "stop_help", "DELETE"
+        case EntryAction.hand_off:
+            route = "hand_off_entry", "POST"
+        case EntryAction.close:
+            route = "close_entry", "POST"
+        case EntryAction.pin:
+            route = "pin_entry", "PUT"
+        case EntryAction.unpin:
+            route = "unpin_entry", "DELETE"
+        case _:
+            assert_never(action)
+    return route
 
 
 class EntryPublic(BaseModel):

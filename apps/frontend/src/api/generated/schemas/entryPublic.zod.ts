@@ -20,50 +20,50 @@ export const EntryPublic = zod.object({
   "joined_at": zod.iso.datetime({"offset":true}),
   "links": zod.object({
   "close": zod.union([zod.object({
-  "href": zod.string(),
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]).optional().describe('Close the entry with an outcome. The body is a `ClosureCreate`.'),
+}).describe('A request the reader may send now.'),zod.null()]).describe('Close the entry with an outcome. The body is a `ClosureCreate`.'),
   "edit": zod.union([zod.object({
-  "href": zod.string(),
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]).optional().describe('Change the description. The body is an `EntryUpdate`.'),
+}).describe('A request the reader may send now.'),zod.null()]).describe('Change the description. The body is an `EntryUpdate`.'),
   "hand_off": zod.union([zod.object({
-  "href": zod.string(),
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]).optional().describe('Pass the entry to another helper. The body is a `HandOffCreate`.'),
+}).describe('A request the reader may send now.'),zod.null()]).describe('Pass the entry to another helper. The body is a `HandOffCreate`.'),
   "leave": zod.union([zod.object({
-  "href": zod.string(),
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]).optional().describe('Close the entry as `left`.'),
+}).describe('A request the reader may send now.'),zod.null()]).describe('Close the entry as `left`.'),
   "pin": zod.union([zod.object({
-  "href": zod.string(),
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]).optional(),
+}).describe('A request the reader may send now.'),zod.null()]),
   "queue": zod.object({
-  "href": zod.string(),
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.'),
   "read_events": zod.union([zod.object({
-  "href": zod.string(),
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]).optional().describe('Read each change to the entry.'),
+}).describe('A request the reader may send now.'),zod.null()]).describe('Read each change to the entry.'),
   "self": zod.object({
-  "href": zod.string(),
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.'),
   "start_help": zod.union([zod.object({
-  "href": zod.string(),
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]).optional(),
+}).describe('A request the reader may send now.'),zod.null()]),
   "stop_help": zod.union([zod.object({
-  "href": zod.string(),
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]).optional(),
+}).describe('A request the reader may send now.'),zod.null()]),
   "unpin": zod.union([zod.object({
-  "href": zod.string(),
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]).optional()
-}).describe('The requests the reader may send about an entry now.\n\nA link is null when the reader may not send its request now.'),
+}).describe('A request the reader may send now.'),zod.null()])
+}).describe('The requests the reader may send about an entry now.\n\nThere is one link for each `EntryAction`, with the action\'s name. It is\nnull when the reader may not take the action now.'),
   "outcome": zod.union([zod.enum(['helped', 'not_found', 'removed', 'left']).describe('How an entry closed.'),zod.null()]).describe('How the entry closed, set only when it is closed.'),
   "pinned": zod.boolean(),
   "priority": zod.int(),

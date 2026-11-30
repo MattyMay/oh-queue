@@ -65,6 +65,15 @@ function entry(changes: Partial<EntryPublic> = {}): EntryPublic {
     links: {
       self: { href: '/api/v1/entries/10', method: 'GET' },
       queue: { href: `/api/v1/queues/${QUEUE_ID}`, method: 'GET' },
+      read_events: null,
+      edit: null,
+      leave: null,
+      start_help: null,
+      stop_help: null,
+      hand_off: null,
+      close: null,
+      pin: null,
+      unpin: null,
     },
     ...changes,
   }
