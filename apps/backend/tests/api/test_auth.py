@@ -241,6 +241,29 @@ async def test_the_dev_cookie_adds_a_new_user(
     assert resp.json()["id"] == user.id
 
 
+@pytest.mark.parametrize(
+    "config",
+    [
+        TEST_SETTINGS.model_copy(
+            update={"DEV_AUTH": True, "DEV_SUPERUSERS": ["boss@example.test"]}
+        )
+    ],
+    ids=["dev_superusers"],
+)
+@pytest.mark.parametrize(
+    ("email", "superuser"),
+    [("boss@example.test", True), ("other@example.test", False)],
+)
+async def test_the_dev_cookie_makes_only_dev_super_users_super_users(
+    client: httpx2.AsyncClient, email: str, *, superuser: bool
+) -> None:
+    client.cookies.set(DEV_USER_COOKIE_NAME, email)
+
+    resp = await client.get(ME_URL)
+
+    assert resp.json()["is_superuser"] is superuser
+
+
 @dev_auth
 async def test_the_dev_cookie_signs_in_a_known_user(
     client: httpx2.AsyncClient, db: AsyncSession, config: Settings

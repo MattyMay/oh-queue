@@ -25,6 +25,19 @@ def test_the_app_refuses_the_development_secret_key_with_secure_cookies() -> (
         create_app(config)
 
 
+def test_the_app_refuses_dev_super_users_with_secure_cookies() -> None:
+    config = TEST_SETTINGS.model_copy(
+        update={
+            "DEV_SUPERUSERS": ["admin@example.test"],
+            "SECURE_COOKIES": True,
+            "SECRET_KEY": "a-real-secret",
+        }
+    )
+
+    with pytest.raises(RuntimeError):
+        create_app(config)
+
+
 def test_the_app_starts_with_secure_cookies_and_a_real_key() -> None:
     config = TEST_SETTINGS.model_copy(
         update={

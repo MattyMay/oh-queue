@@ -9,7 +9,7 @@ from app import models
 from app.core.roles import Role
 from app.services.access import AccessService, Actor
 from app.services.errors import ConflictError, NotFoundError
-from app.services.users import find_or_add_row
+from app.services.users import User, find_or_add_row, to_user
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -27,6 +27,15 @@ class CourseWithRole:
 
     id: int
     name: str
+    role: Role
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Member:
+    """A user who has a role in a course."""
+
+    course_id: int
+    user: User
     role: Role
 
 
@@ -124,7 +133,7 @@ class CourseService:
 
     async def add_member(
         self, actor: Actor, course_id: int, email: str, role: Role
-    ) -> None:
+    ) -> Member:
         """Give the user with an address a role in a course.
 
         Args:
@@ -132,6 +141,9 @@ class CourseService:
             course_id: The course.
             email: The user's address. The user is added when they are new.
             role: The role to give.
+
+        Returns:
+            The new member.
 
         Raises:
             NotFoundError: The course does not exist.
@@ -154,6 +166,7 @@ class CourseService:
         if member is None:
             msg = "Already a member of this course"
             raise ConflictError(msg)
+        return Member(course_id=course_id, user=to_user(user), role=role)
 
     async def _row(self, course_id: int) -> models.Course:
         """Return the row of a course, or raise NotFoundError."""

@@ -289,3 +289,92 @@ async def test_the_course_list_is_in_name_order_in_any_letter_case(
         "EECS 280",
         "Math 115",
     ]
+
+
+async def test_an_admin_adds_a_member(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    admin = await sign_in(client, db)
+    course = await add_course(db)
+    db.add(CourseMember(course_id=course.id, user_id=admin.id, role=Role.admin))
+    await db.commit()
+
+    resp = await client.post(
+        f"{COURSES_URL}/{course.id}/members",
+        json={"email": " ada@school.example ", "role": "Staff"},
+    )
+
+    assert resp.status_code == 201
+    assert resp.json()["course_id"] == course.id
+    assert resp.json()["user"]["email"] == "ada@school.example"
+    assert resp.json()["role"] == "Staff"
+    member = (
+        await db.execute(
+            select(CourseMember).where(
+                CourseMember.user_id == resp.json()["user"]["id"]
+            )
+        )
+    ).scalar_one()
+    assert member.role is Role.staff
+
+
+async def test_staff_do_not_add_members(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    staff = await sign_in(client, db)
+    course = await add_course(db)
+    db.add(CourseMember(course_id=course.id, user_id=staff.id, role=Role.staff))
+    await db.commit()
+
+    resp = await client.post(
+        f"{COURSES_URL}/{course.id}/members",
+        json={"email": "ada@school.example", "role": "Student"},
+    )
+
+    assert resp.status_code == 403
+
+
+async def test_a_member_is_not_added_again(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    await sign_in(client, db, is_superuser=True)
+    course = await add_course(db)
+
+    first = await client.post(
+        f"{COURSES_URL}/{course.id}/members",
+        json={"email": "ada@school.example", "role": "Student"},
+    )
+    again = await client.post(
+        f"{COURSES_URL}/{course.id}/members",
+        json={"email": "ada@school.example", "role": "Staff"},
+    )
+
+    assert first.status_code == 201
+    assert again.status_code == 409
+
+
+async def test_adding_a_member_to_an_unknown_course(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    await sign_in(client, db, is_superuser=True)
+
+    resp = await client.post(
+        f"{COURSES_URL}/404/members",
+        json={"email": "ada@school.example", "role": "Student"},
+    )
+
+    assert resp.status_code == 404
+
+
+async def test_a_member_needs_an_address(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    await sign_in(client, db, is_superuser=True)
+    course = await add_course(db)
+
+    resp = await client.post(
+        f"{COURSES_URL}/{course.id}/members",
+        json={"email": "   ", "role": "Student"},
+    )
+
+    assert resp.status_code == 422

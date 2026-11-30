@@ -62,7 +62,8 @@ class AuthService:
 
         A valid session outranks `dev_email`. `dev_email` counts only when
         `DEV_AUTH` is on. It signs in the user with that address, and adds
-        them when they are new.
+        them when they are new. An address in `DEV_SUPERUSERS` becomes a
+        super user.
 
         Args:
             session_token: The session token, if the request has one.
@@ -84,6 +85,8 @@ class AuthService:
         )
         if row is None and self._config.DEV_AUTH and dev_email:
             row = await find_or_add_row(self._db, dev_email)
+            if dev_email in self._config.DEV_SUPERUSERS:
+                row.is_superuser = True
             await self._db.flush()
         return to_user(row) if row is not None else None
 

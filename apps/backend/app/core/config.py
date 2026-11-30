@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     # Takes a `dev_user=<email address>` cookie as a signed-in user,
     # without Google. Development only.
     DEV_AUTH: bool = False
+    # Addresses that the `dev_user` cookie signs in as super users, as a
+    # JSON list. Development only.
+    DEV_SUPERUSERS: list[str] = []
 
     # Signs the session cookie. Set a real secret outside development.
     SECRET_KEY: str = DEFAULT_SECRET_KEY

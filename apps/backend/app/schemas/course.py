@@ -5,10 +5,16 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel, StringConstraints
 
 from app.core.roles import Role
-from app.services.courses import Course, CourseWithRole
+from app.schemas.user import UserPublic
+from app.services.courses import Course, CourseWithRole, Member
 
 CourseName = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+]
+
+
+EmailAddress = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=320)
 ]
 
 
@@ -54,3 +60,27 @@ class CoursesWithRolePublic(BaseModel):
     def of(cls, courses: Iterable[CourseWithRole]) -> Self:
         """Build the public form of courses and the roles in them."""
         return cls(data=[CourseWithRolePublic.of(course) for course in courses])
+
+
+class MemberCreate(BaseModel):
+    """The body that gives a user a role in a course."""
+
+    email: EmailAddress
+    role: Role
+
+
+class MemberPublic(BaseModel):
+    """A user who has a role in a course."""
+
+    course_id: int
+    user: UserPublic
+    role: Role
+
+    @classmethod
+    def of(cls, member: Member) -> Self:
+        """Build the public form of a member."""
+        return cls(
+            course_id=member.course_id,
+            user=UserPublic.of(member.user),
+            role=member.role,
+        )

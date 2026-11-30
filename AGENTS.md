@@ -80,8 +80,12 @@ address>`. The backend takes the request as that user, and adds them on
 first sight. It works only with `DEV_AUTH` on, which `docker-compose.yml`
 does. A real session outranks the cookie.
 
-The app refuses to start with `DEV_AUTH` on, or with the development
-`SECRET_KEY`, where cookies are secure. Give a new setting that is safe
+The cookie signs in each address in `DEV_SUPERUSERS` as a super user.
+`docker-compose.yml` lists `e2e-admin@example.test`, so that the e2e tests
+can create courses.
+
+The app refuses to start with `DEV_AUTH` on, with `DEV_SUPERUSERS` set,
+or with the development `SECRET_KEY`, where cookies are secure. Give a new setting that is safe
 only in development the same guard, in `create_app`.
 
 Sample data and super users, in the running stack:

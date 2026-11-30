@@ -18,13 +18,20 @@ def create_app(config: Settings) -> FastAPI:
         config: The settings the app runs on.
 
     Raises:
-        RuntimeError: If `DEV_AUTH` is on, or `SECRET_KEY` has its
-            development value, where cookies are secure.
+        RuntimeError: If `DEV_AUTH` is on, `DEV_SUPERUSERS` names anyone,
+            or `SECRET_KEY` has its development value, where cookies are
+            secure.
     """
     if config.DEV_AUTH and config.SECURE_COOKIES:
         msg = (
             "DEV_AUTH signs anyone in without Google. Turn it off where the "
             "site is served over HTTPS (SECURE_COOKIES=true)."
+        )
+        raise RuntimeError(msg)
+    if config.DEV_SUPERUSERS and config.SECURE_COOKIES:
+        msg = (
+            "DEV_SUPERUSERS makes super users without a check. Empty it "
+            "where the site is served over HTTPS (SECURE_COOKIES=true)."
         )
         raise RuntimeError(msg)
     if config.SECRET_KEY == DEFAULT_SECRET_KEY and config.SECURE_COOKIES:

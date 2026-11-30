@@ -52,6 +52,9 @@ services:
       # cookie stands in for signing in with Google. Set DEV_AUTH=false in
       # .env to work against Google.
       DEV_AUTH: ${DEV_AUTH:-true}
+      # The `dev_user` cookie signs these addresses in as super users, so
+      # that the e2e tests can create courses.
+      DEV_SUPERUSERS: '${DEV_SUPERUSERS:-["e2e-admin@example.test"]}'
       SECRET_KEY: ${SECRET_KEY:-dev-insecure-secret-change-me-in-production}
     ports:
       - "8000:8000"

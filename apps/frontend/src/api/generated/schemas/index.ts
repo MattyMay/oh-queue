@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './addMemberBody.zod';
 export * from './closeEntryBody.zod';
 export * from './closureCreate.zod';
 export * from './courseCreate.zod';
@@ -33,6 +34,8 @@ export * from './handOffEntryBody.zod';
 export * from './healthPublic.zod';
 export * from './hoursSource.zod';
 export * from './joinQueueBody.zod';
+export * from './memberCreate.zod';
+export * from './memberPublic.zod';
 export * from './outcome.zod';
 export * from './queueCalendarPublic.zod';
 export * from './queueCalendarUpdate.zod';
