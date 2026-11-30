@@ -6,6 +6,7 @@ import App from './App.vue'
 import router from './router'
 import { fetchKey } from './api/client'
 import { retryQuery } from './api/retry'
+import { openEventSource, openStreamKey } from './api/streams'
 import { createTheme, themeKey } from './composables/useTheme'
 
 const app = createApp(App)
@@ -17,6 +18,8 @@ app.use(VueQueryPlugin, {
 })
 
 app.provide(fetchKey, window.fetch.bind(window))
+
+app.provide(openStreamKey, openEventSource)
 
 app.provide(
   themeKey,

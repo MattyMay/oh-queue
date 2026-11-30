@@ -55,6 +55,10 @@ the backend, so that it can proxy `/api`.
 - Vue Query retries only a failure that can pass on another try. See
   `api/retry.ts`. Do not set `retry` on a query unless a failure must show
   at once, as `useAuth` does for 401.
+- The generated client leaves out the routes that stream server-sent
+  events. Open a stream through the injected `openStream`
+  (`api/streams.ts`). A queue page calls `useQueueChanges`, which reads
+  the queue's entries again on each signal.
 - Who is signed in comes from `useAuth()`. Only a 401 means that nobody is
   signed in. Any other failure fills `error`, and the component shows it
   rather than offering to sign in.
@@ -71,6 +75,8 @@ the backend, so that it can proxy `/api`.
   the type check.
 - Do not start an MSW server or worker. It patches the global `fetch`, so
   a test passes even when code skips the injected client.
+- `mountWithApi` provides `FakeStreams` for the event streams. Pass your
+  own to see which streams are open, and to send a signal.
 - Give each handler its data. Orval fills missing data with random values,
   and a test must not depend on them. For a response that breaks the
   schema on purpose, write a plain `http` handler.

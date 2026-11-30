@@ -14,6 +14,12 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('../views/CourseView.vue'),
     props: (route) => ({ courseId: Number(route.params.courseId) }),
   },
+  {
+    path: '/queues/:queueId(\\d+)',
+    name: 'queue',
+    component: () => import('../views/QueueView.vue'),
+    props: (route) => ({ queueId: Number(route.params.queueId) }),
+  },
 ]
 
 const router = createRouter({

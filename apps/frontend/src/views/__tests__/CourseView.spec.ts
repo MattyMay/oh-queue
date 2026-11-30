@@ -2,7 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import App from '@/App.vue'
 import { mountWithApi } from '@/api/__tests__/mountWithApi'
-import { getReadCourseMockHandler200 } from '@/api/generated/endpoints.msw'
+import {
+  getListQueuesMockHandler200,
+  getReadCourseMockHandler200,
+} from '@/api/generated/endpoints.msw'
 
 describe('the course page', () => {
   it('names the course', async () => {
@@ -62,5 +65,53 @@ describe('the course page', () => {
 
     expect(wrapper.get('main [role="status"]').text()).not.toBe('')
     expect(wrapper.get('main').attributes('aria-busy')).toBe('true')
+  })
+
+  it('links to each queue of the course', async () => {
+    const wrapper = await mountWithApi(
+      App,
+      [
+        getReadCourseMockHandler200({
+          id: 7,
+          name: 'EECS 280',
+          timezone: 'America/Detroit',
+        }),
+        getListQueuesMockHandler200({
+          data: [
+            { id: 5, course_id: 7, name: 'Lab' },
+            { id: 6, course_id: 7, name: 'Office hours' },
+          ],
+        }),
+      ],
+      { path: '/courses/7' },
+    )
+
+    const links = wrapper
+      .findAll('main section a')
+      .map((a) => [a.text(), a.attributes('href')])
+
+    expect(links).toEqual([
+      ['Lab', '/queues/5'],
+      ['Office hours', '/queues/6'],
+    ])
+  })
+
+  it('shows no queue links for a course without queues', async () => {
+    const wrapper = await mountWithApi(
+      App,
+      [
+        getReadCourseMockHandler200({
+          id: 7,
+          name: 'EECS 280',
+          timezone: 'America/Detroit',
+        }),
+        getListQueuesMockHandler200({ data: [] }),
+      ],
+      { path: '/courses/7' },
+    )
+
+    expect(wrapper.find('main section').exists()).toBe(true)
+    expect(wrapper.findAll('main section a')).toHaveLength(0)
+    expect(wrapper.find('main section [role="alert"]').exists()).toBe(false)
   })
 })

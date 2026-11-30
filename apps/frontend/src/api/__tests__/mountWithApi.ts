@@ -11,6 +11,8 @@ import { FakeSystemScheme } from '@/composables/__tests__/FakeSystemScheme'
 import { MemoryStorage } from '@/composables/__tests__/MemoryStorage'
 
 import { fetchKey } from '../client'
+import { openStreamKey } from '../streams'
+import { FakeStreams } from './FakeStreams'
 import { fetchFrom } from './fetchFrom'
 
 /** What `mountWithApi` can give the component, beside the handlers. */
@@ -24,14 +26,16 @@ export interface MountOptions {
   attachTo?: Element
   /** The theme. Without it, the component gets a fresh light one. */
   theme?: Theme
+  /** The event streams. Without them, the component gets fresh fakes. */
+  streams?: FakeStreams
 }
 
 /**
  * Mount a component against a backend made of MSW handlers.
  *
  * The component gets a fresh `QueryClient` that does not retry a failed
- * query, a `fetch` built with `fetchFrom`, a router with the app's routes
- * that keeps its history in memory, and a theme. The requests it sends on
+ * query, a `fetch` built with `fetchFrom`, fake event streams, a router
+ * with the app's routes that keeps its history in memory, and a theme. The requests it sends on
  * mount have settled when this returns.
  *
  * @param component The component to mount.
@@ -52,6 +56,7 @@ export async function mountWithApi(
       document.createElement('html'),
       new FakeSystemScheme(),
     ),
+    streams = new FakeStreams(),
   } = options
 
   const queryClient = new QueryClient({
@@ -70,6 +75,8 @@ export async function mountWithApi(
         [fetchKey as symbol]: fetchFrom(handlers),
         // SAFETY: an InjectionKey is a symbol; the cast only drops the type it carries.
         [themeKey as symbol]: theme,
+        // SAFETY: an InjectionKey is a symbol; the cast only drops the type it carries.
+        [openStreamKey as symbol]: streams.open,
       },
     },
   })

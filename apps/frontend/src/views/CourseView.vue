@@ -8,7 +8,11 @@
 
     <p v-else-if="problem" role="alert">{{ problem }}</p>
 
-    <h1 v-else-if="course.data.value">{{ course.data.value.name }}</h1>
+    <template v-else-if="course.data.value">
+      <h1>{{ course.data.value.name }}</h1>
+
+      <QueueList :course-id="courseId" />
+    </template>
   </main>
 </template>
 
@@ -19,6 +23,7 @@ import { RouterLink } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { useReadCourse } from '@/api/generated/endpoints'
 import LoadingSkeleton from '@/components/LoadingSkeleton.vue'
+import QueueList from '@/components/QueueList.vue'
 import SkeletonBar from '@/components/SkeletonBar.vue'
 
 const props = defineProps<{ courseId: number }>()
