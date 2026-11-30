@@ -37,6 +37,12 @@ fail at random. The `lint` check fails on one.
   test.use({ devUser: 'staff@example.test' })
   ```
 
+- A test that needs a queue asks for `queue`. It creates a course of its
+  own as `e2e-admin@example.test`, with a queue, a student, and a staff
+  member, and deletes the course after the test. Open a page as one of
+  them with `pageAs(queue.student)`, and call the API as one of them with
+  `apiAs(...)`. Each test gets new addresses, so tests can run in
+  parallel.
 - When you add a page or a state of a page, add an axe scan of it to
   `tests/accessibility.spec.ts`. Wait until the page shows its content,
   then check that `wcagViolations(page)` from `../fixtures` is empty. axe

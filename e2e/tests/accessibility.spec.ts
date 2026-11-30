@@ -1,4 +1,4 @@
-import { test, expect, wcagViolations } from '../fixtures'
+import { test, expect, joinQueue, wcagViolations } from '../fixtures'
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`in ${colorScheme} mode`, () => {
@@ -33,6 +33,85 @@ for (const colorScheme of ['light', 'dark'] as const) {
       ).toBeVisible()
 
       expect(await wcagViolations(signedInPage)).toEqual([])
+    })
+
+    test('the course page with its queues meets WCAG 2.1 AA', async ({
+      queue,
+      pageAs,
+    }) => {
+      const page = await pageAs(queue.student)
+      await page.goto(`/courses/${queue.courseId}`)
+      await expect(page.getByRole('link', { name: queue.name })).toBeVisible()
+
+      expect(await wcagViolations(page)).toEqual([])
+    })
+
+    test('the queue page meets WCAG 2.1 AA for a student who can join', async ({
+      queue,
+      pageAs,
+    }) => {
+      const page = await pageAs(queue.student)
+      await page.goto(`/queues/${queue.id}`)
+      await expect(page.getByLabel('need help')).toBeVisible()
+
+      expect(await wcagViolations(page)).toEqual([])
+    })
+
+    test('the queue page meets WCAG 2.1 AA for a waiting student', async ({
+      queue,
+      pageAs,
+      apiAs,
+    }) => {
+      await joinQueue(await apiAs(queue.student), queue.id)
+      const page = await pageAs(queue.student)
+      await page.goto(`/queues/${queue.id}`)
+      await expect(page.getByTestId('place')).toBeVisible()
+
+      expect(await wcagViolations(page)).toEqual([])
+    })
+
+    test('the queue page meets WCAG 2.1 AA for a student being helped', async ({
+      queue,
+      pageAs,
+      apiAs,
+    }) => {
+      const entryId = await joinQueue(await apiAs(queue.student), queue.id)
+      const help = await (
+        await apiAs(queue.staff)
+      ).post(`/api/v1/entries/${entryId}/help`)
+      expect(help.ok()).toBe(true)
+      const page = await pageAs(queue.student)
+      await page.goto(`/queues/${queue.id}`)
+      await expect(page.getByTestId('helper')).toBeVisible()
+
+      expect(await wcagViolations(page)).toEqual([])
+    })
+
+    test('the queue page meets WCAG 2.1 AA for staff with an open entry', async ({
+      queue,
+      pageAs,
+      apiAs,
+    }) => {
+      await joinQueue(await apiAs(queue.student), queue.id)
+      const page = await pageAs(queue.staff)
+      await page.goto(`/queues/${queue.id}`)
+      await expect(page.getByRole('listitem')).toHaveCount(1)
+
+      expect(await wcagViolations(page)).toEqual([])
+    })
+
+    test('the queue page meets WCAG 2.1 AA for staff with no open entry', async ({
+      queue,
+      pageAs,
+    }) => {
+      const page = await pageAs(queue.staff)
+      await page.goto(`/queues/${queue.id}`)
+      await expect(
+        page.getByRole('heading', { name: queue.name }),
+      ).toBeVisible()
+      await expect(page.getByRole('status')).toHaveCount(0)
+
+      expect(await wcagViolations(page)).toEqual([])
     })
 
     test('the course page meets WCAG 2.1 AA when it shows a problem', async ({

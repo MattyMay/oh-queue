@@ -1,13 +1,37 @@
-import AxeBuilder from '@axe-core/playwright'
-import { test as base, expect, type Page } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
 
-import { DEV_USER_COOKIE, ME_URL } from './api'
+import AxeBuilder from '@axe-core/playwright'
+import {
+  test as base,
+  expect,
+  type APIRequestContext,
+  type Page,
+} from '@playwright/test'
+
+import { DEV_USER_COOKIE, E2E_ADMIN, ME_URL } from './api'
+
+/** A queue in a new course, with a student and a staff member. */
+export interface QueueSetup {
+  id: number
+  name: string
+  courseId: number
+  /** The address of the course's student. */
+  student: string
+  /** The address of the course's staff member. */
+  staff: string
+}
 
 interface SignedIn {
   /** The address the signed-in page is signed in as. */
   devUser: string
   /** A page that the backend takes as a signed-in user. */
   signedInPage: Page
+  /** Open a new page, signed in as the user with an address. */
+  pageAs: (email: string) => Promise<Page>
+  /** Make API requests as the user with an address. */
+  apiAs: (email: string) => Promise<APIRequestContext>
+  /** A queue of its own for the test. The course is deleted after it. */
+  queue: QueueSetup
 }
 
 /**
@@ -48,7 +72,146 @@ export const test = base.extend<SignedIn>({
 
     await page.close()
   },
+
+  pageAs: async ({ browser, baseURL }, use) => {
+    const contexts: Awaited<ReturnType<typeof browser.newContext>>[] = []
+
+    await use(async (email) => {
+      const context = await browser.newContext({ baseURL })
+
+      contexts.push(context)
+      await context.addCookies([
+        { name: DEV_USER_COOKIE, value: email, url: requireBaseURL(baseURL) },
+      ])
+
+      return context.newPage()
+    })
+
+    await Promise.all(contexts.map((context) => context.close()))
+  },
+
+  apiAs: async ({ playwright, baseURL }, use) => {
+    const contexts: APIRequestContext[] = []
+
+    await use(async (email) => {
+      const context = await playwright.request.newContext({
+        baseURL: requireBaseURL(baseURL),
+        extraHTTPHeaders: { cookie: `${DEV_USER_COOKIE}=${email}` },
+      })
+
+      contexts.push(context)
+
+      return context
+    })
+
+    await Promise.all(contexts.map((context) => context.dispose()))
+  },
+
+  queue: async ({ apiAs }, use) => {
+    const key = randomUUID().slice(0, 8)
+    const admin = await apiAs(E2E_ADMIN)
+    const courseId = idOf(
+      await post(admin, '/api/v1/courses', {
+        name: `E2E ${key}`,
+        timezone: 'America/Detroit',
+      }),
+    )
+    const name = 'Lab'
+    const id = idOf(
+      await post(admin, `/api/v1/courses/${courseId}/queues`, { name }),
+    )
+    const student = `student-${key}@example.test`
+    const staff = `staff-${key}@example.test`
+
+    for (const [email, role] of [
+      [student, 'Student'],
+      [staff, 'Staff'],
+    ]) {
+      await post(admin, `/api/v1/courses/${courseId}/members`, { email, role })
+    }
+
+    await use({ id, name, courseId, student, staff })
+
+    const deleted = await admin.delete(`/api/v1/courses/${courseId}`)
+
+    if (!deleted.ok()) {
+      throw new Error(
+        `Could not delete course ${courseId}: ${deleted.status()}`,
+      )
+    }
+  },
 })
+
+/**
+ * Join a queue through the API, as the user the request context signs in.
+ *
+ * @param api The request context of a student of the queue's course.
+ * @param queueId The queue.
+ * @returns The new entry's id.
+ * @throws {Error} When the API refuses.
+ */
+export async function joinQueue(
+  api: APIRequestContext,
+  queueId: number,
+): Promise<number> {
+  return idOf(
+    await post(api, `/api/v1/queues/${queueId}/entries`, {
+      description: 'Help',
+    }),
+  )
+}
+
+/**
+ * Return the base URL, or fail with what to set.
+ *
+ * @throws {Error} When no base URL is set.
+ */
+function requireBaseURL(baseURL: string | undefined): string {
+  if (baseURL === undefined) {
+    throw new Error(
+      'No baseURL. Set it in playwright.config.ts or PLAYWRIGHT_BASE_URL.',
+    )
+  }
+
+  return baseURL
+}
+
+/**
+ * Send a POST request through the API, and return the body of the answer.
+ *
+ * @throws {Error} When the API refuses.
+ */
+async function post(
+  api: APIRequestContext,
+  url: string,
+  data: object,
+): Promise<unknown> {
+  const response = await api.post(url, { data })
+
+  if (!response.ok()) {
+    throw new Error(`POST ${url} answered ${response.status()}`)
+  }
+
+  return response.json()
+}
+
+/**
+ * Return the numeric id of a body the API returned.
+ *
+ * @throws {Error} When the body has no numeric id.
+ */
+function idOf(body: unknown): number {
+  if (
+    typeof body === 'object' &&
+    body !== null &&
+    'id' in body &&
+    typeof body.id === 'number'
+  ) {
+    return body.id
+  }
+
+  throw new Error('The answer has no numeric id')
+}
 
 /**
  * Scans a page with axe for the rules of WCAG 2.1 level AA.
