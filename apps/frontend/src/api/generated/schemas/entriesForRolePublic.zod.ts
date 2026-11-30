@@ -79,6 +79,16 @@ export const EntriesForRolePublic = zod.union([zod.object({
   "picture_url": zod.union([zod.string(),zod.null()])
 }).describe('A user, as the API returns it.')
 }).describe('An entry, as the API returns it.'),zod.null()]).describe('The reader\'s own open entry, if any.'),
+  "links": zod.object({
+  "queue": zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),
+  "self": zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.')
+}).describe('The links of the open entries of a queue.'),
   "position": zod.union([zod.int(),zod.null()]).describe('The place of the reader\'s entry among the waiting entries, from 1.\nNull unless the entry waits.'),
   "role": zod.enum(['Student']).describe('The reader\'s role in the course.'),
   "waiting": zod.int().describe('How many entries wait.')
@@ -155,6 +165,16 @@ export const EntriesForRolePublic = zod.union([zod.object({
   "picture_url": zod.union([zod.string(),zod.null()])
 }).describe('A user, as the API returns it.')
 }).describe('An entry, as the API returns it.')).describe('Every open entry, in queue order.'),
+  "links": zod.object({
+  "queue": zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),
+  "self": zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.')
+}).describe('The links of the open entries of a queue.'),
   "role": zod.enum(['Admin', 'Staff']).describe('The reader\'s role in the course.')
 }).describe('The open entries of a queue, as staff or an admin sees them.')]).describe('The open entries of a queue, as the reader\'s role may see them.')
 

@@ -31,20 +31,6 @@ class EntryEventKind(enum.Enum):
     closed = "closed"
 
 
-class EntryAction(enum.Enum):
-    """What a reader may do to an entry."""
-
-    edit = "edit"
-    leave = "leave"
-    start_help = "start_help"
-    stop_help = "stop_help"
-    hand_off = "hand_off"
-    close = "close"
-    pin = "pin"
-    unpin = "unpin"
-    read_events = "read_events"
-
-
 class StaffOutcome(enum.Enum):
     """How staff may close an entry. Only its student closes it as `left`."""
 

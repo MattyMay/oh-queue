@@ -18,6 +18,7 @@ from app.models.time_interval import TimeInterval
 from app.models.user import User
 from tests.conftest import TEST_SETTINGS, FakeCalendarFeed
 from tests.ics import FEED_URL, event, feed
+from tests.links import without_links
 
 BODY = {"url": FEED_URL, "pattern": "in-person"}
 
@@ -51,7 +52,7 @@ async def test_an_admin_takes_a_queues_open_times_from_a_calendar(
     resp = await client.put(_url(queue_id), json=BODY)
 
     assert resp.status_code == 200
-    assert resp.json() == {
+    assert without_links(resp.json()) == {
         "queue_id": queue_id,
         "pattern": "in-person",
         "synced_at": "2027-01-04T12:00:00Z",
@@ -175,11 +176,25 @@ async def test_an_admin_reads_a_calendar_without_its_url(
     resp = await client.get(_url(queue_id))
 
     assert resp.status_code == 200
-    assert resp.json() == {
+    assert without_links(resp.json()) == {
         "queue_id": queue_id,
         "pattern": "in-person",
         "synced_at": None,
         "sync_error": None,
+    }
+
+
+async def test_a_calendar_links_to_itself_and_its_queue(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    queue_id = await _sign_in_to_queue(client, db, Role.admin)
+    await _add_calendar(db, queue_id)
+
+    resp = await client.get(_url(queue_id))
+
+    assert resp.json()["links"] == {
+        "self": {"href": _url(queue_id), "method": "GET"},
+        "queue": {"href": f"/api/v1/queues/{queue_id}", "method": "GET"},
     }
 
 

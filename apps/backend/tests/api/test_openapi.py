@@ -1,8 +1,14 @@
+from enum import Enum
 from typing import Any
 
-from app.core.entries import EntryAction
+import pytest
+
 from app.core.security import SESSION_COOKIE_NAME
 from app.main import app
+from app.services.courses import CourseAction, UserAction
+from app.services.entries import EntryAction
+from app.services.queues import QueueAction
+from app.services.schedules import ScheduleAction
 
 
 def test_operation_ids_are_unique() -> None:
@@ -20,13 +26,25 @@ def test_operations_that_read_the_session_declare_401() -> None:
         assert "401" in operation["responses"], operation["operationId"]
 
 
-def test_an_entry_has_a_link_for_each_action() -> None:
-    schema = app.openapi()["components"]["schemas"]["EntryLinksPublic"]
+@pytest.mark.parametrize(
+    ("schema", "actions", "navigation"),
+    [
+        ("EntryLinksPublic", EntryAction, {"self", "queue"}),
+        ("QueueLinksPublic", QueueAction, {"self", "course"}),
+        ("ScheduleLinksPublic", ScheduleAction, {"self", "queue"}),
+        ("CourseLinksPublic", CourseAction, {"self"}),
+        ("CoursesLinksPublic", UserAction, {"self"}),
+    ],
+)
+def test_links_have_one_link_for_each_action(
+    schema: str, actions: type[Enum], navigation: set[str]
+) -> None:
+    links = app.openapi()["components"]["schemas"][schema]
 
-    assert set(schema["properties"]) == {"self", "queue"} | {
-        action.value for action in EntryAction
+    assert set(links["properties"]) == navigation | {
+        action.value for action in actions
     }
-    assert set(schema["required"]) == set(schema["properties"])
+    assert set(links["required"]) == set(links["properties"])
 
 
 def operations() -> list[dict[str, Any]]:

@@ -6,6 +6,7 @@ from app.models.course import Course, CourseMember
 from app.models.queue import Queue
 from app.models.user import User as UserRow
 from app.services.errors import NotFoundError, PermissionDeniedError
+from app.services.queues import QueueAction
 from app.services.system import SYSTEM
 from app.services.users import User, to_user
 from tests.build import queue_service
@@ -13,7 +14,7 @@ from tests.build import queue_service
 
 async def test_load_finds_no_missing_queue(db: AsyncSession) -> None:
     with pytest.raises(NotFoundError):
-        await queue_service(db).load(SYSTEM, 1, Role.student)
+        await queue_service(db).load(SYSTEM, 1, QueueAction.read_entries)
 
 
 async def test_load_refuses_a_non_member(db: AsyncSession) -> None:
@@ -21,7 +22,7 @@ async def test_load_refuses_a_non_member(db: AsyncSession) -> None:
     user = await _add_user(db)
 
     with pytest.raises(PermissionDeniedError):
-        await queue_service(db).load(user, queue_id, Role.student)
+        await queue_service(db).load(user, queue_id, QueueAction.read_entries)
 
 
 async def test_load_gives_the_queue_and_its_course_to_a_member(
@@ -37,7 +38,7 @@ async def test_load_gives_the_queue_and_its_course_to_a_member(
     )
     await db.commit()
 
-    row = await queue_service(db).load(user, queue_id, Role.student)
+    row = await queue_service(db).load(user, queue_id, QueueAction.read_entries)
 
     assert row.id == queue_id
     assert row.course.timezone == "America/Detroit"

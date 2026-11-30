@@ -88,17 +88,21 @@ def get_course_service(db: _Db, access: Access) -> CourseService:
 Courses = Annotated[CourseService, Depends(get_course_service)]
 
 
-def get_queue_service(db: _Db, access: Access) -> QueueService:
+def get_queue_service(
+    db: _Db, access: Access, courses: Courses
+) -> QueueService:
     """Return the service for the queues of courses."""
-    return QueueService(db, access)
+    return QueueService(db, access, courses)
 
 
 Queues = Annotated[QueueService, Depends(get_queue_service)]
 
 
-def get_schedule_service(db: _Db, queues: Queues) -> ScheduleService:
+def get_schedule_service(
+    db: _Db, access: Access, queues: Queues
+) -> ScheduleService:
     """Return the service for the schedules of queues."""
-    return ScheduleService(db, queues)
+    return ScheduleService(db, access, queues)
 
 
 Schedules = Annotated[ScheduleService, Depends(get_schedule_service)]

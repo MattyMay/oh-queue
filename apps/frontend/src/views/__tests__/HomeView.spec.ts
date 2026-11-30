@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import HomeView from '../HomeView.vue'
 import CourseList from '@/components/CourseList.vue'
+import { courseLinks, coursesLinks } from '@/api/__tests__/links'
 import { mountWithApi } from '@/api/__tests__/mountWithApi'
 import {
   getListCoursesMockHandler200,
@@ -10,7 +11,8 @@ import {
 } from '@/api/generated/endpoints.msw'
 
 const COURSES = getListCoursesMockHandler200({
-  data: [{ id: 1, name: 'EECS 280', role: 'Admin' }],
+  data: [{ id: 1, name: 'EECS 280', role: 'Admin', links: courseLinks(1) }],
+  links: coursesLinks(),
 })
 
 describe('HomeView', () => {

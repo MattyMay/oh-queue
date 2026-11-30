@@ -18,6 +18,7 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from app.db.session import engine, new_transaction
 from app.services.access import AccessService
 from app.services.calendars import CalendarService, HttpCalendarFeed
+from app.services.courses import CourseService
 from app.services.errors import NotFoundError
 from app.services.queues import QueueService
 from app.services.system import SYSTEM
@@ -82,7 +83,7 @@ async def _open_calendars() -> AsyncGenerator[CalendarService]:
     """Open a transaction, and give the calendar service that works in it."""
     async with new_transaction() as db:
         access = AccessService(db)
-        queues = QueueService(db, access)
+        queues = QueueService(db, access, CourseService(db, access))
         yield CalendarService(db, access, queues, HttpCalendarFeed())
 
 

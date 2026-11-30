@@ -36,12 +36,74 @@
         "title": "CourseCreate",
         "type": "object"
       },
+      "CourseLinksPublic": {
+        "description": "The requests the reader may send about a course now.\n\nThere is one link for each `CourseAction`, with the action's name. It\nis null when the reader may not take the action now.",
+        "properties": {
+          "add_member": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Give a user a role. The body is a `MemberCreate`."
+          },
+          "add_queue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Add a queue. The body is a `QueueCreate`."
+          },
+          "delete": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "read_queues": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "self": {
+            "$ref": "#/components/schemas/LinkPublic"
+          }
+        },
+        "required": [
+          "self",
+          "read_queues",
+          "add_queue",
+          "add_member",
+          "delete"
+        ],
+        "title": "CourseLinksPublic",
+        "type": "object"
+      },
       "CoursePublic": {
         "description": "A course, as the API returns it.",
         "properties": {
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "links": {
+            "$ref": "#/components/schemas/CourseLinksPublic"
           },
           "name": {
             "title": "Name",
@@ -56,7 +118,8 @@
         "required": [
           "id",
           "name",
-          "timezone"
+          "timezone",
+          "links"
         ],
         "title": "CoursePublic",
         "type": "object"
@@ -67,6 +130,9 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "links": {
+            "$ref": "#/components/schemas/CourseLinksPublic"
           },
           "name": {
             "title": "Name",
@@ -79,9 +145,35 @@
         "required": [
           "id",
           "name",
-          "role"
+          "role",
+          "links"
         ],
         "title": "CourseWithRolePublic",
+        "type": "object"
+      },
+      "CoursesLinksPublic": {
+        "description": "The requests the reader may send about their courses now.\n\nThere is one link for each `UserAction`, with the action's name. It is\nnull when the reader may not take the action now.",
+        "properties": {
+          "create_course": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Create a course. The body is a `CourseCreate`."
+          },
+          "self": {
+            "$ref": "#/components/schemas/LinkPublic"
+          }
+        },
+        "required": [
+          "self",
+          "create_course"
+        ],
+        "title": "CoursesLinksPublic",
         "type": "object"
       },
       "CoursesWithRolePublic": {
@@ -93,10 +185,14 @@
             },
             "title": "Data",
             "type": "array"
+          },
+          "links": {
+            "$ref": "#/components/schemas/CoursesLinksPublic"
           }
         },
         "required": [
-          "data"
+          "data",
+          "links"
         ],
         "title": "CoursesWithRolePublic",
         "type": "object"
@@ -151,6 +247,9 @@
             "title": "Data",
             "type": "array"
           },
+          "links": {
+            "$ref": "#/components/schemas/EntriesLinksPublic"
+          },
           "role": {
             "description": "The reader's role in the course.",
             "enum": [
@@ -163,7 +262,8 @@
         },
         "required": [
           "role",
-          "data"
+          "data",
+          "links"
         ],
         "title": "EntriesForStaffPublic",
         "type": "object"
@@ -181,6 +281,9 @@
               }
             ],
             "description": "The reader's own open entry, if any."
+          },
+          "links": {
+            "$ref": "#/components/schemas/EntriesLinksPublic"
           },
           "position": {
             "anyOf": [
@@ -210,9 +313,27 @@
           "role",
           "waiting",
           "entry",
-          "position"
+          "position",
+          "links"
         ],
         "title": "EntriesForStudentPublic",
+        "type": "object"
+      },
+      "EntriesLinksPublic": {
+        "description": "The links of the open entries of a queue.",
+        "properties": {
+          "queue": {
+            "$ref": "#/components/schemas/LinkPublic"
+          },
+          "self": {
+            "$ref": "#/components/schemas/LinkPublic"
+          }
+        },
+        "required": [
+          "self",
+          "queue"
+        ],
+        "title": "EntriesLinksPublic",
         "type": "object"
       },
       "EntryCreate": {
@@ -301,6 +422,23 @@
         "title": "EntryEventPublic",
         "type": "object"
       },
+      "EntryEventsLinksPublic": {
+        "description": "The links of the changes to an entry.",
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/LinkPublic"
+          },
+          "self": {
+            "$ref": "#/components/schemas/LinkPublic"
+          }
+        },
+        "required": [
+          "self",
+          "entry"
+        ],
+        "title": "EntryEventsLinksPublic",
+        "type": "object"
+      },
       "EntryEventsPublic": {
         "description": "The changes to an entry, the earliest first.",
         "properties": {
@@ -310,10 +448,14 @@
             },
             "title": "Data",
             "type": "array"
+          },
+          "links": {
+            "$ref": "#/components/schemas/EntryEventsLinksPublic"
           }
         },
         "required": [
-          "data"
+          "data",
+          "links"
         ],
         "title": "EntryEventsPublic",
         "type": "object"
@@ -652,12 +794,32 @@
         "title": "MemberCreate",
         "type": "object"
       },
+      "MemberLinksPublic": {
+        "description": "The links of a member of a course.",
+        "properties": {
+          "course": {
+            "$ref": "#/components/schemas/LinkPublic"
+          },
+          "self": {
+            "$ref": "#/components/schemas/LinkPublic"
+          }
+        },
+        "required": [
+          "self",
+          "course"
+        ],
+        "title": "MemberLinksPublic",
+        "type": "object"
+      },
       "MemberPublic": {
         "description": "A user who has a role in a course.",
         "properties": {
           "course_id": {
             "title": "Course Id",
             "type": "integer"
+          },
+          "links": {
+            "$ref": "#/components/schemas/MemberLinksPublic"
           },
           "role": {
             "$ref": "#/components/schemas/Role"
@@ -669,7 +831,8 @@
         "required": [
           "course_id",
           "user",
-          "role"
+          "role",
+          "links"
         ],
         "title": "MemberPublic",
         "type": "object"
@@ -685,9 +848,29 @@
         "title": "Outcome",
         "type": "string"
       },
+      "QueueCalendarLinksPublic": {
+        "description": "The links of a queue's calendar.\n\nThe calendar's actions are the queue's. Its links are in the queue's.",
+        "properties": {
+          "queue": {
+            "$ref": "#/components/schemas/LinkPublic"
+          },
+          "self": {
+            "$ref": "#/components/schemas/LinkPublic"
+          }
+        },
+        "required": [
+          "self",
+          "queue"
+        ],
+        "title": "QueueCalendarLinksPublic",
+        "type": "object"
+      },
       "QueueCalendarPublic": {
         "description": "The calendar a queue takes its open times from, without its URL.",
         "properties": {
+          "links": {
+            "$ref": "#/components/schemas/QueueCalendarLinksPublic"
+          },
           "pattern": {
             "title": "Pattern",
             "type": "string"
@@ -724,7 +907,8 @@
           "queue_id",
           "pattern",
           "synced_at",
-          "sync_error"
+          "sync_error",
+          "links"
         ],
         "title": "QueueCalendarPublic",
         "type": "object"
@@ -811,6 +995,9 @@
             "title": "Id",
             "type": "integer"
           },
+          "links": {
+            "$ref": "#/components/schemas/QueueLinksPublic"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -830,7 +1017,8 @@
           "course_id",
           "name",
           "role",
-          "hours_source"
+          "hours_source",
+          "links"
         ],
         "title": "QueueForStaffPublic",
         "type": "object"
@@ -845,6 +1033,9 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "links": {
+            "$ref": "#/components/schemas/QueueLinksPublic"
           },
           "name": {
             "title": "Name",
@@ -861,9 +1052,141 @@
           "id",
           "course_id",
           "name",
-          "role"
+          "role",
+          "links"
         ],
         "title": "QueueForStudentPublic",
+        "type": "object"
+      },
+      "QueueLinksPublic": {
+        "description": "The requests the reader may send about a queue now.\n\nThere is one link for each `QueueAction`, with the action's name. It is\nnull when the reader may not take the action now.",
+        "properties": {
+          "add_schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Add a schedule. The body is a `ScheduleCreate`."
+          },
+          "course": {
+            "$ref": "#/components/schemas/LinkPublic"
+          },
+          "delete": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delete_calendar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "join": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Add an entry. The body is an `EntryCreate`."
+          },
+          "read_calendar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "read_entries": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "read_schedules": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "self": {
+            "$ref": "#/components/schemas/LinkPublic"
+          },
+          "set_calendar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Take open times from a calendar. The body is a\n`QueueCalendarUpdate`."
+          },
+          "sync_calendar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "watch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stream a signal each time the queue may have changed."
+          }
+        },
+        "required": [
+          "self",
+          "course",
+          "read_entries",
+          "watch",
+          "join",
+          "read_schedules",
+          "add_schedule",
+          "read_calendar",
+          "set_calendar",
+          "sync_calendar",
+          "delete_calendar",
+          "delete"
+        ],
+        "title": "QueueLinksPublic",
         "type": "object"
       },
       "QueuePublic": {
@@ -877,6 +1200,9 @@
             "title": "Id",
             "type": "integer"
           },
+          "links": {
+            "$ref": "#/components/schemas/QueueLinksPublic"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -885,9 +1211,27 @@
         "required": [
           "id",
           "course_id",
-          "name"
+          "name",
+          "links"
         ],
         "title": "QueuePublic",
+        "type": "object"
+      },
+      "QueuesLinksPublic": {
+        "description": "The links of the queues of a course.",
+        "properties": {
+          "course": {
+            "$ref": "#/components/schemas/LinkPublic"
+          },
+          "self": {
+            "$ref": "#/components/schemas/LinkPublic"
+          }
+        },
+        "required": [
+          "self",
+          "course"
+        ],
+        "title": "QueuesLinksPublic",
         "type": "object"
       },
       "QueuesPublic": {
@@ -899,10 +1243,14 @@
             },
             "title": "Data",
             "type": "array"
+          },
+          "links": {
+            "$ref": "#/components/schemas/QueuesLinksPublic"
           }
         },
         "required": [
-          "data"
+          "data",
+          "links"
         ],
         "title": "QueuesPublic",
         "type": "object"
@@ -949,6 +1297,46 @@
         "title": "ScheduleCreate",
         "type": "object"
       },
+      "ScheduleLinksPublic": {
+        "description": "The requests the reader may send about a schedule now.\n\nThere is one link for each `ScheduleAction`, with the action's name. It\nis null when the reader may not take the action now.",
+        "properties": {
+          "change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Give the schedule a new recurrence. The body is a\n`ScheduleUpdate`."
+          },
+          "delete": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "queue": {
+            "$ref": "#/components/schemas/LinkPublic"
+          },
+          "self": {
+            "$ref": "#/components/schemas/LinkPublic"
+          }
+        },
+        "required": [
+          "self",
+          "queue",
+          "change",
+          "delete"
+        ],
+        "title": "ScheduleLinksPublic",
+        "type": "object"
+      },
       "SchedulePublic": {
         "description": "A schedule, as the API returns it.",
         "properties": {
@@ -960,6 +1348,9 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "links": {
+            "$ref": "#/components/schemas/ScheduleLinksPublic"
           },
           "queue_id": {
             "title": "Queue Id",
@@ -983,7 +1374,8 @@
           "queue_id",
           "rule",
           "starts_at",
-          "duration"
+          "duration",
+          "links"
         ],
         "title": "SchedulePublic",
         "type": "object"
@@ -1020,6 +1412,23 @@
         "title": "ScheduleUpdate",
         "type": "object"
       },
+      "SchedulesLinksPublic": {
+        "description": "The links of the schedules of a queue.",
+        "properties": {
+          "queue": {
+            "$ref": "#/components/schemas/LinkPublic"
+          },
+          "self": {
+            "$ref": "#/components/schemas/LinkPublic"
+          }
+        },
+        "required": [
+          "self",
+          "queue"
+        ],
+        "title": "SchedulesLinksPublic",
+        "type": "object"
+      },
       "SchedulesPublic": {
         "description": "The schedules of a queue.",
         "properties": {
@@ -1029,10 +1438,14 @@
             },
             "title": "Data",
             "type": "array"
+          },
+          "links": {
+            "$ref": "#/components/schemas/SchedulesLinksPublic"
           }
         },
         "required": [
-          "data"
+          "data",
+          "links"
         ],
         "title": "SchedulesPublic",
         "type": "object"

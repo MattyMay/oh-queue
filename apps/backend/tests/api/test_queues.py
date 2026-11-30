@@ -19,6 +19,7 @@ from app.db.changes import QueueChanges
 from app.db.session import transaction
 from app.main import app
 from app.models.course import Course, CourseMember
+from app.models.entry import Entry
 from app.models.queue import Queue
 from app.models.queue_schedule import QueueSchedule
 from app.models.time_interval import TimeInterval
@@ -26,6 +27,7 @@ from app.models.user import User
 from app.services.system import SYSTEM
 from tests.build import schedule_service
 from tests.conftest import TEST_SETTINGS
+from tests.links import without_links
 
 
 async def test_a_student_reads_a_queue_without_its_hours_source(
@@ -41,7 +43,7 @@ async def test_a_student_reads_a_queue_without_its_hours_source(
     resp = await client.get(f"/api/v1/queues/{queue.id}")
 
     assert resp.status_code == 200
-    assert resp.json() == {
+    assert without_links(resp.json()) == {
         "id": queue.id,
         "course_id": course_id,
         "name": "Lab",
@@ -63,7 +65,7 @@ async def test_staff_read_a_queue_with_its_hours_source(
     resp = await client.get(f"/api/v1/queues/{queue.id}")
 
     assert resp.status_code == 200
-    assert resp.json() == {
+    assert without_links(resp.json()) == {
         "id": queue.id,
         "course_id": course_id,
         "name": "Lab",
@@ -95,6 +97,124 @@ async def test_reading_an_unknown_queue(
     assert resp.status_code == 404
 
 
+MEMBER_LINKS = {
+    "read_entries": "GET /entries",
+    "watch": "GET /changes",
+    "read_schedules": "GET /schedules",
+}
+
+ADMIN_LINKS = {**MEMBER_LINKS, "delete": "DELETE "}
+
+
+@pytest.mark.parametrize(
+    ("role", "source", "expected"),
+    [
+        (Role.student, None, {**MEMBER_LINKS, "join": "POST /entries"}),
+        (Role.staff, None, MEMBER_LINKS),
+        (
+            Role.admin,
+            None,
+            {
+                **ADMIN_LINKS,
+                "add_schedule": "POST /schedules",
+                "set_calendar": "PUT /calendar",
+            },
+        ),
+        (
+            Role.admin,
+            HoursSource.schedules,
+            {**ADMIN_LINKS, "add_schedule": "POST /schedules"},
+        ),
+        (
+            Role.admin,
+            HoursSource.calendar,
+            {
+                **ADMIN_LINKS,
+                "read_calendar": "GET /calendar",
+                "set_calendar": "PUT /calendar",
+                "sync_calendar": "POST /calendar/sync",
+                "delete_calendar": "DELETE /calendar",
+            },
+        ),
+    ],
+)
+async def test_a_queue_links_to_what_the_reader_may_do_now(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    role: Role,
+    source: HoursSource | None,
+    expected: dict[str, str],
+) -> None:
+    course_id = await _sign_in_to_course(client, db, role)
+    db.add(Queue(course_id=course_id, name="Office hours"))
+    await db.flush()
+    queue = Queue(course_id=course_id, name="Lab", hours_source=source)
+    db.add(queue)
+    await db.commit()
+
+    resp = await client.get(f"/api/v1/queues/{queue.id}")
+
+    here = f"/api/v1/queues/{queue.id}"
+    links = {
+        "self": {"href": here, "method": "GET"},
+        "course": {"href": f"/api/v1/courses/{course_id}", "method": "GET"},
+    }
+    for name, request in expected.items():
+        method, suffix = request.split(" ")
+        links[name] = {"href": here + suffix, "method": method}
+    assert {k: v for k, v in resp.json()["links"].items() if v} == links
+
+
+async def test_a_student_with_an_open_entry_is_not_offered_to_join(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    course_id = await _sign_in_to_course(client, db, Role.student)
+    queue = Queue(course_id=course_id, name="Lab")
+    db.add(queue)
+    await db.flush()
+    user = (await db.execute(select(User))).scalar_one()
+    db.add(Entry(queue_id=queue.id, student_id=user.id, description="A"))
+    await db.commit()
+
+    resp = await client.get(f"/api/v1/queues/{queue.id}")
+
+    assert resp.json()["links"]["join"] is None
+    assert resp.json()["links"]["read_entries"] is not None
+
+
+async def test_the_queues_of_a_course_link_to_it_and_to_their_actions(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    course_id = await _sign_in_to_course(client, db, Role.student)
+    db.add(Queue(course_id=course_id, name="Lab"))
+    await db.commit()
+
+    resp = await client.get(f"/api/v1/courses/{course_id}/queues")
+
+    assert resp.json()["links"] == {
+        "self": {
+            "href": f"/api/v1/courses/{course_id}/queues",
+            "method": "GET",
+        },
+        "course": {"href": f"/api/v1/courses/{course_id}", "method": "GET"},
+    }
+    assert resp.json()["data"][0]["links"]["join"] is not None
+    assert resp.json()["data"][0]["links"]["delete"] is None
+
+
+async def test_a_new_queue_links_to_what_its_admin_may_do(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    course_id = await _sign_in_to_course(client, db, Role.admin)
+
+    resp = await client.post(
+        f"/api/v1/courses/{course_id}/queues", json={"name": "Lab"}
+    )
+
+    assert resp.json()["links"]["delete"] is not None
+    assert resp.json()["links"]["join"] is None
+
+
 async def test_a_member_lists_the_queues_of_their_course_by_name(
     client: httpx2.AsyncClient, db: AsyncSession
 ) -> None:
@@ -111,7 +231,7 @@ async def test_a_member_lists_the_queues_of_their_course_by_name(
     resp = await client.get(f"/api/v1/courses/{course_id}/queues")
 
     assert resp.status_code == 200
-    assert resp.json()["data"] == [
+    assert without_links(resp.json()["data"]) == [
         {"id": exam.id, "course_id": course_id, "name": "Exam"},
         {"id": lab.id, "course_id": course_id, "name": "lab"},
         {"id": office.id, "course_id": course_id, "name": "Office"},
@@ -151,7 +271,7 @@ async def test_an_admin_adds_a_queue_to_their_course(
     queue = (await db.execute(select(Queue))).scalar_one()
     assert queue.course_id == course_id
     assert queue.name == "Lab"
-    assert resp.json() == {
+    assert without_links(resp.json()) == {
         "id": queue.id,
         "course_id": course_id,
         "name": "Lab",

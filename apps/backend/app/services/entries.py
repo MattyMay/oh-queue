@@ -1,3 +1,4 @@
+import enum
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -10,7 +11,6 @@ from sqlalchemy.orm import joinedload
 
 from app import models
 from app.core.entries import (
-    EntryAction,
     EntryEventKind,
     EntryStatus,
     Outcome,
@@ -24,9 +24,23 @@ from app.services.errors import (
     NotFoundError,
     PermissionDeniedError,
 )
-from app.services.queues import QueueService
+from app.services.queues import QueueAction, QueueService
 from app.services.system import System
 from app.services.users import User, to_user
+
+
+class EntryAction(enum.Enum):
+    """What a reader may do to an entry."""
+
+    edit = "edit"
+    leave = "leave"
+    start_help = "start_help"
+    stop_help = "stop_help"
+    hand_off = "hand_off"
+    close = "close"
+    pin = "pin"
+    unpin = "unpin"
+    read_events = "read_events"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -125,10 +139,9 @@ class EntryService:
             PermissionDeniedError: The actor is not a student of the course.
             ConflictError: The actor already has an open entry in the queue.
         """
-        queue = await self._queues.load(actor, queue_id, Role.student)
-        role = await self._access.role_in(actor, queue.course_id)
-        if isinstance(actor, System) or role is not Role.student:
-            msg = "Only students join a queue"
+        await self._queues.load(actor, queue_id, QueueAction.join)
+        if isinstance(actor, System):
+            msg = "Only a person joins a queue"
             raise PermissionDeniedError(msg)
         entry_id = await self._db.scalar(
             insert(models.Entry)
@@ -169,7 +182,9 @@ class EntryService:
             NotFoundError: The queue does not exist.
             PermissionDeniedError: The actor is not a member of the course.
         """
-        queue = await self._queues.load(actor, queue_id, Role.student)
+        queue = await self._queues.load(
+            actor, queue_id, QueueAction.read_entries
+        )
         role = await self._access.role_in(actor, queue.course_id)
         rows = list(
             await self._db.scalars(

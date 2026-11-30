@@ -26,10 +26,12 @@ router = APIRouter(tags=["schedules"])
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
 )
 async def list_queue_schedules(
-    queue_id: int, user: CurrentUser, schedules: Schedules
+    queue_id: int, user: CurrentUser, schedules: Schedules, urls: Urls
 ) -> SchedulesPublic:
     """Return the schedules of a queue to a member of its course."""
-    return SchedulesPublic.of(await schedules.list_for_queue(user, queue_id))
+    return SchedulesPublic.of(
+        await schedules.list_for_queue(user, queue_id), queue_id, urls
+    )
 
 
 @router.post(
@@ -57,7 +59,7 @@ async def create_queue_schedule(
     """
     schedule = await schedules.create(user, queue_id, body.recurrence())
     urls.locate("read_queue_schedule", schedule_id=schedule.id)
-    return SchedulePublic.of(schedule)
+    return SchedulePublic.of(schedule, urls)
 
 
 @router.get(
@@ -65,10 +67,10 @@ async def create_queue_schedule(
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
 )
 async def read_queue_schedule(
-    schedule_id: int, user: CurrentUser, schedules: Schedules
+    schedule_id: int, user: CurrentUser, schedules: Schedules, urls: Urls
 ) -> SchedulePublic:
     """Return a schedule to a member of its queue's course."""
-    return SchedulePublic.of(await schedules.get(user, schedule_id))
+    return SchedulePublic.of(await schedules.get(user, schedule_id), urls)
 
 
 @router.put(
@@ -80,6 +82,7 @@ async def update_queue_schedule(
     body: ScheduleUpdate,
     user: CurrentUser,
     schedules: Schedules,
+    urls: Urls,
 ) -> SchedulePublic:
     """Give a schedule a new recurrence. Admins of the course only.
 
@@ -88,7 +91,8 @@ async def update_queue_schedule(
     when a new occurrence overlaps another time the queue is open.
     """
     return SchedulePublic.of(
-        await schedules.change(user, schedule_id, body.recurrence())
+        await schedules.change(user, schedule_id, body.recurrence()),
+        urls,
     )
 
 

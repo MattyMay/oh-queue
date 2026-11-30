@@ -8,6 +8,7 @@ from app.core.security import SESSION_COOKIE_NAME, create_session_token
 from app.models.course import Course, CourseMember
 from app.models.user import User
 from tests.conftest import TEST_SETTINGS
+from tests.links import without_links
 
 COURSES_URL = "/api/v1/courses"
 TIMEZONE = "America/Detroit"
@@ -51,7 +52,7 @@ async def test_a_super_user_creates_a_course(
     course = (await db.execute(select(Course))).scalar_one()
     assert course.name == "EECS 280"
     assert course.timezone == "America/Los_Angeles"
-    assert resp.json() == {
+    assert without_links(resp.json()) == {
         "id": course.id,
         "name": "EECS 280",
         "timezone": "America/Los_Angeles",
@@ -188,10 +189,109 @@ async def test_a_member_reads_their_course(
     resp = await client.get(f"{COURSES_URL}/{course.id}")
 
     assert resp.status_code == 200
-    assert resp.json() == {
+    assert without_links(resp.json()) == {
         "id": course.id,
         "name": "EECS 280",
         "timezone": TIMEZONE,
+    }
+
+
+@pytest.mark.parametrize(
+    ("role", "expected"),
+    [
+        (Role.student, {"read_queues": "GET /queues"}),
+        (Role.staff, {"read_queues": "GET /queues"}),
+        (
+            Role.admin,
+            {
+                "read_queues": "GET /queues",
+                "add_queue": "POST /queues",
+                "add_member": "POST /members",
+            },
+        ),
+        (
+            None,
+            {
+                "read_queues": "GET /queues",
+                "add_queue": "POST /queues",
+                "add_member": "POST /members",
+                "delete": "DELETE ",
+            },
+        ),
+    ],
+)
+async def test_a_course_links_to_what_the_reader_may_do(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    role: Role | None,
+    expected: dict[str, str],
+) -> None:
+    user = await sign_in(client, db, is_superuser=role is None)
+    course = await add_course(db)
+    if role is not None:
+        db.add(CourseMember(course_id=course.id, user_id=user.id, role=role))
+        await db.commit()
+
+    resp = await client.get(f"{COURSES_URL}/{course.id}")
+
+    here = f"{COURSES_URL}/{course.id}"
+    links = {"self": {"href": here, "method": "GET"}}
+    for name, request in expected.items():
+        method, suffix = request.split(" ")
+        links[name] = {"href": here + suffix, "method": method}
+    assert {k: v for k, v in resp.json()["links"].items() if v} == links
+
+
+@pytest.mark.parametrize("is_superuser", [True, False])
+async def test_only_a_super_user_is_offered_to_create_a_course(
+    client: httpx2.AsyncClient, db: AsyncSession, *, is_superuser: bool
+) -> None:
+    await sign_in(client, db, is_superuser=is_superuser)
+
+    resp = await client.get(COURSES_URL)
+
+    create = {"href": COURSES_URL, "method": "POST"}
+    assert resp.json()["links"] == {
+        "self": {"href": COURSES_URL, "method": "GET"},
+        "create_course": create if is_superuser else None,
+    }
+
+
+async def test_each_listed_course_links_to_what_the_reader_may_do(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    user = await sign_in(client, db)
+    course = await add_course(db)
+    db.add(CourseMember(course_id=course.id, user_id=user.id, role=Role.admin))
+    await db.commit()
+
+    resp = await client.get(COURSES_URL)
+
+    links = resp.json()["data"][0]["links"]
+    assert links["self"]["href"] == f"{COURSES_URL}/{course.id}"
+    assert links["add_queue"] is not None
+    assert links["delete"] is None
+
+
+async def test_a_member_links_to_itself_and_its_course(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    user = await sign_in(client, db)
+    await add_course(db, "Math 115")
+    course = await add_course(db)
+    db.add(
+        CourseMember(course_id=course.id, user_id=user.id, role=Role.student)
+    )
+    await db.commit()
+
+    resp = await client.get(f"{COURSES_URL}/{course.id}/members/{user.id}")
+
+    assert resp.json()["links"] == {
+        "self": {
+            "href": f"{COURSES_URL}/{course.id}/members/{user.id}",
+            "method": "GET",
+        },
+        "course": {"href": f"{COURSES_URL}/{course.id}", "method": "GET"},
     }
 
 
@@ -255,7 +355,7 @@ async def test_a_user_lists_the_courses_they_have_a_role_in(
     resp = await client.get(COURSES_URL)
 
     assert resp.status_code == 200
-    assert resp.json()["data"] == [
+    assert without_links(resp.json()["data"]) == [
         {"id": staffed.id, "name": "EECS 280", "role": "Staff"},
         {"id": taken.id, "name": "EECS 281", "role": "Student"},
     ]
@@ -270,7 +370,7 @@ async def test_a_super_user_lists_every_course_as_admin(
 
     resp = await client.get(COURSES_URL)
 
-    assert resp.json()["data"] == [
+    assert without_links(resp.json()["data"]) == [
         {"id": first.id, "name": "EECS 280", "role": "Admin"},
         {"id": second.id, "name": "EECS 281", "role": "Admin"},
     ]

@@ -1,6 +1,6 @@
 from collections.abc import Iterable
 from datetime import timedelta
-from typing import Annotated, Self
+from typing import Annotated, Self, assert_never
 
 from pydantic import (
     BaseModel,
@@ -11,7 +11,8 @@ from pydantic import (
 )
 
 from app.core.recurrence import Recurrence
-from app.services.schedules import Schedule
+from app.schemas.link import LinkPublic, Method, Paths, link, offer
+from app.services.schedules import Schedule, ScheduleAction
 
 WallTime = Annotated[
     NaiveDatetime,
@@ -66,6 +67,55 @@ class ScheduleUpdate(ScheduleBase):
     """The body that gives a schedule a new recurrence."""
 
 
+class ScheduleLinksPublic(BaseModel):
+    """The requests the reader may send about a schedule now.
+
+    There is one link for each `ScheduleAction`, with the action's name. It
+    is null when the reader may not take the action now.
+    """
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
+
+    self: LinkPublic
+    queue: LinkPublic
+    change: LinkPublic | None
+    """Give the schedule a new recurrence. The body is a
+    `ScheduleUpdate`."""
+    delete: LinkPublic | None
+
+    @classmethod
+    def of(cls, schedule: Schedule, paths: Paths) -> Self:
+        """Build the links of a schedule, from what the reader may do."""
+
+        def to(action: ScheduleAction) -> LinkPublic | None:
+            return offer(
+                paths,
+                schedule.actions,
+                action,
+                _schedule_route(action),
+                schedule_id=schedule.id,
+            )
+
+        return cls(
+            self=link(paths, "read_queue_schedule", schedule_id=schedule.id),
+            queue=link(paths, "read_queue", queue_id=schedule.queue_id),
+            change=to(ScheduleAction.change),
+            delete=to(ScheduleAction.delete),
+        )
+
+
+def _schedule_route(action: ScheduleAction) -> tuple[str, Method]:
+    """Return the name and the method of the route that takes an action."""
+    match action:
+        case ScheduleAction.change:
+            route = "update_queue_schedule", "PUT"
+        case ScheduleAction.delete:
+            route = "delete_queue_schedule", "DELETE"
+        case _:
+            assert_never(action)
+    return route
+
+
 class SchedulePublic(BaseModel):
     """A schedule, as the API returns it."""
 
@@ -74,9 +124,10 @@ class SchedulePublic(BaseModel):
     rule: str
     starts_at: WallTime
     duration: timedelta
+    links: ScheduleLinksPublic
 
     @classmethod
-    def of(cls, schedule: Schedule) -> Self:
+    def of(cls, schedule: Schedule, paths: Paths) -> Self:
         """Build the public form of a schedule."""
         return cls(
             id=schedule.id,
@@ -84,15 +135,32 @@ class SchedulePublic(BaseModel):
             rule=schedule.rule,
             starts_at=schedule.starts_at,
             duration=schedule.duration,
+            links=ScheduleLinksPublic.of(schedule, paths),
         )
+
+
+class SchedulesLinksPublic(BaseModel):
+    """The links of the schedules of a queue."""
+
+    self: LinkPublic
+    queue: LinkPublic
 
 
 class SchedulesPublic(BaseModel):
     """The schedules of a queue."""
 
     data: list[SchedulePublic]
+    links: SchedulesLinksPublic
 
     @classmethod
-    def of(cls, schedules: Iterable[Schedule]) -> Self:
-        """Build the public form of schedules."""
-        return cls(data=[SchedulePublic.of(schedule) for schedule in schedules])
+    def of(
+        cls, schedules: Iterable[Schedule], queue_id: int, paths: Paths
+    ) -> Self:
+        """Build the public form of the schedules of a queue."""
+        return cls(
+            data=[SchedulePublic.of(schedule, paths) for schedule in schedules],
+            links=SchedulesLinksPublic(
+                self=link(paths, "list_queue_schedules", queue_id=queue_id),
+                queue=link(paths, "read_queue", queue_id=queue_id),
+            ),
+        )

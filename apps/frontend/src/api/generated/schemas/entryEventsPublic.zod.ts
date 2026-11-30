@@ -27,7 +27,17 @@ export const EntryEventsPublic = zod.object({
 }).describe('A user, as the API returns it.'),zod.null()]).describe('The new helper, when help starts or passes to another staff member.'),
   "kind": zod.enum(['joined', 'edited', 'help_started', 'help_stopped', 'handed_off', 'pinned', 'unpinned', 'closed']).describe('What changed in an entry.'),
   "outcome": zod.union([zod.enum(['helped', 'not_found', 'removed', 'left']).describe('How an entry closed.'),zod.null()]).describe('How the entry closed, set only when it closes.')
-}).describe('One change to an entry.'))
+}).describe('One change to an entry.')),
+  "links": zod.object({
+  "entry": zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),
+  "self": zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.')
+}).describe('The links of the changes to an entry.')
 }).describe('The changes to an entry, the earliest first.')
 
 export type EntryEventsPublic = zod.input<typeof EntryEventsPublic>;

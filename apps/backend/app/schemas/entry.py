@@ -11,19 +11,19 @@ from pydantic import (
 )
 
 from app.core.entries import (
-    EntryAction,
     EntryEventKind,
     EntryStatus,
     Outcome,
     StaffOutcome,
 )
 from app.core.roles import Role
-from app.schemas.link import LinkPublic, Method, Paths
+from app.schemas.link import LinkPublic, Method, Paths, link, offer
 from app.schemas.user import UserPublic
 from app.services.entries import (
     EntriesForStaff,
     EntriesForStudent,
     Entry,
+    EntryAction,
     EntryEvent,
 )
 
@@ -89,22 +89,19 @@ class EntryLinksPublic(BaseModel):
     @classmethod
     def of(cls, entry: Entry, paths: Paths) -> Self:
         """Build the links of an entry, from what the reader may do to it."""
-        here = paths.path("read_entry", entry_id=entry.id)
 
         def to(action: EntryAction) -> LinkPublic | None:
-            if action not in entry.actions:
-                return None
-            route, method = _entry_route(action)
-            return LinkPublic(
-                href=paths.path(route, entry_id=entry.id), method=method
+            return offer(
+                paths,
+                entry.actions,
+                action,
+                _entry_route(action),
+                entry_id=entry.id,
             )
 
         return cls(
-            self=LinkPublic(href=here, method="GET"),
-            queue=LinkPublic(
-                href=paths.path("read_queue", queue_id=entry.queue_id),
-                method="GET",
-            ),
+            self=link(paths, "read_entry", entry_id=entry.id),
+            queue=link(paths, "read_queue", queue_id=entry.queue_id),
             read_events=to(EntryAction.read_events),
             edit=to(EntryAction.edit),
             leave=to(EntryAction.leave),
@@ -206,15 +203,46 @@ class EntryEventPublic(BaseModel):
         )
 
 
+class EntryEventsLinksPublic(BaseModel):
+    """The links of the changes to an entry."""
+
+    self: LinkPublic
+    entry: LinkPublic
+
+
 class EntryEventsPublic(BaseModel):
     """The changes to an entry, the earliest first."""
 
     data: list[EntryEventPublic]
+    links: EntryEventsLinksPublic
 
     @classmethod
-    def of(cls, events: Iterable[EntryEvent]) -> Self:
+    def of(
+        cls, events: Iterable[EntryEvent], entry_id: int, paths: Paths
+    ) -> Self:
         """Build the public form of the changes to an entry."""
-        return cls(data=[EntryEventPublic.of(event) for event in events])
+        return cls(
+            data=[EntryEventPublic.of(event) for event in events],
+            links=EntryEventsLinksPublic(
+                self=link(paths, "list_entry_events", entry_id=entry_id),
+                entry=link(paths, "read_entry", entry_id=entry_id),
+            ),
+        )
+
+
+class EntriesLinksPublic(BaseModel):
+    """The links of the open entries of a queue."""
+
+    self: LinkPublic
+    queue: LinkPublic
+
+    @classmethod
+    def of(cls, queue_id: int, paths: Paths) -> Self:
+        """Build the links of the open entries of a queue."""
+        return cls(
+            self=link(paths, "list_entries", queue_id=queue_id),
+            queue=link(paths, "read_queue", queue_id=queue_id),
+        )
 
 
 class EntriesForStudentPublic(BaseModel):
@@ -231,14 +259,18 @@ class EntriesForStudentPublic(BaseModel):
     position: int | None
     """The place of the reader's entry among the waiting entries, from 1.
     Null unless the entry waits."""
+    links: EntriesLinksPublic
 
     @classmethod
-    def of(cls, entries: EntriesForStudent, paths: Paths) -> Self:
+    def of(
+        cls, entries: EntriesForStudent, queue_id: int, paths: Paths
+    ) -> Self:
         """Build the public form of the entries a student sees."""
         own = entries.entry
         return cls(
             role=entries.role,
             waiting=entries.waiting,
+            links=EntriesLinksPublic.of(queue_id, paths),
             entry=EntryPublic.of(own, paths) if own else None,
             position=entries.position,
         )
@@ -253,12 +285,14 @@ class EntriesForStaffPublic(BaseModel):
     """The reader's role in the course."""
     data: list[EntryPublic]
     """Every open entry, in queue order."""
+    links: EntriesLinksPublic
 
     @classmethod
-    def of(cls, entries: EntriesForStaff, paths: Paths) -> Self:
+    def of(cls, entries: EntriesForStaff, queue_id: int, paths: Paths) -> Self:
         """Build the public form of the entries staff or an admin sees."""
         return cls(
             role=entries.role,
+            links=EntriesLinksPublic.of(queue_id, paths),
             data=[EntryPublic.of(entry, paths) for entry in entries.entries],
         )
 
@@ -275,9 +309,12 @@ class EntriesForRolePublic(
 
     @classmethod
     def of(
-        cls, entries: EntriesForStudent | EntriesForStaff, paths: Paths
+        cls,
+        entries: EntriesForStudent | EntriesForStaff,
+        queue_id: int,
+        paths: Paths,
     ) -> Self:
         """Build the public form of the entries, for the reader's role."""
         if isinstance(entries, EntriesForStudent):
-            return cls(EntriesForStudentPublic.of(entries, paths))
-        return cls(EntriesForStaffPublic.of(entries, paths))
+            return cls(EntriesForStudentPublic.of(entries, queue_id, paths))
+        return cls(EntriesForStaffPublic.of(entries, queue_id, paths))

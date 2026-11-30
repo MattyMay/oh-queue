@@ -7,6 +7,16 @@
 import * as zod from 'zod';
 
 export const QueueCalendarPublic = zod.object({
+  "links": zod.object({
+  "queue": zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),
+  "self": zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.')
+}).describe('The links of a queue\'s calendar.\n\nThe calendar\'s actions are the queue\'s. Its links are in the queue\'s.'),
   "pattern": zod.string(),
   "queue_id": zod.int(),
   "sync_error": zod.union([zod.string(),zod.null()]),

@@ -54,9 +54,10 @@ async def _run(config: Settings) -> int:
     try:
         async with new_transaction() as db:
             access = AccessService(db)
+            courses = CourseService(db, access)
             await seed(
-                CourseService(db, access),
-                QueueService(db, access),
+                courses,
+                QueueService(db, access, courses),
                 access,
                 config,
             )
@@ -91,7 +92,7 @@ async def seed(
     if not config.DEV_AUTH:
         msg = "Seed only a development database: DEV_AUTH is off."
         raise SeedRefusedError(msg)
-    if await courses.list_with_roles(SYSTEM):
+    if (await courses.list_with_roles(SYSTEM)).courses:
         msg = "The database already has courses. Wipe it first."
         raise SeedRefusedError(msg)
     await access.grant_superuser(SYSTEM, SUPERUSER)

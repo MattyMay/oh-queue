@@ -15,7 +15,7 @@
       </p>
     </div>
 
-    <form v-if="entry === null" @submit.prevent="join">
+    <form v-if="links.join" @submit.prevent="join">
       <label for="join-description">What do you need help with?</label>
       <textarea
         id="join-description"
@@ -26,7 +26,7 @@
       <button type="submit" :disabled="busy">Join the queue</button>
     </form>
 
-    <template v-else>
+    <template v-else-if="entry">
       <form v-if="entry.links.edit" @submit.prevent="save">
         <label for="edit-description">What you need help with</label>
         <textarea
@@ -61,16 +61,21 @@ import { computed, ref, watch } from 'vue'
 import { ApiError } from '@/api/client'
 import {
   getListEntriesQueryKey,
+  getReadQueueQueryKey,
   useEditEntry,
   useJoinQueue,
   useLeaveEntry,
 } from '@/api/generated/endpoints'
-import type { EntriesForStudentPublic } from '@/api/generated/schemas'
+import type {
+  EntriesForStudentPublic,
+  QueueLinksPublic,
+} from '@/api/generated/schemas'
 import { personName } from '@/names'
 
 /** What a student sees of a queue: their own entry, and how to change it. */
 const props = defineProps<{
   queueId: number
+  links: QueueLinksPublic
   entries: EntriesForStudentPublic
 }>()
 
@@ -168,9 +173,15 @@ function start(): void {
  * Read the entries again after a change. A failed change can mean that
  * someone else changed them.
  */
-function refresh(): Promise<void> {
-  return queryClient.invalidateQueries({
-    queryKey: getListEntriesQueryKey(props.queueId),
-  })
+/** Read the queue and its entries again after a change. */
+async function refresh(): Promise<void> {
+  await Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: getListEntriesQueryKey(props.queueId),
+    }),
+    queryClient.invalidateQueries({
+      queryKey: getReadQueueQueryKey(props.queueId),
+    }),
+  ])
 }
 </script>

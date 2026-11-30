@@ -1,11 +1,15 @@
 import { useQueryClient } from '@tanstack/vue-query'
 import { inject, toValue, watchEffect, type MaybeRefOrGetter } from 'vue'
 
-import { getListEntriesQueryKey } from '@/api/generated/endpoints'
+import {
+  getListEntriesQueryKey,
+  getReadQueueQueryKey,
+} from '@/api/generated/endpoints'
 import { openStreamKey } from '@/api/streams'
 
 /**
- * Read a queue's entries again each time the queue signals a change.
+ * Read a queue and its entries again each time the queue signals a
+ * change. The queue's links can change with its entries.
  *
  * It watches the queue while the calling component is mounted, and watches
  * the new queue when `queueId` changes.
@@ -30,6 +34,7 @@ export function useQueueChanges(queueId: MaybeRefOrGetter<number>): void {
       void queryClient.invalidateQueries({
         queryKey: getListEntriesQueryKey(id),
       })
+      void queryClient.invalidateQueries({ queryKey: getReadQueueQueryKey(id) })
     })
 
     onCleanup(close)

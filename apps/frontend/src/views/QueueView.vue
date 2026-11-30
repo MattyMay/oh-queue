@@ -20,6 +20,7 @@
       <StudentQueue
         v-if="entries.data.value.role === 'Student'"
         :queue-id="queueId"
+        :links="queue.data.value.links"
         :entries="entries.data.value"
       />
 

@@ -31,10 +31,12 @@ router = APIRouter(tags=["queues"])
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
 )
 async def list_queues(
-    course_id: int, user: CurrentUser, queues: Queues
+    course_id: int, user: CurrentUser, queues: Queues, urls: Urls
 ) -> QueuesPublic:
     """Return the queues of a course, by name, to a member of it."""
-    return QueuesPublic.of(await queues.list_for_course(user, course_id))
+    return QueuesPublic.of(
+        await queues.list_for_course(user, course_id), course_id, urls
+    )
 
 
 @router.post(
@@ -62,21 +64,21 @@ async def create_queue(
     """
     queue = await queues.create(user, course_id, body.name)
     urls.locate("read_queue", queue_id=queue.id)
-    return QueuePublic.of(queue)
+    return QueuePublic.of(queue, urls)
 
 
 @router.get(
     "/queues/{queue_id}", responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND}
 )
 async def read_queue(
-    queue_id: int, user: CurrentUser, queues: Queues
+    queue_id: int, user: CurrentUser, queues: Queues, urls: Urls
 ) -> QueueForRolePublic:
     """Return a queue to a member of its course.
 
     The body depends on the reader's role. Staff and admins also see where
     the queue takes its open times from.
     """
-    return QueueForRolePublic.of(await queues.get(user, queue_id))
+    return QueueForRolePublic.of(await queues.get(user, queue_id), urls)
 
 
 @router.delete(

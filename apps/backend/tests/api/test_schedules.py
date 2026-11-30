@@ -20,6 +20,7 @@ from app.models.user import User
 from app.services.system import SYSTEM
 from tests.build import schedule_service
 from tests.conftest import TEST_SETTINGS
+from tests.links import without_links
 
 BODY = {
     "rule": "FREQ=WEEKLY;BYDAY=MO,WE;COUNT=4",
@@ -46,7 +47,7 @@ async def test_a_member_lists_the_schedules_of_a_queue(
     resp = await client.get(f"/api/v1/queues/{queue_id}/schedules")
 
     assert resp.status_code == 200
-    assert resp.json()["data"] == [
+    assert without_links(resp.json()["data"]) == [
         {**BODY, "id": earlier, "queue_id": queue_id},
         {
             **BODY,
@@ -86,7 +87,58 @@ async def test_a_member_reads_a_schedule(
     resp = await client.get(f"/api/v1/schedules/{schedule_id}")
 
     assert resp.status_code == 200
-    assert resp.json() == {**BODY, "id": schedule_id, "queue_id": queue_id}
+    assert without_links(resp.json()) == {
+        **BODY,
+        "id": schedule_id,
+        "queue_id": queue_id,
+    }
+
+
+@pytest.mark.parametrize(
+    ("role", "expected"),
+    [
+        (Role.student, {}),
+        (Role.staff, {}),
+        (Role.admin, {"change": "PUT", "delete": "DELETE"}),
+    ],
+)
+async def test_a_schedule_links_to_what_the_reader_may_do(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    role: Role,
+    expected: dict[str, str],
+) -> None:
+    queue_id = await _sign_in_to_queue(client, db, role)
+    await _add_schedule(db, queue_id, "2027-01-04T15:00:00")
+    schedule_id = await _add_schedule(db, queue_id, "2027-01-04T17:00:00")
+
+    resp = await client.get(f"/api/v1/schedules/{schedule_id}")
+
+    here = f"/api/v1/schedules/{schedule_id}"
+    assert {k: v for k, v in resp.json()["links"].items() if v} == {
+        "self": {"href": here, "method": "GET"},
+        "queue": {"href": f"/api/v1/queues/{queue_id}", "method": "GET"},
+        **{
+            name: {"href": here, "method": method}
+            for name, method in expected.items()
+        },
+    }
+
+
+async def test_the_schedules_of_a_queue_link_to_it(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    queue_id = await _sign_in_to_queue(client, db, Role.student)
+
+    resp = await client.get(f"/api/v1/queues/{queue_id}/schedules")
+
+    assert resp.json()["links"] == {
+        "self": {
+            "href": f"/api/v1/queues/{queue_id}/schedules",
+            "method": "GET",
+        },
+        "queue": {"href": f"/api/v1/queues/{queue_id}", "method": "GET"},
+    }
 
 
 async def test_a_non_member_does_not_read_a_schedule(
@@ -119,7 +171,11 @@ async def test_an_admin_adds_a_schedule(
 
     assert resp.status_code == 201
     schedule = (await db.execute(select(QueueSchedule))).scalar_one()
-    assert resp.json() == {**BODY, "id": schedule.id, "queue_id": queue_id}
+    assert without_links(resp.json()) == {
+        **BODY,
+        "id": schedule.id,
+        "queue_id": queue_id,
+    }
     assert resp.headers["location"] == f"/api/v1/schedules/{schedule.id}"
     assert await _count(db, TimeInterval) == 4
 
@@ -189,7 +245,11 @@ async def test_an_admin_changes_a_schedule(
     resp = await client.put(f"/api/v1/schedules/{schedule_id}", json=body)
 
     assert resp.status_code == 200
-    assert resp.json() == {**body, "id": schedule_id, "queue_id": queue_id}
+    assert without_links(resp.json()) == {
+        **body,
+        "id": schedule_id,
+        "queue_id": queue_id,
+    }
     starts = await db.scalars(
         select(TimeInterval.start_time).order_by(TimeInterval.start_time)
     )

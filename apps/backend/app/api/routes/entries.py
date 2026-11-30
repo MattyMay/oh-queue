@@ -66,7 +66,7 @@ async def list_entries(
     wait, and only their own entry, with its place.
     """
     return EntriesForRolePublic.of(
-        await entries.list_for_queue(user, queue_id), urls
+        await entries.list_for_queue(user, queue_id), queue_id, urls
     )
 
 
@@ -223,10 +223,12 @@ async def unpin_entry(
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
 )
 async def list_entry_events(
-    entry_id: int, user: CurrentUser, entries: Entries
+    entry_id: int, user: CurrentUser, entries: Entries, urls: Urls
 ) -> EntryEventsPublic:
     """Return each change to an entry, the earliest first.
 
     Staff and admins of the course only.
     """
-    return EntryEventsPublic.of(await entries.history(user, entry_id))
+    return EntryEventsPublic.of(
+        await entries.history(user, entry_id), entry_id, urls
+    )

@@ -13,14 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import models
 from app.core.hours import HoursSource
 from app.core.ical import events_between, title_pattern
-from app.core.roles import Role
 from app.services.access import AccessService, Actor
 from app.services.errors import (
     CalendarSyncError,
-    ConflictError,
     NotFoundError,
 )
-from app.services.queues import QueueService
+from app.services.queues import QueueAction, QueueService
 
 SYNC_AHEAD = timedelta(weeks=8)
 """How far ahead a sync reads a calendar."""
@@ -117,7 +115,9 @@ class CalendarService:
             NotFoundError: The queue does not exist, or has no calendar.
             PermissionDeniedError: The actor is not an admin of the course.
         """
-        queue = await self._queues.load(actor, queue_id, Role.admin)
+        queue = await self._queues.load(
+            actor, queue_id, QueueAction.read_calendar
+        )
         return _to_calendar(await self._row(queue.id))
 
     async def set(
@@ -147,10 +147,9 @@ class CalendarService:
             ConflictError: The queue takes its open times from schedules.
             CalendarSyncError: The calendar could not be read.
         """
-        queue = await self._queues.load(actor, queue_id, Role.admin)
-        if queue.hours_source is HoursSource.schedules:
-            msg = "This queue takes its open times from schedules"
-            raise ConflictError(msg)
+        queue = await self._queues.load(
+            actor, queue_id, QueueAction.set_calendar
+        )
         now = datetime.now(UTC)
         times = await self._open_times(url, pattern, queue, now)
         row = await self._db.scalar(
@@ -187,7 +186,9 @@ class CalendarService:
             NotFoundError: The queue does not exist, or has no calendar.
             PermissionDeniedError: The actor is not an admin of the course.
         """
-        queue = await self._queues.load(actor, queue_id, Role.admin)
+        queue = await self._queues.load(
+            actor, queue_id, QueueAction.sync_calendar
+        )
         row = await self._row(queue.id)
         now = datetime.now(UTC)
         try:
@@ -236,7 +237,9 @@ class CalendarService:
             NotFoundError: The queue does not exist, or has no calendar.
             PermissionDeniedError: The actor is not an admin of the course.
         """
-        queue = await self._queues.load(actor, queue_id, Role.admin)
+        queue = await self._queues.load(
+            actor, queue_id, QueueAction.delete_calendar
+        )
         row = await self._row(queue.id)
         await self._db.execute(
             delete(models.TimeInterval).where(

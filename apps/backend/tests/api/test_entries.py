@@ -16,6 +16,7 @@ from app.models.entry import Entry
 from app.models.queue import Queue
 from app.models.user import User
 from tests.conftest import TEST_SETTINGS
+from tests.links import without_links
 
 
 @dataclass(frozen=True)
@@ -233,7 +234,7 @@ async def test_a_student_without_an_entry_reads_only_the_count(
 
     resp = await client.get(f"/api/v1/queues/{setup.queue_id}/entries")
 
-    assert resp.json() == {
+    assert without_links(resp.json()) == {
         "role": "Student",
         "waiting": 1,
         "entry": None,
@@ -426,6 +427,37 @@ async def test_a_student_reads_the_links_of_their_own_entry(
     links = resp.json()["entry"]["links"]
     assert links["edit"] is not None
     assert links["start_help"] is None
+
+
+@pytest.mark.parametrize("who", ["alice", "staff"])
+async def test_the_open_entries_link_to_themselves_and_their_queue(
+    client: httpx2.AsyncClient, setup: Setup, who: str
+) -> None:
+    _sign_in(client, getattr(setup, who))
+
+    resp = await client.get(f"/api/v1/queues/{setup.queue_id}/entries")
+
+    queue = f"/api/v1/queues/{setup.queue_id}"
+    assert resp.json()["links"] == {
+        "self": {"href": f"{queue}/entries", "method": "GET"},
+        "queue": {"href": queue, "method": "GET"},
+    }
+
+
+async def test_the_changes_to_an_entry_link_to_it(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    await _join(client, setup, setup.bob)
+    entry_id = await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+
+    resp = await client.get(f"/api/v1/entries/{entry_id}/events")
+
+    entry = f"/api/v1/entries/{entry_id}"
+    assert resp.json()["links"] == {
+        "self": {"href": f"{entry}/events", "method": "GET"},
+        "entry": {"href": entry, "method": "GET"},
+    }
 
 
 async def test_a_student_edits_their_waiting_entry_and_keeps_their_place(

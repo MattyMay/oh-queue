@@ -3,6 +3,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { http, HttpResponse, type RequestHandler } from 'msw'
 import App from '@/App.vue'
 import { FakeStreams } from '@/api/__tests__/FakeStreams'
+import { entriesLinks, entryLinks, queueLinks } from '@/api/__tests__/links'
 import { mountWithApi } from '@/api/__tests__/mountWithApi'
 import {
   getCloseEntryMockHandler200,
@@ -25,6 +26,7 @@ import {
   type EntriesForRolePublic,
   type EntryLinksPublic,
   type EntryPublic,
+  type QueueLinksPublic,
   type UserPublic,
 } from '@/api/generated/schemas'
 
@@ -70,43 +72,37 @@ function entry(changes: Partial<EntryPublic> = {}): EntryPublic {
 
 type Action = Exclude<keyof EntryLinksPublic, 'self' | 'queue'>
 
-/** Build the links of an entry that offers only the given actions. */
+/** Build the links of entry 10 that offers only the given actions. */
 function links(...offered: Action[]): EntryLinksPublic {
-  const link = (action: Action) =>
-    offered.includes(action)
-      ? { href: `/api/v1/entries/10/${action}`, method: 'POST' as const }
-      : null
-
-  return {
-    self: { href: '/api/v1/entries/10', method: 'GET' },
-    queue: { href: `/api/v1/queues/${QUEUE_ID}`, method: 'GET' },
-    read_events: link('read_events'),
-    edit: link('edit'),
-    leave: link('leave'),
-    start_help: link('start_help'),
-    stop_help: link('stop_help'),
-    hand_off: link('hand_off'),
-    close: link('close'),
-    pin: link('pin'),
-    unpin: link('unpin'),
-  }
+  return entryLinks(10, QUEUE_ID, ...offered)
 }
 
-function queueFor(role: 'Student' | 'Staff'): RequestHandler {
+/**
+ * Answer for the queue, as a reader in a role sees it.
+ *
+ * @param role The reader's role.
+ * @param links Gives the queue's links each time the queue is read.
+ */
+function queueFor(
+  role: 'Student' | 'Staff',
+  links: () => QueueLinksPublic = () => queueLinks(QUEUE_ID, 7),
+): RequestHandler {
   return role === 'Student'
-    ? getReadQueueMockHandler200({
+    ? getReadQueueMockHandler200(() => ({
         id: QUEUE_ID,
         course_id: 7,
         name: 'Lab',
         role: 'Student',
-      })
-    : getReadQueueMockHandler200({
+        links: links(),
+      }))
+    : getReadQueueMockHandler200(() => ({
         id: QUEUE_ID,
         course_id: 7,
         name: 'Lab',
         role: 'Staff',
         hours_source: null,
-      })
+        links: links(),
+      }))
 }
 
 function forStudent(
@@ -118,6 +114,7 @@ function forStudent(
     waiting,
     entry: own,
     position: own?.status === 'waiting' ? waiting : null,
+    links: entriesLinks(QUEUE_ID),
   }
 }
 
@@ -134,7 +131,9 @@ describe('the queue page for a student', () => {
     let sent: string | undefined
 
     const wrapper = await mountQueue([
-      queueFor('Student'),
+      queueFor('Student', () =>
+        own ? queueLinks(QUEUE_ID, 7) : queueLinks(QUEUE_ID, 7, 'join'),
+      ),
       getListEntriesMockHandler200(() => forStudent(own, own ? 1 : 0)),
       getJoinQueueMockHandler201(async ({ request }) => {
         sent = EntryCreate.parse(await request.json()).description
@@ -161,6 +160,7 @@ describe('the queue page for a student', () => {
         waiting: 3,
         entry: entry(),
         position: 2,
+        links: entriesLinks(QUEUE_ID),
       }),
     ])
 
@@ -240,9 +240,18 @@ describe('the queue page for a student', () => {
     expect(left).toBe('10')
   })
 
-  it('explains a join that the backend refuses', async () => {
+  it('offers to join only when the queue links to it', async () => {
     const wrapper = await mountQueue([
       queueFor('Student'),
+      getListEntriesMockHandler200(forStudent(null, 0)),
+    ])
+
+    expect(wrapper.find('#join-description').exists()).toBe(false)
+  })
+
+  it('explains a join that the backend refuses', async () => {
+    const wrapper = await mountQueue([
+      queueFor('Student', () => queueLinks(QUEUE_ID, 7, 'join')),
       getListEntriesMockHandler200(forStudent(null, 0)),
       getJoinQueueMockHandler409({ detail: 'refused' }),
     ])
@@ -261,6 +270,7 @@ describe('the queue page for staff', () => {
       queueFor('Staff'),
       getListEntriesMockHandler200({
         role: 'Staff',
+        links: entriesLinks(QUEUE_ID),
         data: [
           entry({ id: 11, student: ALAN }),
           entry({ id: 10, student: ADA }),
@@ -279,6 +289,7 @@ describe('the queue page for staff', () => {
       queueFor('Staff'),
       getListEntriesMockHandler200({
         role: 'Staff',
+        links: entriesLinks(QUEUE_ID),
         data: [entry({ links: links('start_help') })],
       }),
       getStartHelpMockHandler200(({ params }) => {
@@ -301,6 +312,7 @@ describe('the queue page for staff', () => {
       queueFor('Staff'),
       getListEntriesMockHandler200({
         role: 'Staff',
+        links: entriesLinks(QUEUE_ID),
         data: [
           entry({
             status: 'being_helped',
@@ -333,6 +345,7 @@ describe('the queue page for staff', () => {
         queueFor('Staff'),
         getListEntriesMockHandler200({
           role: 'Staff',
+          links: entriesLinks(QUEUE_ID),
           data: [entry({ links: links('close') })],
         }),
         getCloseEntryMockHandler200(async ({ request }) => {
@@ -356,6 +369,7 @@ describe('the queue page for staff', () => {
       queueFor('Staff'),
       getListEntriesMockHandler200({
         role: 'Staff',
+        links: entriesLinks(QUEUE_ID),
         data: [
           entry({ id: 10, links: links('pin') }),
           entry({ id: 11, pinned: true, links: links('unpin') }),
@@ -388,6 +402,7 @@ describe('the queue page for staff', () => {
       queueFor('Staff'),
       getListEntriesMockHandler200({
         role: 'Staff',
+        links: entriesLinks(QUEUE_ID),
         data: [
           entry({ id: 10, links: links('stop_help', 'unpin') }),
           entry({ id: 11, links: links() }),
@@ -409,6 +424,7 @@ describe('the queue page for staff', () => {
       queueFor('Staff'),
       getListEntriesMockHandler200({
         role: 'Staff',
+        links: entriesLinks(QUEUE_ID),
         data: [entry({ links: links('start_help') })],
       }),
       getStartHelpMockHandler409({ detail: 'refused' }),
@@ -428,7 +444,11 @@ describe('the queue page as the queue changes', () => {
     const wrapper = await mountQueue(
       [
         queueFor('Staff'),
-        getListEntriesMockHandler200({ role: 'Staff', data: [] }),
+        getListEntriesMockHandler200({
+          role: 'Staff',
+          links: entriesLinks(QUEUE_ID),
+          data: [],
+        }),
       ],
       streams,
     )
@@ -440,6 +460,26 @@ describe('the queue page as the queue changes', () => {
     expect(streams.urls).toEqual([])
   })
 
+  it('reads the queue again when the queue signals a change', async () => {
+    const streams = new FakeStreams()
+    let offered: QueueLinksPublic = queueLinks(QUEUE_ID, 7)
+
+    const wrapper = await mountQueue(
+      [
+        queueFor('Student', () => offered),
+        getListEntriesMockHandler200(forStudent(null, 0)),
+      ],
+      streams,
+    )
+
+    offered = queueLinks(QUEUE_ID, 7, 'join')
+
+    streams.send(CHANGES_URL)
+    await flushPromises()
+
+    expect(wrapper.find('#join-description').exists()).toBe(true)
+  })
+
   it('reads the entries again when the queue signals a change', async () => {
     const streams = new FakeStreams()
     let open: EntryPublic[] = []
@@ -447,7 +487,11 @@ describe('the queue page as the queue changes', () => {
     const wrapper = await mountQueue(
       [
         queueFor('Staff'),
-        getListEntriesMockHandler200(() => ({ role: 'Staff', data: open })),
+        getListEntriesMockHandler200(() => ({
+          role: 'Staff',
+          links: entriesLinks(QUEUE_ID),
+          data: open,
+        })),
       ],
       streams,
     )
@@ -474,7 +518,11 @@ describe('the queue page when it cannot load', () => {
 
     const wrapper = await mountQueue([
       failing,
-      getListEntriesMockHandler200({ role: 'Staff', data: [] }),
+      getListEntriesMockHandler200({
+        role: 'Staff',
+        links: entriesLinks(QUEUE_ID),
+        data: [],
+      }),
     ])
 
     expect(wrapper.get('main [role="alert"]').text()).toMatch(keyword)
@@ -488,7 +536,11 @@ describe('the queue page when it cannot load', () => {
 
     const wrapper = await mountQueue([
       neverAnswers,
-      getListEntriesMockHandler200({ role: 'Staff', data: [] }),
+      getListEntriesMockHandler200({
+        role: 'Staff',
+        links: entriesLinks(QUEUE_ID),
+        data: [],
+      }),
     ])
 
     expect(wrapper.get('main [role="status"]').text()).not.toBe('')

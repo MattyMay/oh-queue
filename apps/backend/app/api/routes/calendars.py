@@ -12,6 +12,7 @@ from app.api.responses import (
     NOT_FOUND,
     UNAUTHORIZED,
 )
+from app.api.urls import Urls
 from app.schemas.calendar import QueueCalendarPublic, QueueCalendarUpdate
 
 router = APIRouter(prefix="/queues/{queue_id}/calendar", tags=["calendars"])
@@ -19,10 +20,10 @@ router = APIRouter(prefix="/queues/{queue_id}/calendar", tags=["calendars"])
 
 @router.get("", responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND})
 async def read_queue_calendar(
-    queue_id: int, user: CurrentUser, calendars: Calendars
+    queue_id: int, user: CurrentUser, calendars: Calendars, urls: Urls
 ) -> QueueCalendarPublic:
     """Return the calendar of a queue. Admins of the course only."""
-    return QueueCalendarPublic.of(await calendars.get(user, queue_id))
+    return QueueCalendarPublic.of(await calendars.get(user, queue_id), urls)
 
 
 @router.put(
@@ -40,6 +41,7 @@ async def update_queue_calendar(
     body: QueueCalendarUpdate,
     user: CurrentUser,
     calendars: Calendars,
+    urls: Urls,
 ) -> QueueCalendarPublic:
     """Take a queue's open times from a calendar. Admins of the course only.
 
@@ -49,7 +51,8 @@ async def update_queue_calendar(
     Nothing changes then.
     """
     return QueueCalendarPublic.of(
-        await calendars.set(user, queue_id, body.url, body.title_pattern())
+        await calendars.set(user, queue_id, body.url, body.title_pattern()),
+        urls,
     )
 
 
@@ -59,7 +62,7 @@ async def update_queue_calendar(
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND, **BAD_GATEWAY},
 )
 async def sync_queue_calendar(
-    queue_id: int, user: CurrentUser, calendars: Calendars
+    queue_id: int, user: CurrentUser, calendars: Calendars, urls: Urls
 ) -> QueueCalendarPublic | JSONResponse:
     """Read a queue's calendar again now. Admins of the course only.
 
@@ -70,7 +73,7 @@ async def sync_queue_calendar(
     if calendar.sync_error is not None:
         # Return, not raise: an exception rolls back the error the sync kept.
         return error_response(status.HTTP_502_BAD_GATEWAY, calendar.sync_error)
-    return QueueCalendarPublic.of(calendar)
+    return QueueCalendarPublic.of(calendar, urls)
 
 
 @router.delete(

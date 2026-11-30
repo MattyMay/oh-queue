@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import App from '@/App.vue'
+import { courseLinks, queueLinks, queuesLinks } from '@/api/__tests__/links'
 import { mountWithApi } from '@/api/__tests__/mountWithApi'
 import {
   getListQueuesMockHandler200,
@@ -16,6 +17,7 @@ describe('the course page', () => {
           id: 7,
           name: 'EECS 280',
           timezone: 'America/Detroit',
+          links: courseLinks(7),
         }),
       ],
       { path: '/courses/7' },
@@ -30,6 +32,7 @@ describe('the course page', () => {
         id: 7,
         name: 'EECS 280',
         timezone: 'America/Detroit',
+        links: courseLinks(7),
       }),
     )
 
@@ -75,12 +78,19 @@ describe('the course page', () => {
           id: 7,
           name: 'EECS 280',
           timezone: 'America/Detroit',
+          links: courseLinks(7),
         }),
         getListQueuesMockHandler200({
           data: [
-            { id: 5, course_id: 7, name: 'Lab' },
-            { id: 6, course_id: 7, name: 'Office hours' },
+            { id: 5, course_id: 7, name: 'Lab', links: queueLinks(5, 7) },
+            {
+              id: 6,
+              course_id: 7,
+              name: 'Office hours',
+              links: queueLinks(6, 7),
+            },
           ],
+          links: queuesLinks(7),
         }),
       ],
       { path: '/courses/7' },
@@ -104,8 +114,9 @@ describe('the course page', () => {
           id: 7,
           name: 'EECS 280',
           timezone: 'America/Detroit',
+          links: courseLinks(7),
         }),
-        getListQueuesMockHandler200({ data: [] }),
+        getListQueuesMockHandler200({ data: [], links: queuesLinks(7) }),
       ],
       { path: '/courses/7' },
     )

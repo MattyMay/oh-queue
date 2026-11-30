@@ -8,6 +8,16 @@ import * as zod from 'zod';
 
 export const MemberPublic = zod.object({
   "course_id": zod.int(),
+  "links": zod.object({
+  "course": zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),
+  "self": zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.')
+}).describe('The links of a member of a course.'),
   "role": zod.enum(['Admin', 'Staff', 'Student']).describe('What role a user has for a particular course.'),
   "user": zod.object({
   "email": zod.string(),

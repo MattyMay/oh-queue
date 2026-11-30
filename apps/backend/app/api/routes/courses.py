@@ -39,28 +39,28 @@ async def create_course(
     """
     course = await courses.create(user, body.name, body.timezone)
     urls.locate("read_course", course_id=course.id)
-    return CoursePublic.of(course)
+    return CoursePublic.of(course, urls)
 
 
 @router.get("", responses=UNAUTHORIZED)
 async def list_courses(
-    user: CurrentUser, courses: Courses
+    user: CurrentUser, courses: Courses, urls: Urls
 ) -> CoursesWithRolePublic:
     """Return the courses the signed-in user has a role in, by name.
 
     A super user gets every course, with the admin role.
     """
-    return CoursesWithRolePublic.of(await courses.list_with_roles(user))
+    return CoursesWithRolePublic.of(await courses.list_with_roles(user), urls)
 
 
 @router.get(
     "/{course_id}", responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND}
 )
 async def read_course(
-    course_id: int, user: CurrentUser, courses: Courses
+    course_id: int, user: CurrentUser, courses: Courses, urls: Urls
 ) -> CoursePublic:
     """Return a course to a member of it, or to a super user."""
-    return CoursePublic.of(await courses.get(user, course_id))
+    return CoursePublic.of(await courses.get(user, course_id), urls)
 
 
 @router.delete(
@@ -105,7 +105,7 @@ async def add_member(
         course_id=course_id,
         user_id=member.user.id,
     )
-    return MemberPublic.of(member)
+    return MemberPublic.of(member, urls)
 
 
 @router.get(
@@ -113,10 +113,16 @@ async def add_member(
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
 )
 async def read_member(
-    course_id: int, user_id: int, user: CurrentUser, courses: Courses
+    course_id: int,
+    user_id: int,
+    user: CurrentUser,
+    courses: Courses,
+    urls: Urls,
 ) -> MemberPublic:
     """Return a member of a course.
 
     Admins of the course read any member. A member reads themselves.
     """
-    return MemberPublic.of(await courses.get_member(user, course_id, user_id))
+    return MemberPublic.of(
+        await courses.get_member(user, course_id, user_id), urls
+    )

@@ -162,16 +162,18 @@ does not undo the others.
 Services check permissions, not routes. A service method that acts for
 someone takes an `actor` first: the signed-in user, or `SYSTEM`.
 
-- Check a permission with `AccessService.require_role` or
-  `require_superuser`. `AccessService` decides. It does not load the rows
-  that services act on.
+- An action on a resource is checked by the resource's rule for it (see
+  "Links and locations"). A read of a resource checks membership with
+  `AccessService.require_role`. `AccessService` gives the role. It does
+  not load the rows that services act on.
 - A super user has the admin role in every course, with no membership.
-- A service that needs another service's row loads it through that
-  service's `load(actor, id, minimum)`, which checks the role. For
+- A service that acts on another service's resource loads it through that
+  service's `load(actor, id, action)`, which checks the action's rule. For
   example, `ScheduleService` takes `QueueService` and calls
-  `QueueService.load`. Do not call `db.get(models.Queue, ...)` outside
-  `QueueService`. Then no method can forget the check. A new resource
-  whose rows other services need gets its own `load`.
+  `QueueService.load(actor, queue_id, QueueAction.add_schedule)`. Do not
+  call `db.get(models.Queue, ...)` outside `QueueService`. Then no method
+  can forget the check. A new resource whose rows other services need
+  gets its own `load`.
 - Routes call the methods that return the service's own types, such as
   `get`, not `load`.
 - `SYSTEM` is the app itself, acting for an operator at the command line.
@@ -267,15 +269,21 @@ The `schema` check holds every rule in this section.
 - Each resource has a `GET` route. A route that answers 201 declares
   `CREATED` and calls `urls.locate(...)`, so `Location` holds the path of
   the new resource.
-- A resource that a reader can act on carries `links`: an `*LinksPublic`
-  schema with one named field for each link. `self` is always set. An
+- Every resource and every list carries `links`: an `*LinksPublic`
+  schema with one named field for each link. `self` is always set, and
+  so is a link to the parent resource, such as a queue's `course`. An
   action's link is null when the reader may not take it now. The
   frontend shows an action only when its link is set.
+- An action's link is on the resource that the action belongs to. For
+  example, `join` is on the queue, not on its list of entries.
 - The service decides the actions. Give each resource an enum of
-  actions, and one rule for each, as `_rule` in `services/entries.py`. A
-  rule says who may take the action and in which states. The same rule
-  builds the links and refuses the request: 403 for the wrong reader,
-  409 for the wrong state. Do not check an action a second way.
+  actions in its service module, beside one rule for each, as
+  `QueueAction` and `_rule` in `services/queues.py`. A rule (`services/rules.py`) says who may take
+  the action and in which states. The same rule builds the links and
+  refuses the request: 403 for the wrong reader, and its `refusal`,
+  usually 409, for the wrong state. Do not check an action a second way.
+  A test in `tests/api/test_openapi.py` holds each links schema to its
+  enum.
 - Map an enum of actions with `match` and `assert_never`, not with a
   `dict`. Then Pyright fails when an action has no rule or no route.
 - Build a path with `urls.path(...)` from the route's function name. A

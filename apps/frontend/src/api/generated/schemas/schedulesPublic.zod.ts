@@ -12,10 +12,38 @@ export const SchedulesPublic = zod.object({
   "data": zod.array(zod.object({
   "duration": zod.string(),
   "id": zod.int(),
+  "links": zod.object({
+  "change": zod.union([zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).describe('Give the schedule a new recurrence. The body is a\n`ScheduleUpdate`.'),
+  "delete": zod.union([zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]),
+  "queue": zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),
+  "self": zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.')
+}).describe('The requests the reader may send about a schedule now.\n\nThere is one link for each `ScheduleAction`, with the action\'s name. It\nis null when the reader may not take the action now.'),
   "queue_id": zod.int(),
   "rule": zod.string(),
   "starts_at": zod.string().regex(schedulesPublicDataItemStartsAtRegExp)
-}).describe('A schedule, as the API returns it.'))
+}).describe('A schedule, as the API returns it.')),
+  "links": zod.object({
+  "queue": zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),
+  "self": zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.')
+}).describe('The links of the schedules of a queue.')
 }).describe('The schedules of a queue.')
 
 export type SchedulesPublic = zod.input<typeof SchedulesPublic>;
