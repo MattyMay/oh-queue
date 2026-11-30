@@ -126,7 +126,11 @@ transaction.
   No row back means that another request changed the row first: raise
   `ConflictError`. A rule over many rows, such as "one open entry for each
   student in a queue", is a partial unique index. Insert against it with
-  `on_conflict_do_nothing`.
+  `on_conflict_do_nothing`, and give `index_where` as literal SQL text,
+  such as `text("status != 'closed'")`. A bind parameter works for the
+  first five runs on a connection. Then Postgres plans the statement once
+  for every value, cannot match the parameter to the index's predicate,
+  and fails.
 - **Keep a write that a failure must not undo.** Raising rolls back the
   whole request. When the service must keep a record of a failure, such
   as a calendar's sync error, return the failure as a value. The route

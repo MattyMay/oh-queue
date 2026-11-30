@@ -114,6 +114,14 @@ async def test_a_student_joins_again_after_their_entry_closes(
     assert resp.status_code == 201
 
 
+async def test_a_student_joins_again_and_again(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    for _ in range(10):
+        entry_id = await _join(client, setup, setup.alice)
+        await _close(client, entry_id, "left")
+
+
 @pytest.mark.parametrize("who", ["staff", "admin"])
 async def test_staff_do_not_join_a_queue(
     client: httpx2.AsyncClient, setup: Setup, who: str

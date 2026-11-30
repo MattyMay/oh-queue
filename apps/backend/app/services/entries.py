@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from sqlalchemy import ColumnElement, Select, func, select, update
+from sqlalchemy import ColumnElement, Select, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
@@ -128,7 +128,9 @@ class EntryService:
             )
             .on_conflict_do_nothing(
                 index_elements=[models.Entry.queue_id, models.Entry.student_id],
-                index_where=models.Entry.status != EntryStatus.closed,
+                # A literal, not a bind parameter: in a generic plan Postgres
+                # cannot match a parameter to the partial index's predicate.
+                index_where=text("status != 'closed'"),
             )
             .returning(models.Entry.id)
         )
