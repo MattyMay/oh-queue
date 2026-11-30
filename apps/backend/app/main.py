@@ -1,3 +1,6 @@
+from collections.abc import AsyncGenerator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from starlette.middleware.sessions import SessionMiddleware
@@ -5,6 +8,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.api.errors import add_error_handlers
 from app.api.router import api_router
 from app.core.config import DEFAULT_SECRET_KEY, Settings, settings
+from app.db.changes import QueueChanges
 
 
 def create_app(config: Settings) -> FastAPI:
@@ -38,6 +42,7 @@ def create_app(config: Settings) -> FastAPI:
         redoc_url="/api/redoc",
         swagger_ui_oauth2_redirect_url="/api/docs/oauth2-redirect",
         generate_unique_id_function=_operation_id,
+        lifespan=_listen_for_queue_changes(config),
     )
 
     # Holds the OAuth state and nonce between the redirect to Google and the
@@ -53,6 +58,27 @@ def create_app(config: Settings) -> FastAPI:
     add_error_handlers(app)
     app.include_router(api_router, prefix=config.API_V1_PREFIX)
     return app
+
+
+def _listen_for_queue_changes(
+    config: Settings,
+) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
+    """Build the lifespan that hears queue changes while the app runs.
+
+    It keeps the listener in `app.state.queue_changes`.
+    """
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+        changes = QueueChanges(config.database_url)
+        await changes.start()
+        app.state.queue_changes = changes
+        try:
+            yield
+        finally:
+            await changes.stop()
+
+    return lifespan
 
 
 def _operation_id(route: APIRoute) -> str:

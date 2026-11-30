@@ -10,6 +10,7 @@ from sqlalchemy.orm import joinedload
 from app import models
 from app.core.entries import EntryEventKind, EntryStatus, Outcome
 from app.core.roles import Role
+from app.db.changes import announce_queue_change
 from app.services.access import AccessService, Actor
 from app.services.errors import (
     ConflictError,
@@ -86,7 +87,8 @@ class EntriesForStaff:
 class EntryService:
     """Adds entries to queues, and moves them through their states.
 
-    Each change to an entry is recorded as an `EntryEvent`.
+    Each change to an entry is recorded as an `EntryEvent`, and signals the
+    entry's queue when the transaction commits.
     """
 
     def __init__(
@@ -134,7 +136,7 @@ class EntryService:
             msg = "You already have an open entry in this queue"
             raise ConflictError(msg)
         self._record(entry_id, EntryEventKind.joined, actor)
-        return await self._entry(entry_id)
+        return await self._changed(entry_id)
 
     async def list_for_queue(
         self, actor: Actor, queue_id: int
@@ -208,7 +210,7 @@ class EntryService:
             description=description,
         )
         self._record(entry_id, EntryEventKind.edited, actor)
-        return await self._entry(entry_id)
+        return await self._changed(entry_id)
 
     async def start_help(self, actor: Actor, entry_id: int) -> Entry:
         """Start to help a waiting entry. The actor becomes its helper.
@@ -239,7 +241,7 @@ class EntryService:
         self._record(
             entry_id, EntryEventKind.help_started, actor, helper_id=actor.id
         )
-        return await self._entry(entry_id)
+        return await self._changed(entry_id)
 
     async def stop_help(self, actor: Actor, entry_id: int) -> Entry:
         """Put an entry that is being helped back to waiting.
@@ -266,7 +268,7 @@ class EntryService:
             helper_id=None,
         )
         self._record(entry_id, EntryEventKind.help_stopped, actor)
-        return await self._entry(entry_id)
+        return await self._changed(entry_id)
 
     async def hand_off(
         self, actor: Actor, entry_id: int, helper_id: int
@@ -306,7 +308,7 @@ class EntryService:
         self._record(
             entry_id, EntryEventKind.handed_off, actor, helper_id=helper_id
         )
-        return await self._entry(entry_id)
+        return await self._changed(entry_id)
 
     async def close(
         self, actor: Actor, entry_id: int, outcome: Outcome
@@ -343,7 +345,7 @@ class EntryService:
             outcome=outcome,
         )
         self._record(entry_id, EntryEventKind.closed, actor, outcome=outcome)
-        return await self._entry(entry_id)
+        return await self._changed(entry_id)
 
     async def pin(self, actor: Actor, entry_id: int, *, pinned: bool) -> Entry:
         """Pin an open entry to the top of its queue, or unpin it.
@@ -371,7 +373,7 @@ class EntryService:
         )
         kind = EntryEventKind.pinned if pinned else EntryEventKind.unpinned
         self._record(entry_id, kind, actor)
-        return await self._entry(entry_id)
+        return await self._changed(entry_id)
 
     async def history(self, actor: Actor, entry_id: int) -> list[EntryEvent]:
         """Return each change to an entry, the earliest first.
@@ -476,15 +478,17 @@ class EntryService:
             )
         )
 
-    async def _entry(self, entry_id: int) -> Entry:
-        """Return an entry as it is now in the database."""
+    async def _changed(self, entry_id: int) -> Entry:
+        """Signal an entry's queue, and return the entry as it is now."""
         await self._db.flush()
         result = await self._db.execute(
             _with_people(select(models.Entry))
             .where(models.Entry.id == entry_id)
             .execution_options(populate_existing=True)
         )
-        return _to_entry(result.scalar_one())
+        row = result.scalar_one()
+        await announce_queue_change(self._db, row.queue_id)
+        return _to_entry(row)
 
 
 _ORDER = (

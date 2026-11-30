@@ -22,6 +22,7 @@ from app.api.deps import get_calendar_feed, get_db, get_google_client
 from app.core.config import Settings, get_settings, settings
 from app.core.oauth import OAuthClient
 from app.db.base import Base
+from app.db.changes import QueueChanges
 from app.db.session import session_factory, transaction
 from app.main import app
 from app.services.calendars import CalendarFeed
@@ -144,6 +145,19 @@ async def other_db(engine: AsyncEngine) -> AsyncGenerator[AsyncSession, None]:
     """A second session on the test database, as another request has."""
     async with session_factory(engine)() as session:
         yield session
+
+
+@pytest.fixture
+async def queue_changes(
+    _schema: None,
+) -> AsyncGenerator[QueueChanges, None]:
+    """A listener for queue changes in the test database, started."""
+    changes = QueueChanges(
+        _test_database_url().render_as_string(hide_password=False)
+    )
+    await changes.start()
+    yield changes
+    await changes.stop()
 
 
 @pytest.fixture

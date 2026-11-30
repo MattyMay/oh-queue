@@ -30,6 +30,7 @@ dev = [
     "import-linter>=2.15",
     "types-python-dateutil>=2.9.0.20260807",
     "time-machine>=3.5.1",
+    "asyncpg-stubs>=0.31.3",
 ]
 
 [tool.uv]
@@ -93,6 +94,7 @@ allow_indirect_imports = true
 ignore_imports = [
     "app.api.deps -> sqlalchemy",
     "app.api.deps -> app.db.session",
+    "app.api.deps -> app.db.changes",
 ]
 
 [[tool.importlinter.contracts]]

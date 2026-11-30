@@ -1,3 +1,5 @@
+import asyncio
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -8,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.roles import Role
 from app.core.security import SESSION_COOKIE_NAME, create_session_token
+from app.db.changes import QueueChanges
 from app.models.course import Course, CourseMember
 from app.models.entry import Entry
 from app.models.queue import Queue
@@ -631,6 +634,33 @@ async def test_a_student_does_not_read_the_changes_to_their_entry(
     assert resp.status_code == 403
 
 
+async def test_each_change_to_an_entry_signals_its_queue(
+    client: httpx2.AsyncClient, setup: Setup, queue_changes: QueueChanges
+) -> None:
+    async with queue_changes.subscribe(setup.queue_id) as signals:
+        entry_id = await _join(client, setup, setup.alice)
+        await _next(signals)
+        changes = [
+            ("PATCH", "", {"description": "Changed"}),
+            ("PUT", "/pin", None),
+            ("DELETE", "/pin", None),
+            ("POST", "/help", None),
+            ("DELETE", "/help", None),
+            ("POST", "/help", None),
+            ("POST", "/hand-off", {"helper_id": setup.other_staff.id}),
+            ("POST", "/close", {"outcome": "helped"}),
+        ]
+        for method, path, body in changes:
+            _sign_in(client, setup.alice if method == "PATCH" else setup.staff)
+
+            resp = await client.request(
+                method, f"/api/v1/entries/{entry_id}{path}", json=body
+            )
+
+            assert resp.status_code == 200
+            await _next(signals)
+
+
 def _sign_in(client: httpx2.AsyncClient, user: User) -> None:
     """Make the client's next requests as a user."""
     client.cookies.set(
@@ -682,3 +712,8 @@ def _summary(event: dict[str, Any]) -> tuple[Any, ...]:
         event["helper"] and event["helper"]["id"],
         event["outcome"],
     )
+
+
+async def _next(signals: AsyncIterator[None]) -> None:
+    """Wait for the next signal. Fail when none comes within 2 seconds."""
+    await asyncio.wait_for(anext(signals), 2)

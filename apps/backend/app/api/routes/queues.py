@@ -1,10 +1,15 @@
 """Queues of courses. Members read them; admins create and delete them."""
 
-from fastapi import APIRouter, Response, status
+from collections.abc import AsyncIterable
+from typing import Annotated
 
-from app.api.deps import CurrentUser, Queues
+from fastapi import APIRouter, Depends, Response, status
+from fastapi.sse import EventSourceResponse
+
+from app.api.deps import Changes, CurrentUser, Queues
 from app.api.responses import CONFLICT, FORBIDDEN, NOT_FOUND, UNAUTHORIZED
 from app.schemas.queue import (
+    QueueChangePublic,
     QueueCreate,
     QueueForRolePublic,
     QueuePublic,
@@ -69,3 +74,36 @@ async def delete_queue(
     """
     await queues.delete(user, queue_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+async def _readable_queue(
+    queue_id: int, user: CurrentUser, queues: Queues
+) -> int:
+    """Return the id of a queue the reader may read.
+
+    The check runs before the stream starts, so that a refusal can still
+    answer with its status. The request's session closes before the
+    stream starts.
+    """
+    await queues.get(user, queue_id)
+    return queue_id
+
+
+@router.get(
+    "/queues/{queue_id}/changes",
+    response_class=EventSourceResponse,
+    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
+)
+async def watch_queue(
+    queue_id: Annotated[int, Depends(_readable_queue)], changes: Changes
+) -> AsyncIterable[QueueChangePublic]:
+    """Stream a signal each time a queue may have changed.
+
+    The stream sends one signal when it opens, and then one after each
+    change. Read the queue's entries again on each signal. Signals that
+    come close together may arrive as one.
+    """
+    async with changes.subscribe(queue_id) as signals:
+        yield QueueChangePublic.of(queue_id)
+        async for _ in signals:
+            yield QueueChangePublic.of(queue_id)

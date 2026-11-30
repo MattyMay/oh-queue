@@ -111,3 +111,17 @@ class QueueForRolePublic(
         if isinstance(queue, QueueForStudent):
             return cls(QueueForStudentPublic.of(queue))
         return cls(QueueForStaffPublic.of(queue))
+
+
+class QueueChangePublic(BaseModel):
+    """A signal that a queue may have changed.
+
+    Read the queue's entries again to see what changed.
+    """
+
+    queue_id: int
+
+    @classmethod
+    def of(cls, queue_id: int) -> Self:
+        """Build the signal for a queue."""
+        return cls(queue_id=queue_id)

@@ -1,10 +1,51 @@
-import { defineConfig } from 'orval'
+import { defineConfig, defineTransformer } from 'orval'
 
 const output = process.env.ORVAL_OUTPUT_DIR ?? 'src/api/generated'
 
+const STREAM = 'text/event-stream'
+
+const METHODS = [
+  'get',
+  'put',
+  'post',
+  'delete',
+  'options',
+  'head',
+  'patch',
+  'trace',
+] as const
+
+/**
+ * Remove each operation that answers with a stream of server-sent events.
+ *
+ * FastAPI describes a stream with `itemSchema`, from OpenAPI 3.2. Orval
+ * validates against OpenAPI 3.1, and refuses it. A generated query cannot
+ * read a stream anyway, so the app opens each one with `EventSource`.
+ */
+const withoutStreams = defineTransformer((spec) => {
+  for (const path of Object.values(spec.paths ?? {})) {
+    if (path === undefined) {
+      continue
+    }
+
+    for (const method of METHODS) {
+      const responses = Object.values(path[method]?.responses ?? {})
+
+      if (responses.some((response) => STREAM in (response.content ?? {}))) {
+        Reflect.deleteProperty(path, method)
+      }
+    }
+  }
+
+  return spec
+})
+
 export default defineConfig({
   api: {
-    input: '../backend/openapi.json',
+    input: {
+      target: '../backend/openapi.json',
+      override: { transformer: withoutStreams },
+    },
     output: {
       target: `${output}/endpoints.ts`,
       clean: true,

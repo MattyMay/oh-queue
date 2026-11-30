@@ -131,14 +131,22 @@ transaction.
   whole request. When the service must keep a record of a failure, such
   as a calendar's sync error, return the failure as a value. The route
   then returns an error response, and does not raise.
-- **Send events after the commit.** An SSE subscriber must see a change
-  only when it is committed. So a service records an event, and the
-  boundary sends it after the commit, with Postgres `NOTIFY`. Each SSE
-  route `LISTEN`s. Then every backend process gets every event. Do not
-  keep subscribers in the memory of one process. Nothing sends events
-  yet. Build that hook with the first event.
-- **Do not hold a transaction open.** A streaming route, such as SSE, does
-  not take `_Db`. It opens a short transaction each time it reads.
+- **Signal a change with `announce_queue_change`.** A client that
+  watches a queue (`GET /queues/{id}/changes`) gets only a signal that
+  the queue changed. It then reads the queue again through the usual
+  routes, which check its role. A signal carries no data, so it cannot
+  leak what a role must not see. `announce_queue_change` sends Postgres
+  `NOTIFY` in the request's transaction. Postgres delivers it only when
+  the transaction commits, and drops it when it rolls back.
+- **Listen once for each process.** `QueueChanges` in `app/db/changes.py`
+  holds one listening connection for each backend process, and passes
+  each signal to the streams open in that process. Every process gets
+  every signal. Do not open a connection for each stream: a full lab
+  would use up the Postgres connections.
+- **Do not hold a transaction open.** A streaming route checks access in
+  a dependency, as `watch_queue` does. A refusal then still answers with
+  its status, and the request's session closes before the stream starts.
+  Do not read the database inside the stream.
 
 Code outside a request, such as a script, opens its own transaction with
 `new_transaction()`. Work whose pieces are independent, such as syncing
@@ -284,6 +292,10 @@ needs no marker.
   `api/deps.py` wires them.
 - Give each outside dependency a fake through `app.dependency_overrides`,
   as `conftest.py` does for Google and the calendar feeds.
+- The test client reads a whole response before it returns. To test a
+  stream, give the route a fake `QueueChanges` whose signals end, as
+  `tests/api/test_queues.py` does. Test the real listener with the
+  `queue_changes` fixture.
 - To test a race, hold a row in an open transaction on `other_db`, start
   the service call as a task, and wait until it blocks. Poll `pg_locks`,
   not `pg_stat_activity`: Postgres takes a snapshot of

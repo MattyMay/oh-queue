@@ -7,12 +7,13 @@ sees the database session.
 from collections.abc import AsyncGenerator
 from typing import Annotated
 
-from fastapi import Cookie, Depends, HTTPException, status
+from fastapi import Cookie, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings, get_settings
 from app.core.oauth import OAuthClient, google
 from app.core.security import DEV_USER_COOKIE_NAME, SESSION_COOKIE_NAME
+from app.db.changes import QueueChanges
 from app.db.session import AsyncSessionLocal, transaction
 from app.services.access import AccessService
 from app.services.auth import AuthService
@@ -127,6 +128,15 @@ def get_calendar_service(
 
 
 Calendars = Annotated[CalendarService, Depends(get_calendar_service)]
+
+
+def get_queue_changes(request: Request) -> QueueChanges:
+    """Return what hears the changes to queues in this process."""
+    changes: QueueChanges = request.app.state.queue_changes
+    return changes
+
+
+Changes = Annotated[QueueChanges, Depends(get_queue_changes)]
 
 
 def get_health_service(db: _Db) -> HealthService:

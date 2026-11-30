@@ -1,3 +1,6 @@
+import json
+from collections.abc import AsyncGenerator, AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -7,11 +10,14 @@ import time_machine
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import get_queue_changes
 from app.core.hours import HoursSource
 from app.core.recurrence import Recurrence
 from app.core.roles import Role
 from app.core.security import SESSION_COOKIE_NAME, create_session_token
+from app.db.changes import QueueChanges
 from app.db.session import transaction
+from app.main import app
 from app.models.course import Course, CourseMember
 from app.models.queue import Queue
 from app.models.queue_schedule import QueueSchedule
@@ -267,6 +273,93 @@ async def test_deleting_an_unknown_queue(
     resp = await client.delete("/api/v1/queues/404")
 
     assert resp.status_code == 404
+
+
+class FakeQueueChanges:
+    """Stands in for the listener, with a set number of signals.
+
+    Attributes:
+        subscribed: The queue of each subscription, in order.
+    """
+
+    def __init__(self, signals: int) -> None:
+        self._signals = signals
+        self.subscribed: list[int] = []
+
+    @asynccontextmanager
+    async def subscribe(
+        self, queue_id: int
+    ) -> AsyncGenerator[AsyncIterator[None]]:
+        """Give the set number of signals, then end."""
+        self.subscribed.append(queue_id)
+        yield self._each()
+
+    async def _each(self) -> AsyncIterator[None]:
+        for _ in range(self._signals):
+            yield None
+
+
+async def test_a_member_watches_a_queue_and_hears_each_signal(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    course_id = await _sign_in_to_course(client, db, Role.student)
+    queue = Queue(course_id=course_id, name="Lab")
+    db.add(queue)
+    await db.commit()
+    changes = FakeQueueChanges(signals=2)
+    _use_changes(changes)
+
+    resp = await client.get(f"/api/v1/queues/{queue.id}/changes")
+
+    assert resp.status_code == 200
+    assert resp.headers["content-type"].startswith("text/event-stream")
+    assert changes.subscribed == [queue.id]
+    assert _data(resp.text) == [{"queue_id": queue.id}] * 3
+
+
+async def test_a_non_member_does_not_watch_a_queue(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    course_id = await _sign_in_to_course(client, db, None)
+    queue = Queue(course_id=course_id, name="Lab")
+    db.add(queue)
+    await db.commit()
+    changes = FakeQueueChanges(signals=0)
+    _use_changes(changes)
+
+    resp = await client.get(f"/api/v1/queues/{queue.id}/changes")
+
+    assert resp.status_code == 403
+    assert changes.subscribed == []
+
+
+async def test_watching_an_unknown_queue(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    await _sign_in_to_course(client, db, Role.student)
+    _use_changes(FakeQueueChanges(signals=0))
+
+    resp = await client.get("/api/v1/queues/404/changes")
+
+    assert resp.status_code == 404
+
+
+def _use_changes(changes: FakeQueueChanges) -> None:
+    """Make the app hear queue changes from a fake."""
+
+    def use_fake() -> QueueChanges | FakeQueueChanges:
+        return changes
+
+    app.dependency_overrides[get_queue_changes] = use_fake
+
+
+def _data(stream: str) -> list[object]:
+    """Return the data of each event in a stream, decoded from JSON."""
+    return [
+        json.loads(line.removeprefix("data:"))
+        for line in stream.splitlines()
+        if line.startswith("data:")
+    ]
 
 
 async def _sign_in_to_course(
