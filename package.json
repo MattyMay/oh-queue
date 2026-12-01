@@ -23,10 +23,10 @@
     "migrate": "cd apps/backend && uv run alembic upgrade head",
     "generate": "cd apps/backend && uv run python -m scripts.openapi && npm --prefix ../frontend run generate:client",
     "fix": "npm run generate && npm run fix:backend && npm run fix:frontend && npm run fix:e2e && npm run fix:scripts",
-    "fix:backend": "cd apps/backend && uv run ruff check . --fix && uv run ruff format .",
-    "fix:frontend": "npm --prefix apps/frontend run lint && npm --prefix apps/frontend run format",
-    "fix:e2e": "npm --prefix e2e run lint && npm --prefix e2e run format",
-    "fix:scripts": "npm --prefix scripts run lint && npm --prefix scripts run format"
+    "fix:backend": "cd apps/backend && uv run ruff format . && uv run ruff check . --fix",
+    "fix:frontend": "npm --prefix apps/frontend run format && npm --prefix apps/frontend run lint",
+    "fix:e2e": "npm --prefix e2e run format && npm --prefix e2e run lint",
+    "fix:scripts": "npm --prefix scripts run format && npm --prefix scripts run lint"
   },
   "engines": {
     "node": ">=22.18.0"
