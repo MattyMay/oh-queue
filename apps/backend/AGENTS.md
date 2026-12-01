@@ -164,6 +164,13 @@ the session takes `CurrentUser` and declares `UNAUTHORIZED`.
 Scripts act through services, never through models or SQL. The `layers`
 check holds them to that.
 
+## Secrets
+
+A secret, such as a calendar's URL, gives access to what it names. Do
+not put one in a response, an error message, or a log. FastAPI's 422
+answer repeats the request's input to the user who sent it. That is
+allowed, because that user already has the secret.
+
 ## Models and migrations
 
 ```bash
@@ -194,9 +201,9 @@ Store times like this:
   course's time zone. Name the column or its docstring so that a reader
   knows.
 
-A table takes its model's name in snake_case, and never a word that
-Postgres reserves, so that raw SQL needs no quotes. The `tables` check
-holds the names.
+A table takes its model's name in snake_case. When that name is a word
+that Postgres reserves, add a word after it, as in `user_account`. Then
+raw SQL needs no quotes. The `tables` check holds the names.
 
 Load a relationship in the query that needs it: `selectinload` for a
 collection, `joinedload` for a single object. An async session cannot
@@ -216,9 +223,6 @@ only when every query needs the relationship and it is small.
   discriminator.
 - A route that redirects declares it, so the schema shows no body:
   `status_code=status.HTTP_303_SEE_OTHER, response_class=RedirectResponse`.
-- Do not put a secret, such as a calendar's URL, in a response, an error
-  message, or a log. A 422 answer may repeat the input to the user who
-  sent it.
 
 Name each schema with its resource and a suffix from `SUFFIXES` in
 `scripts/schema_names.py`. The `schema` check holds the names. Before you
