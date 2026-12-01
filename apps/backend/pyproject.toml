@@ -52,13 +52,13 @@ ignore = ["D100", "D104", "D107"]
 convention = "google"
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
-"unittest.mock".msg = "Inject the dependency instead. See AGENTS.md."
-"pytest.MonkeyPatch".msg = "Inject the dependency instead. See AGENTS.md."
+"unittest.mock".msg = "Inject the dependency instead, for example with app.dependency_overrides."
+"pytest.MonkeyPatch".msg = "Inject the dependency instead, for example with app.dependency_overrides."
 "os.environ".msg = "Add a field to Settings in app/core/config.py and read it from there. A route takes AppSettings from app/api/deps.py."
 "os.getenv".msg = "Add a field to Settings in app/core/config.py and read it from there. A route takes AppSettings from app/api/deps.py."
-"sqlalchemy.create_engine".msg = "All database I/O is async. Use sqlalchemy.ext.asyncio.create_async_engine. A route reaches the database through a service; see 'Layers' in AGENTS.md."
+"sqlalchemy.create_engine".msg = "All database I/O is async. Use sqlalchemy.ext.asyncio.create_async_engine. A route reaches the database through a service."
 "sqlalchemy.engine_from_config".msg = "All database I/O is async. Use sqlalchemy.ext.asyncio.async_engine_from_config."
-"sqlalchemy.orm.Session".msg = "All database I/O is async. Use sqlalchemy.ext.asyncio.AsyncSession. A route reaches the database through a service; see 'Layers' in AGENTS.md."
+"sqlalchemy.orm.Session".msg = "All database I/O is async. Use sqlalchemy.ext.asyncio.AsyncSession. A route reaches the database through a service."
 "sqlalchemy.orm.sessionmaker".msg = "All database I/O is async. Use sqlalchemy.ext.asyncio.async_sessionmaker."
 "sqlalchemy.orm.relationship".msg = "An async session cannot load a relationship when code reads it. Use relationship from app/db/base.py, and load the relationship in the query."
 

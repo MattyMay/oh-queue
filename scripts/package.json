@@ -3,14 +3,16 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The repo's own tooling: the setup script",
+  "description": "The repo's own tooling: the setup script and the checks that span the repo",
   "scripts": {
     "lint": "eslint . --fix --max-warnings 0",
-    "format": "prettier --write .",
+    "format": "prettier --write . && node markdown.ts --write",
     "check": "check-runner",
     "check:types": "tsc",
     "check:lint": "eslint . --max-warnings 0",
-    "check:format": "prettier --check ."
+    "check:format": "prettier --check .",
+    "check:markdown": "node markdown.ts --check",
+    "check:agents-references": "node agents-references.ts"
   },
   "engines": {
     "node": ">=22.18.0"

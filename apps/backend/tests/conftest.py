@@ -113,7 +113,7 @@ def monkeypatch() -> NoReturn:
     """Refuse pytest's own `monkeypatch`. Inject the dependency instead."""
     pytest.fail(
         "Do not monkeypatch. Inject the dependency, for example with "
-        "app.dependency_overrides. See AGENTS.md."
+        "app.dependency_overrides."
     )
 
 
