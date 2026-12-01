@@ -87,8 +87,8 @@ transaction.
   or constraint that may refuse the change, and do not repeat the index's
   columns or predicate in a statement. When a duplicate is not an error,
   use `savepoint_unless_duplicate` (`db/duplicates.py`) and catch
-  `DuplicateError`, as `find_or_add_row` does. Use a plain `db.add` for a row
-  that cannot repeat another, such as one with only a generated key.
+  `DuplicateError`, as `find_or_add_row` does. Use a plain `db.add` for a
+  row that cannot repeat another, such as one with only a generated key.
 - **Change state with a conditional update.** Two users can act on one
   row at once, such as two staff members who help the same student. Do
   not read the state, check it in Python, and then write it. Put the
@@ -194,17 +194,22 @@ Store times like this:
   course's time zone. Name the column or its docstring so that a reader
   knows.
 
-The `tables` check holds the table names.
+Name each table after what one row is, so that raw SQL reads plainly.
+The `tables` check holds the names.
 
 Load a relationship in the query that needs it: `selectinload` for a
-collection, `joinedload` for a single object. The `relationships` check
-refuses one that loads itself. Set another `lazy` on the model only when
-every query needs the relationship and it is small.
+collection, `joinedload` for a single object. An async session cannot
+run SQL when code reads an attribute, so the `relationships` check
+refuses a relationship that loads itself. Set another `lazy` on the model
+only when every query needs the relationship and it is small.
 
 ## Response bodies
 
-- A route that answers 2xx with JSON returns a named schema, never a
-  list. The `schema` check holds this.
+- A route that answers 2xx with JSON returns a named schema. The
+  frontend checks a body at runtime only against a named schema.
+- A route that returns a list puts it in an object, so that the object
+  can take more fields later without breaking callers. The `schema`
+  check holds both rules.
 - A route that returns one of several shapes returns a `RootModel` union.
   Give the shapes a field that tells them apart, and set it as the
   discriminator.
