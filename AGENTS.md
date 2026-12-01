@@ -5,6 +5,33 @@ frontend in `apps/frontend/`, Playwright e2e tests in `e2e/`, and the repo
 tooling in `scripts/`. Read the `AGENTS.md` of a package before you work in
 it. This file covers what spans the whole repo.
 
+## What belongs in an AGENTS.md
+
+An `AGENTS.md` states the decisions that hold for every feature: rules,
+the reason for each, and how to run the tools. A change to one is a
+design decision. Make it in a commit of its own.
+
+Put everything else next to the code:
+
+- A fact about the code, such as what a function, fixture, or script
+  does, goes in its interface doc.
+- A lesson from a bug goes in a comment where the bug was. When the
+  mistake can happen again elsewhere, add a helper or a check that
+  prevents it.
+- A rule that a check holds goes in the check's failure message. The
+  `AGENTS.md` names the check and gives the reason.
+
+Test each sentence before you add it:
+
+- Is it true no matter which features exist? If not, it is a fact about
+  the code.
+- Would a reviewer refuse a change that breaks it, even when every check
+  passes? If not, it is not a rule.
+
+A feature or a bug fix does not change an `AGENTS.md`. When one seems to
+need a change, it makes a decision. Make the decision first, in its own
+commit.
+
 ## Run the stack
 
 ```bash
@@ -194,9 +221,10 @@ everywhere in this repo.
     says.
 - **Keep interface docs true.** After you change a function, or move or
   rename it, read its interface doc again. Make the summary, parameters,
-  return value, and errors agree with what the function does now. Do not
-  put guidance for the people who call it, such as when to use it, in the
-  doc. That belongs in `AGENTS.md`.
+  return value, and errors agree with what the function does now.
+- **Docs stay on their side of a seam.** An interface doc states what its
+  function does. It does not say why or how a caller uses it. The caller
+  shows that in its own code, or rarely in a comment.
 - **Prose.** Write comments, commit messages, and docs in [ASD-STE100
   Simplified English](https://www.asd-ste100.org/): short sentences, one
   idea per sentence, plain words. Keep it concise. Do not over-specify.
