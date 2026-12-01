@@ -915,7 +915,7 @@
             "type": "string"
           },
           "url": {
-            "description": "The calendar's secret address in iCal format.\n\nGoogle Calendar shows it in the calendar's settings, under \"Integrate\ncalendar\". The API does not return it.",
+            "description": "The calendar's secret address in iCal format.\n\nGoogle Calendar shows it in the calendar's settings, under \"Integrate\ncalendar\". A response does not hold it, except a 422 response, which\nrepeats the input to its sender.",
             "maxLength": 2000,
             "title": "Url",
             "type": "string"

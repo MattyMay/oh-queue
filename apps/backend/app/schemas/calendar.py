@@ -34,7 +34,8 @@ class QueueCalendarUpdate(BaseModel):
     """The calendar's secret address in iCal format.
 
     Google Calendar shows it in the calendar's settings, under "Integrate
-    calendar". The API does not return it.
+    calendar". A response does not hold it, except a 422 response, which
+    repeats the input to its sender.
     """
     pattern: Annotated[
         str,
