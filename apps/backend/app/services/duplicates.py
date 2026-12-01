@@ -14,13 +14,15 @@ async def refuse_duplicate(
     """Make a block's change in a savepoint, and refuse a duplicate.
 
     Args:
-        db: The session. A change made before the block is flushed outside
-            the savepoint.
+        db: The session.
         unique: The index or constraint that may refuse the change.
         message: Why a duplicate is refused.
 
     Raises:
-        ConflictError: `unique` refused the change.
+        ConflictError: `unique` refused the block's change.
+        IntegrityError: Another rule refused the block's change, or a rule
+            refused a change made before the block.
+        ValueError: `unique` has no name, or is an index that is not unique.
     """
     try:
         async with savepoint_unless_duplicate(db, unique):

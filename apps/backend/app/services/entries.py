@@ -208,7 +208,7 @@ class EntryService:
         )
         async with refuse_duplicate(
             self._db,
-            models.ENTRY_OPEN_PER_STUDENT_KEY,
+            models.ENTRY_ONE_OPEN_PER_STUDENT_KEY,
             "You already have an open entry in this queue",
         ):
             self._db.add(row)

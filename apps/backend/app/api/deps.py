@@ -53,7 +53,7 @@ async def get_db(factory: _SessionFactory) -> AsyncGenerator[AsyncSession]:
 
 
 # With the default scope, FastAPI commits after it sends the response, so a
-# commit that fails still answers 200.
+# request whose commit fails still answers with success.
 _Db = Annotated[AsyncSession, Depends(get_db, scope="function")]
 
 
