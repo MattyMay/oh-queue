@@ -25,6 +25,7 @@ class CourseAction(Action):
     """What a reader may do to a course, and who may."""
 
     read = Rule[None](who=is_member)
+    read_member = Rule[None](who=is_admin)
     add_queue = Rule[None](who=is_admin)
     add_member = Rule[None](who=is_admin)
     delete = Rule[None](who=is_superuser)
@@ -239,8 +240,12 @@ class CourseService:
             PermissionDeniedError: The actor is not a member of the course,
                 or reads another member without the admin role.
         """
-        minimum = Role.student if _user_id(actor) == user_id else Role.admin
-        await self._access.require_role(actor, course_id, minimum)
+        action = (
+            CourseAction.read
+            if _user_id(actor) == user_id
+            else CourseAction.read_member
+        )
+        await self.load(actor, course_id, action)
         member = await self._db.scalar(
             select(models.CourseMember)
             .where(

@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import models
 from app.core.roles import Role
-from app.services.errors import NotFoundError, PermissionDeniedError
+from app.services.errors import PermissionDeniedError
 from app.services.system import System
 from app.services.users import User, find_or_add_row, find_row, to_user
 
@@ -16,29 +16,6 @@ class AccessService:
 
     def __init__(self, db: AsyncSession) -> None:
         self._db = db
-
-    async def require_role(
-        self, actor: Actor, course_id: int, minimum: Role
-    ) -> None:
-        """Refuse an actor whose role in a course is below a minimum.
-
-        Args:
-            actor: Who asks.
-            course_id: The course.
-            minimum: The lowest role the actor must have in the course.
-
-        Raises:
-            NotFoundError: The course does not exist.
-            PermissionDeniedError: The actor has no role in the course, or a
-                role that does not include `minimum`.
-        """
-        if await self._db.get(models.Course, course_id) is None:
-            msg = "Course not found"
-            raise NotFoundError(msg)
-        role = await self.role_in(actor, course_id)
-        if role is None or not role.includes(minimum):
-            msg = f"{minimum.value} role required"
-            raise PermissionDeniedError(msg)
 
     async def role_in(self, actor: Actor, course_id: int) -> Role | None:
         """Return the role an actor has in a course.

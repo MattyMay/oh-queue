@@ -29,9 +29,9 @@ from app.services.system import System
 from app.services.users import User, to_user
 
 
-def _is_student(actor: Actor, _role: Role | None, row: models.Entry) -> bool:
-    """Tell whether the actor is the entry's student."""
-    return _user_id(actor) == row.student_id
+def _is_student(actor: Actor, role: Role | None, row: models.Entry) -> bool:
+    """Tell whether the actor is the entry's student, and in the course."""
+    return role is not None and _user_id(actor) == row.student_id
 
 
 def _is_staff(_actor: Actor, role: Role | None, _row: models.Entry) -> bool:
@@ -541,7 +541,6 @@ class EntryService:
 
         Raises:
             NotFoundError: The entry does not exist.
-            PermissionDeniedError: The actor is not a member of the course.
         """
         row = await self._db.scalar(
             select(models.Entry)
@@ -551,9 +550,6 @@ class EntryService:
         if row is None:
             msg = "Entry not found"
             raise NotFoundError(msg)
-        await self._access.require_role(
-            actor, row.queue.course_id, Role.student
-        )
         return row, await self._access.role_in(actor, row.queue.course_id)
 
     async def _change(

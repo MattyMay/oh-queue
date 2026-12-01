@@ -9,7 +9,7 @@ from app.db.session import transaction
 from app.models.course import Course, CourseMember
 from app.models.user import User as UserRow
 from app.services.access import AccessService
-from app.services.errors import NotFoundError, PermissionDeniedError
+from app.services.errors import PermissionDeniedError
 from app.services.system import SYSTEM
 from app.services.users import User, to_user
 
@@ -252,31 +252,3 @@ async def _wait_for_a_lock(db: AsyncSession) -> None:
             return
         await asyncio.sleep(0.01)
     pytest.fail("No session waited for a lock")
-
-
-async def test_require_role_finds_no_missing_course(
-    db: AsyncSession,
-) -> None:
-    with pytest.raises(NotFoundError):
-        await AccessService(db).require_role(SYSTEM, 1, Role.student)
-
-
-async def test_require_role_refuses_a_role_below_the_minimum(
-    db: AsyncSession,
-) -> None:
-    user = await add_user(db)
-    course_id = await add_course(db)
-    db.add(CourseMember(course_id=course_id, user_id=user.id, role=Role.staff))
-    await db.commit()
-
-    with pytest.raises(PermissionDeniedError):
-        await AccessService(db).require_role(user, course_id, Role.admin)
-
-
-async def test_require_role_lets_a_higher_role_go_on(db: AsyncSession) -> None:
-    user = await add_user(db)
-    course_id = await add_course(db)
-    db.add(CourseMember(course_id=course_id, user_id=user.id, role=Role.admin))
-    await db.commit()
-
-    await AccessService(db).require_role(user, course_id, Role.staff)

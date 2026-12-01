@@ -163,8 +163,14 @@ Services check permissions, not routes. A service method that acts for
 someone takes an `actor` first: the signed-in user, or `SYSTEM`.
 
 - Each action on a resource, reads included, is checked by its rule (see
-  "Links and locations"). `AccessService` gives the actor's role. It
-  does not load the rows that services act on.
+  "Links and locations"). Put every check of the actor in the rule, such
+  as course membership or "the entry's own student". Then the rule's
+  link and its refusal agree. A check of the request's input, such as
+  whether a new helper is staff, stays in the service method.
+  `AccessService.require_superuser` is for an action that only scripts
+  take, with no route.
+- `AccessService` gives the actor's role. It does not load the rows that
+  services act on.
 - A super user has the admin role in every course, with no membership.
 - A service that acts on another service's resource loads it through that
   service's `load(actor, id, action)`, which checks the action's rule. For
