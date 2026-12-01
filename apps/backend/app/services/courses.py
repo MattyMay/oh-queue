@@ -2,14 +2,14 @@ from dataclasses import dataclass
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from app import models
 from app.core.roles import Role
 from app.services.access import AccessService, Actor
-from app.services.errors import ConflictError, NotFoundError
+from app.services.duplicates import refuse_duplicate
+from app.services.errors import NotFoundError
 from app.services.rules import (
     Action,
     Rule,
@@ -107,17 +107,11 @@ class CourseService:
         """
         action = UserAction.create_course
         action.value.check(actor, None, None, action.name)
-        row = await self._db.scalar(
-            insert(models.Course)
-            .values(name=name, timezone=timezone.key)
-            .on_conflict_do_nothing(
-                index_elements=[func.lower(models.Course.name)]
-            )
-            .returning(models.Course)
-        )
-        if row is None:
-            msg = "A course already has this name"
-            raise ConflictError(msg)
+        row = models.Course(name=name, timezone=timezone.key)
+        async with refuse_duplicate(
+            self._db, models.COURSE_NAME_KEY, "A course already has this name"
+        ):
+            self._db.add(row)
         return _to_course(row, actor, Role.admin)
 
     async def list_with_roles(self, actor: Actor) -> Courses:
@@ -204,20 +198,16 @@ class CourseService:
         """
         await self.load(actor, course_id, CourseAction.add_member)
         user = await find_or_add_row(self._db, email)
-        member = await self._db.scalar(
-            insert(models.CourseMember)
-            .values(course_id=course_id, user_id=user.id, role=role)
-            .on_conflict_do_nothing(
-                index_elements=[
-                    models.CourseMember.course_id,
-                    models.CourseMember.user_id,
-                ]
+        async with refuse_duplicate(
+            self._db,
+            models.COURSE_MEMBER_KEY,
+            "Already a member of this course",
+        ):
+            self._db.add(
+                models.CourseMember(
+                    course_id=course_id, user_id=user.id, role=role
+                )
             )
-            .returning(models.CourseMember)
-        )
-        if member is None:
-            msg = "Already a member of this course"
-            raise ConflictError(msg)
         return Member(course_id=course_id, user=to_user(user), role=role)
 
     async def get_member(

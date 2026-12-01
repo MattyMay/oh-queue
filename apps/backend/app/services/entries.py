@@ -3,8 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from sqlalchemy import ColumnElement, Select, func, select, text, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import ColumnElement, Select, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -18,6 +17,7 @@ from app.core.entries import (
 from app.core.roles import Role
 from app.db.changes import announce_queue_change
 from app.services.access import AccessService, Actor
+from app.services.duplicates import refuse_duplicate
 from app.services.errors import (
     ConflictError,
     NotFoundError,
@@ -203,24 +203,17 @@ class EntryService:
         if isinstance(actor, System):
             msg = "Only a person joins a queue"
             raise PermissionDeniedError(msg)
-        entry_id = await self._db.scalar(
-            insert(models.Entry)
-            .values(
-                queue_id=queue_id, student_id=actor.id, description=description
-            )
-            .on_conflict_do_nothing(
-                index_elements=[models.Entry.queue_id, models.Entry.student_id],
-                # A literal, not a bind parameter: in a generic plan Postgres
-                # cannot match a parameter to the partial index's predicate.
-                index_where=text("status != 'closed'"),
-            )
-            .returning(models.Entry.id)
+        row = models.Entry(
+            queue_id=queue_id, student_id=actor.id, description=description
         )
-        if entry_id is None:
-            msg = "You already have an open entry in this queue"
-            raise ConflictError(msg)
-        self._record(entry_id, EntryEventKind.joined, actor)
-        return await self._changed(actor, entry_id)
+        async with refuse_duplicate(
+            self._db,
+            models.ONE_OPEN_ENTRY_KEY,
+            "You already have an open entry in this queue",
+        ):
+            self._db.add(row)
+        self._record(row.id, EntryEventKind.joined, actor)
+        return await self._changed(actor, row.id)
 
     async def list_for_queue(
         self, actor: Actor, queue_id: int

@@ -64,13 +64,14 @@ class Entry(Base, TimestampMixin):
     priority: Mapped[int] = mapped_column(default=0, server_default="0")
 
 
-Index(
+ONE_OPEN_ENTRY_KEY = Index(
     "entry_one_open_per_student_key",
     Entry.queue_id,
     Entry.student_id,
     unique=True,
     postgresql_where=Entry.status != EntryStatus.closed,
 )
+"""One open entry for each student in a queue."""
 
 
 class EntryEvent(Base, TimestampMixin):

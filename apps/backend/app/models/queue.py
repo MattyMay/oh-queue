@@ -61,9 +61,10 @@ class Queue(Base, TimestampMixin):
     )
 
 
-Index(
+QUEUE_NAME_KEY = Index(
     "queue_course_id_lower_name_key",
     Queue.course_id,
     func.lower(Queue.name),
     unique=True,
 )
+"""One queue for each name in a course, in any letter case."""

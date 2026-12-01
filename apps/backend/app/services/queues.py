@@ -2,7 +2,6 @@ from dataclasses import dataclass
 from typing import Literal
 
 from sqlalchemy import func, select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -12,7 +11,8 @@ from app.core.hours import HoursSource
 from app.core.roles import Role
 from app.services.access import AccessService, Actor
 from app.services.courses import CourseAction, CourseService
-from app.services.errors import ConflictError, NotFoundError
+from app.services.duplicates import refuse_duplicate
+from app.services.errors import NotFoundError
 from app.services.rules import (
     Action,
     Rule,
@@ -202,20 +202,13 @@ class QueueService:
                 any letter case.
         """
         await self._courses.load(actor, course_id, CourseAction.add_queue)
-        row = await self._db.scalar(
-            insert(models.Queue)
-            .values(course_id=course_id, name=name)
-            .on_conflict_do_nothing(
-                index_elements=[
-                    models.Queue.course_id,
-                    func.lower(models.Queue.name),
-                ]
-            )
-            .returning(models.Queue)
-        )
-        if row is None:
-            msg = "A queue in this course already has this name"
-            raise ConflictError(msg)
+        row = models.Queue(course_id=course_id, name=name)
+        async with refuse_duplicate(
+            self._db,
+            models.QUEUE_NAME_KEY,
+            "A queue in this course already has this name",
+        ):
+            self._db.add(row)
         role = await self._access.role_in(actor, course_id)
         return _to_queue(row, (await self._actions(actor, role, [row]))[row.id])
 

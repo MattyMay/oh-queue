@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Index, String, func
+from sqlalchemy import ForeignKey, Index, PrimaryKeyConstraint, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.roles import Role
@@ -11,16 +11,23 @@ if TYPE_CHECKING:
     from app.models.user import User
 
 
+COURSE_MEMBER_KEY = PrimaryKeyConstraint(
+    "course_id", "user_id", name="course_member_pkey"
+)
+"""One membership for each user in a course."""
+
+
 class CourseMember(Base, TimestampMixin):
     """A user that is member of the course."""
 
     __tablename__ = "course_member"
+    __table_args__ = (COURSE_MEMBER_KEY,)
 
     course_id: Mapped[int] = mapped_column(
-        ForeignKey("course.id", ondelete="CASCADE"), primary_key=True
+        ForeignKey("course.id", ondelete="CASCADE")
     )
     user_id: Mapped[int] = mapped_column(
-        ForeignKey("user_account.id", ondelete="CASCADE"), primary_key=True
+        ForeignKey("user_account.id", ondelete="CASCADE")
     )
     course: Mapped["Course"] = relationship(back_populates="members")
     user: Mapped["User"] = relationship(back_populates="memberships")
@@ -47,4 +54,7 @@ class Course(Base, TimestampMixin):
     )
 
 
-Index("course_lower_name_key", func.lower(Course.name), unique=True)
+COURSE_NAME_KEY = Index(
+    "course_lower_name_key", func.lower(Course.name), unique=True
+)
+"""One course for each name, in any letter case."""
