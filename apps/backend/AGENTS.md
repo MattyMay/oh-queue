@@ -217,15 +217,6 @@ collection, `joinedload` for a single object. The `relationships` check
 refuses one that loads itself. Set another `lazy` on the model only when
 every query needs the relationship and it is small.
 
-A queue takes its open times from schedules or from a calendar, never
-both. The database holds it to that, through `queue.hours_source`. A
-service that adds the first row of a source sets it, and a service that
-deletes the last row clears it. A new source of open times follows the
-same pattern.
-
-A calendar's URL is a secret: it can read the whole calendar. Do not
-return it from the API, and do not put it in an error message or a log.
-
 ## Response bodies
 
 - A route that answers 2xx with JSON returns a named schema, never a
