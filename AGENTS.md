@@ -94,8 +94,8 @@ A review of a change ends. Fix what blocks, and then stop:
   does not do what its issue asks.
 - A judgement call does not block, such as a better name or clearer words. Fix
   it when the fix is cheap, or when you agree. Otherwise, leave it.
-- A fix must not break another rule. When the only fix for a judgement call
-  does, leave the judgement call.
+- When the only fix for a judgement call breaks another rule, leave the
+  judgement call.
 - Review a change once. Review its fixes only against the findings they fix, not
   again for new findings.
 - When reviews find the same kind of problem twice, add a check for it. Then no
