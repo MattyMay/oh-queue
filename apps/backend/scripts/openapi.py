@@ -15,7 +15,6 @@ Usage:
 
 import json
 import sys
-from collections.abc import Sequence
 from pathlib import Path
 
 from app.main import app
@@ -26,16 +25,14 @@ from scripts.schema_names import naming_problems
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = ROOT / "openapi.json"
 WRITE = "npm run generate, from the repo root"
-NAMING = "See 'Response bodies' in apps/backend/AGENTS.md."
-SHAPES = "See 'Response bodies' in apps/backend/AGENTS.md."
 
 
 def main() -> int:
     """Run the command. Return the process exit code."""
     schema = app.openapi()
     messages = [
-        *_explained(naming_problems(schema), NAMING),
-        *_explained(shape_problems(schema), SHAPES),
+        *map(str, naming_problems(schema)),
+        *map(str, shape_problems(schema)),
     ]
     if messages:
         print("\n".join(messages), file=sys.stderr)
@@ -61,11 +58,6 @@ def main() -> int:
 def _stale(path: Path, text: str) -> bool:
     """Tell whether a file is missing, or holds other text."""
     return not path.exists() or path.read_text() != text
-
-
-def _explained(problems: Sequence[object], pointer: str) -> list[str]:
-    """Return each problem's message, then the pointer, or nothing."""
-    return [*map(str, problems), pointer] if problems else []
 
 
 if __name__ == "__main__":

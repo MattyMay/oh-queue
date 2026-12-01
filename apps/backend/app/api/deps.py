@@ -46,13 +46,14 @@ async def get_db(factory: _SessionFactory) -> AsyncGenerator[AsyncSession]:
     """Yield the session of a request.
 
     The request is one transaction. It commits when the route returns, and
-    rolls back when the route raises. Declare it with `scope="function"`,
-    so that the commit happens before the response is sent.
+    rolls back when the route raises.
     """
     async with factory() as session, transaction(session):
         yield session
 
 
+# With the default scope, FastAPI commits after it sends the response, so a
+# commit that fails still answers 200.
 _Db = Annotated[AsyncSession, Depends(get_db, scope="function")]
 
 

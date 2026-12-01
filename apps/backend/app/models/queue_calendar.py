@@ -21,7 +21,8 @@ class QueueCalendar(Base, TimestampMixin):
     """A calendar feed that a queue takes its open times from.
 
     The events whose titles match `pattern` are the times the queue is
-    open. `url` is a secret: it can read the whole calendar.
+    open. `url` is a secret: it can read the whole calendar. The app does
+    not return it from the API, or put it in an error message or a log.
     """
 
     __tablename__ = "queue_calendar"

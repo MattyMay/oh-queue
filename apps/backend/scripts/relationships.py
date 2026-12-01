@@ -22,7 +22,6 @@ from app.db.base import Base
 type Lazy = str | bool | None
 
 IMPLICIT_LOADS: frozenset[Lazy] = frozenset({"select", True, "dynamic"})
-CONVENTION = "See 'Models and migrations' in apps/backend/AGENTS.md."
 
 
 @dataclass(frozen=True)
@@ -56,7 +55,7 @@ def main() -> int:
     importlib.import_module("app.models")
     problems = loading_problems(relationships_in(Base))
     if problems:
-        print("\n".join([*map(str, problems), CONVENTION]), file=sys.stderr)
+        print("\n".join(map(str, problems)), file=sys.stderr)
         return 1
     return 0
 

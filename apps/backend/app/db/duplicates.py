@@ -20,22 +20,28 @@ async def savepoint_unless_duplicate(
 ) -> AsyncGenerator[None]:
     """Make a block's change in a savepoint, and refuse a duplicate.
 
-    The block's change ends with a flush. When `unique` refuses it, the
-    savepoint rolls back, and the rest of the transaction stays as it was.
+    It first flushes the changes made before the block, outside the
+    savepoint. The block's change ends with a flush. When `unique` refuses
+    it, the savepoint rolls back, and the rest of the transaction stays as
+    it was.
 
     Args:
-        db: The session. A change made before the block is flushed outside
-            the savepoint.
+        db: The session.
         unique: The index or constraint that may refuse the change.
 
     Raises:
-        DuplicateError: `unique` refused the change.
-        IntegrityError: Another rule refused the change.
-        ValueError: `unique` is an index that is not unique.
+        DuplicateError: `unique` refused the block's change.
+        IntegrityError: Another rule refused the block's change, or a rule
+            refused a change made before the block.
+        ValueError: `unique` has no name, or is an index that is not unique.
     """
+    if unique.name is None:
+        msg = "A unique rule needs a name to match the database's error"
+        raise ValueError(msg)
     if isinstance(unique, Index) and not unique.unique:
         msg = f"{unique.name} is not a unique index"
         raise ValueError(msg)
+    await db.flush()
     try:
         async with db.begin_nested():
             yield

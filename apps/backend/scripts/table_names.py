@@ -23,7 +23,6 @@ from app.db.base import Base
 
 SNAKE_CASE = re.compile(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*")
 WORD_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
-CONVENTION = "See 'Models and migrations' in apps/backend/AGENTS.md."
 
 
 @dataclass(frozen=True)
@@ -98,7 +97,7 @@ def main() -> int:
     importlib.import_module("app.models")
     problems = table_problems(tables_in(Base))
     if problems:
-        print("\n".join([*map(str, problems), CONVENTION]), file=sys.stderr)
+        print("\n".join(map(str, problems)), file=sys.stderr)
         return 1
     return 0
 

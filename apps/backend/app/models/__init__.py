@@ -12,7 +12,7 @@ from app.models.course import (
     Course,
     CourseMember,
 )
-from app.models.entry import ONE_OPEN_ENTRY_KEY, Entry, EntryEvent
+from app.models.entry import ENTRY_OPEN_PER_STUDENT_KEY, Entry, EntryEvent
 from app.models.queue import QUEUE_NAME_KEY, Queue
 from app.models.queue_calendar import QueueCalendar
 from app.models.queue_schedule import QueueSchedule
@@ -22,7 +22,7 @@ from app.models.user import USER_EMAIL_KEY, User
 __all__ = [
     "COURSE_MEMBER_KEY",
     "COURSE_NAME_KEY",
-    "ONE_OPEN_ENTRY_KEY",
+    "ENTRY_OPEN_PER_STUDENT_KEY",
     "QUEUE_NAME_KEY",
     "USER_EMAIL_KEY",
     "Course",
