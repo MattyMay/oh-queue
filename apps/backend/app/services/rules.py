@@ -3,6 +3,7 @@
 import enum
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
 
 from app.core.roles import Role
 from app.services.access import AccessService, Actor
@@ -17,15 +18,40 @@ from app.services.system import System
 class Action(enum.Enum):
     """The base of each resource's enum of actions.
 
-    Each member's value is its rule: who may take the action, and in which
-    states of the resource. The rule has the `allows` and `check` methods
-    of `Rule`. Give each member a rule of its own: two members with the
-    same rule object are one member.
+    Each member's value is its `ActionRule`: who may take the action, and
+    in which states of the resource. Give each member a rule of its own:
+    two members with the same rule object are one member.
     """
 
     def __repr__(self) -> str:
         """Name the action with its enum, such as `QueueAction.join`."""
         return f"{type(self).__name__}.{self.name}"
+
+
+@runtime_checkable
+class ActionRule[State](Protocol):
+    """Who may take an action on a resource, and in which states."""
+
+    def allows(self, actor: Actor, role: Role | None, state: State) -> bool:
+        """Tell whether the actor may take the action in this state."""
+        ...
+
+    def check(
+        self, actor: Actor, role: Role | None, state: State, action: str
+    ) -> None:
+        """Refuse an actor or a state that the rule does not allow.
+
+        Args:
+            actor: Who asks.
+            role: The actor's role in the resource's course, if any.
+            state: The resource's state now.
+            action: The action's name, for the error's message.
+
+        Raises:
+            PermissionDeniedError: The rule refuses the actor.
+            ServiceError: The rule refuses the state.
+        """
+        ...
 
 
 @dataclass(frozen=True, slots=True, kw_only=True, eq=False)
@@ -128,7 +154,7 @@ class Guard[Row, State, ResourceAction: Action]:
         role = await self._access.role_in(actor, course_id)
         states = await self._states_of(actor, role, [row])
         state = states[0]
-        action.value.check(actor, role, state, action.name)
+        check_action(action, actor, role, state)
         return Permission(
             role=role,
             allowed_actions=allowed_actions(
@@ -187,6 +213,24 @@ def allowed_actions[ResourceAction: Action](
         for action in action_enum
         if action.value.allows(actor, role, state)
     )
+
+
+def check_action(
+    action: Action, actor: Actor, role: Role | None, state: object
+) -> None:
+    """Refuse the action when its rule does not allow the actor and state.
+
+    Args:
+        action: What the actor is about to do.
+        actor: Who asks.
+        role: The actor's role in the resource's course, if any.
+        state: The state of the resource that the rule decides from.
+
+    Raises:
+        PermissionDeniedError: The rule refuses the actor.
+        ServiceError: The rule refuses the state.
+    """
+    action.value.check(actor, role, state, action.name)
 
 
 async def no_state[Row](

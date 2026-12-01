@@ -10,6 +10,7 @@
   "schema": "uv run python -m scripts.openapi --check",
   "tables": "uv run python -m scripts.table_names",
   "relationships": "uv run python -m scripts.relationships",
+  "actions": "uv run python -m scripts.actions",
   "migrations": {
     "command": "uv run python -m scripts.migrations",
     "tags": ["runs-code"]

@@ -16,6 +16,7 @@ from app.services.rules import (
     Permission,
     Rule,
     allowed_actions,
+    check_action,
     is_admin,
     is_member,
     is_superuser,
@@ -112,8 +113,7 @@ class CourseService:
             ConflictError: A course already has the name, in any letter
                 case.
         """
-        action = UserAction.create_course
-        action.value.check(actor, None, None, action.name)
+        check_action(UserAction.create_course, actor, None, None)
         course = models.Course(name=name, timezone=timezone.key)
         async with refuse_duplicate(
             self._db, models.COURSE_NAME_KEY, "A course already has this name"
