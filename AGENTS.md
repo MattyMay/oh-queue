@@ -67,9 +67,9 @@ npm run check -- backend:test frontend   # only the named checks
 
 A name matches at any depth, so `format` runs every check named `format`. A
 failed check in the summary shows the command that runs it again. `npm run fix`
-fixes what it can, such as the format of the code and of every tracked markdown
-file. Prettier wraps markdown at 80 columns, so that nobody wraps it by hand.
-The `markdown` check holds this.
+fixes what it can, such as the format of the code and of markdown. Prettier
+wraps markdown at 80 columns, so that nobody wraps it by hand. The `markdown`
+check holds this.
 
 - **Add a check** to the package it belongs to: a `check:<name>` script in its
   `package.json`, or an entry in `apps/backend/check.config.json`. The runner
@@ -94,6 +94,8 @@ A review of a change ends. Fix what blocks, and then stop:
   does not do what its issue asks.
 - A judgement call does not block, such as a better name or clearer words. Fix
   it when the fix is cheap, or when you agree. Otherwise, leave it.
+- A fix must not break another rule. When the only fix for a judgement call
+  does, leave the judgement call.
 - Review a change once. Review its fixes only against the findings they fix, not
   again for new findings.
 - When reviews find the same kind of problem twice, add a check for it. Then no
