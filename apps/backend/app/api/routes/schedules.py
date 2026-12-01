@@ -10,7 +10,7 @@ from app.api.responses import (
     NOT_FOUND,
     UNAUTHORIZED,
 )
-from app.api.urls import Urls
+from app.schemas import endpoints
 from app.schemas.schedule import (
     ScheduleCreate,
     SchedulePublic,
@@ -26,11 +26,11 @@ router = APIRouter(tags=["schedules"])
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
 )
 async def list_queue_schedules(
-    queue_id: int, user: CurrentUser, schedules: Schedules, urls: Urls
+    queue_id: int, user: CurrentUser, schedules: Schedules
 ) -> SchedulesPublic:
     """Return the schedules of a queue to a member of its course."""
     return SchedulesPublic.of(
-        await schedules.list_for_queue(user, queue_id), queue_id, urls
+        await schedules.list_for_queue(user, queue_id), queue_id
     )
 
 
@@ -50,7 +50,7 @@ async def create_queue_schedule(
     body: ScheduleCreate,
     user: CurrentUser,
     schedules: Schedules,
-    urls: Urls,
+    response: Response,
 ) -> SchedulePublic:
     """Add a schedule to a queue, and open the queue at each occurrence.
 
@@ -58,8 +58,10 @@ async def create_queue_schedule(
     another time the queue is open.
     """
     schedule = await schedules.create(user, queue_id, body.recurrence())
-    urls.locate("read_queue_schedule", schedule_id=schedule.id)
-    return SchedulePublic.of(schedule, urls)
+    response.headers["Location"] = endpoints.read_queue_schedule(
+        schedule_id=schedule.id
+    ).href
+    return SchedulePublic.of(schedule)
 
 
 @router.get(
@@ -67,10 +69,10 @@ async def create_queue_schedule(
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
 )
 async def read_queue_schedule(
-    schedule_id: int, user: CurrentUser, schedules: Schedules, urls: Urls
+    schedule_id: int, user: CurrentUser, schedules: Schedules
 ) -> SchedulePublic:
     """Return a schedule to a member of its queue's course."""
-    return SchedulePublic.of(await schedules.get(user, schedule_id), urls)
+    return SchedulePublic.of(await schedules.get(user, schedule_id))
 
 
 @router.put(
@@ -82,7 +84,6 @@ async def update_queue_schedule(
     body: ScheduleUpdate,
     user: CurrentUser,
     schedules: Schedules,
-    urls: Urls,
 ) -> SchedulePublic:
     """Give a schedule a new recurrence. Admins of the course only.
 
@@ -91,8 +92,7 @@ async def update_queue_schedule(
     when a new occurrence overlaps another time the queue is open.
     """
     return SchedulePublic.of(
-        await schedules.change(user, schedule_id, body.recurrence()),
-        urls,
+        await schedules.change(user, schedule_id, body.recurrence())
     )
 
 

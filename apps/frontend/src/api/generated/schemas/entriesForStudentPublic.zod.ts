@@ -35,7 +35,7 @@ export const EntriesForStudentPublic = zod.object({
   "leave": zod.union([zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]).describe('Close the entry as `left`.'),
+}).describe('A request the reader may send now.'),zod.null()]),
   "pin": zod.union([zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
@@ -47,7 +47,7 @@ export const EntriesForStudentPublic = zod.object({
   "read_events": zod.union([zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]).describe('Read each change to the entry.'),
+}).describe('A request the reader may send now.'),zod.null()]),
   "self": zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
@@ -64,7 +64,7 @@ export const EntriesForStudentPublic = zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.'),zod.null()])
-}).describe('The requests the reader may send about an entry now.\n\nThere is one link for each `EntryAction`, with the action\'s name. It is\nnull when the reader may not take the action now.'),
+}).describe('The requests the reader may send about an entry now.\n\nAn action\'s link is null when the reader may not take it now.'),
   "outcome": zod.union([zod.enum(['helped', 'not_found', 'removed', 'left']).describe('How an entry closed.'),zod.null()]).describe('How the entry closed, set only when it is closed.'),
   "pinned": zod.boolean(),
   "priority": zod.int(),

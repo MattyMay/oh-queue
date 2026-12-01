@@ -162,10 +162,9 @@ does not undo the others.
 Services check permissions, not routes. A service method that acts for
 someone takes an `actor` first: the signed-in user, or `SYSTEM`.
 
-- An action on a resource is checked by the resource's rule for it (see
-  "Links and locations"). A read of a resource checks membership with
-  `AccessService.require_role`. `AccessService` gives the role. It does
-  not load the rows that services act on.
+- Each action on a resource, reads included, is checked by its rule (see
+  "Links and locations"). `AccessService` gives the actor's role. It
+  does not load the rows that services act on.
 - A super user has the admin role in every course, with no membership.
 - A service that acts on another service's resource loads it through that
   service's `load(actor, id, action)`, which checks the action's rule. For
@@ -267,27 +266,49 @@ The `schema` check holds every rule in this section.
 ## Links and locations
 
 - Each resource has a `GET` route. A route that answers 201 declares
-  `CREATED` and calls `urls.locate(...)`, so `Location` holds the path of
-  the new resource.
-- Every resource and every list carries `links`: an `*LinksPublic`
-  schema with one named field for each link. `self` is always set, and
-  so is a link to the parent resource, such as a queue's `course`. An
-  action's link is null when the reader may not take it now. The
-  frontend shows an action only when its link is set.
+  `CREATED`, and sets `Location` from the new resource's link:
+  `response.headers["Location"] = endpoints.read_entry(entry_id=...).href`.
+- Every resource and every list carries `links`: a `*LinksPublic` schema
+  with one field for each link, built in its `of`. A link is a relation:
+  a name, a request, and why the reader gets it. `self` and the link to
+  the parent, such as a queue's `course`, are always set. Some links
+  depend on a fact, such as a next page. Others depend on an action.
+- An action is something a reader may do to a resource. Give each
+  resource an enum of actions in its service module, based on `Action`
+  (`services/rules.py`). Each member's value is its rule: who may take
+  the action, and in which states. See `QueueAction` in
+  `services/queues.py`. Give each member a rule of its own, not a shared
+  one: two members with the same rule object are one member.
+- Give each resource a `read` action, and check it in `get`. Make one
+  action for each distinct rule. A read of what a resource holds, such
+  as a queue's entries, uses the resource's `read`. Its link is always
+  set. It gets an action of its own only when its rule is stricter, such
+  as `read_calendar`.
+- A service's type holds `allowed_actions`: the actions the reader may
+  take now.
+- The same rule refuses the request and sets the link: 403 for the wrong
+  reader, and its `refusal`, usually 409, for the wrong state. Do not
+  check an action a second way. Give an action's link with
+  `AllowedActions(resource.allowed_actions).link(...)`
+  (`schemas/link.py`). It takes only that resource's actions. The link
+  is null when the reader may not take it. The frontend shows an action
+  only when its link is set.
+- Use `AllowedActions` only for a link that the server can refuse to
+  this reader now, with 403, 409, or 404. Set a link always when the
+  reader can always follow it: `self`, the parent, and a read of what
+  the resource holds under the resource's `read`, such as a queue's
+  `entries`. Set a link on a fact with a plain condition when no reader
+  is refused, such as `next` when there is a next page. When a fact also
+  decides a refusal, such as a queue without a calendar, put it in the
+  rule.
 - An action's link is on the resource that the action belongs to. For
   example, `join` is on the queue, not on its list of entries.
-- The service decides the actions. Give each resource an enum of
-  actions in its service module, beside one rule for each, as
-  `QueueAction` and `_rule` in `services/queues.py`. A rule (`services/rules.py`) says who may take
-  the action and in which states. The same rule builds the links and
-  refuses the request: 403 for the wrong reader, and its `refusal`,
-  usually 409, for the wrong state. Do not check an action a second way.
-  A test in `tests/api/test_openapi.py` holds each links schema to its
-  enum.
-- Map an enum of actions with `match` and `assert_never`, not with a
-  `dict`. Then Pyright fails when an action has no rule or no route.
-- Build a path with `urls.path(...)` from the route's function name. A
-  path has no host, so it holds under any host that serves the app.
+- Build every link with a function from `schemas/endpoints.py`, one for
+  each operation, such as `endpoints.join_queue(queue_id=...)`. Pyright
+  checks the name and the path parameters. `npm run generate` writes the
+  file from the OpenAPI schema. Do not edit it: the `schema` check fails
+  when it is out of date. A link has no host, so it holds under any host
+  that serves the app.
 - One action, one route. Do not let a body field decide who may send a
   request. For example, a student leaves with `POST .../leave`, and staff
   close with `POST .../close`.

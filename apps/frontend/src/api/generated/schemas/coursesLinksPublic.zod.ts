@@ -15,7 +15,7 @@ export const CoursesLinksPublic = zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.')
-}).describe('The requests the reader may send about their courses now.\n\nThere is one link for each `UserAction`, with the action\'s name. It is\nnull when the reader may not take the action now.')
+}).describe('The requests the reader may send about their courses now.\n\nAn action\'s link is null when the reader may not take it now.')
 
 export type CoursesLinksPublic = zod.input<typeof CoursesLinksPublic>;
 export type CoursesLinksPublicOutput = zod.output<typeof CoursesLinksPublic>;

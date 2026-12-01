@@ -15,7 +15,7 @@ export const QueueCalendarLinksPublic = zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.')
-}).describe('The links of a queue\'s calendar.\n\nThe calendar\'s actions are the queue\'s. Its links are in the queue\'s.')
+}).describe('The links of a queue\'s calendar.\n\nThe calendar\'s actions are the queue\'s. Their links are in the queue\'s.')
 
 export type QueueCalendarLinksPublic = zod.input<typeof QueueCalendarLinksPublic>;
 export type QueueCalendarLinksPublicOutput = zod.output<typeof QueueCalendarLinksPublic>;

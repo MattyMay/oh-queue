@@ -29,7 +29,7 @@ export const SchedulesPublic = zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.')
-}).describe('The requests the reader may send about a schedule now.\n\nThere is one link for each `ScheduleAction`, with the action\'s name. It\nis null when the reader may not take the action now.'),
+}).describe('The requests the reader may send about a schedule now.\n\nAn action\'s link is null when the reader may not take it now.'),
   "queue_id": zod.int(),
   "rule": zod.string(),
   "starts_at": zod.string().regex(schedulesPublicDataItemStartsAtRegExp)

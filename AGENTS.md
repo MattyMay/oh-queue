@@ -58,10 +58,12 @@ properties.
 
 ## The API contract
 
-`apps/backend/openapi.json` is the contract between the apps. The frontend
-client in `apps/frontend/src/api/generated/` is built from it. After you
-change a route, a schema, or a route's docstring, write both again, and
-commit them with the change:
+`apps/backend/openapi.json` is the contract between the apps. Two files
+are built from it: the frontend client in
+`apps/frontend/src/api/generated/`, and the backend's link functions in
+`apps/backend/app/schemas/endpoints.py`. After you change a route, a
+schema, or a route's docstring, write all three again, and commit them
+with the change:
 
 ```bash
 npm run generate
@@ -211,7 +213,7 @@ for each step.
 
 1. Backend: a model and its migration, a service, routes, and schemas.
    Tests for each layer you change.
-2. `npm run generate`, for the contract and the client.
+2. `npm run generate`, for the contract, the client, and the links.
 3. Frontend: views and components that use the generated composables.
    Tests next to them.
 4. e2e: a test of the flow. For a new page or state of a page, a scan in

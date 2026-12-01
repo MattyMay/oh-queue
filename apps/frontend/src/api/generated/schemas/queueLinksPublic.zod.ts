@@ -11,6 +11,10 @@ export const QueueLinksPublic = zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.'),zod.null()]).describe('Add a schedule. The body is a `ScheduleCreate`.'),
+  "changes": zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('Stream a signal each time the queue may have changed.'),
   "course": zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
@@ -23,6 +27,10 @@ export const QueueLinksPublic = zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.'),zod.null()]),
+  "entries": zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),
   "join": zod.union([zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
@@ -31,14 +39,10 @@ export const QueueLinksPublic = zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.'),zod.null()]),
-  "read_entries": zod.union([zod.object({
+  "schedules": zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]),
-  "read_schedules": zod.union([zod.object({
-  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
-  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]),
+}).describe('A request the reader may send now.'),
   "self": zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
@@ -50,12 +54,8 @@ export const QueueLinksPublic = zod.object({
   "sync_calendar": zod.union([zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]),
-  "watch": zod.union([zod.object({
-  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
-  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]).describe('Stream a signal each time the queue may have changed.')
-}).describe('The requests the reader may send about a queue now.\n\nThere is one link for each `QueueAction`, with the action\'s name. It is\nnull when the reader may not take the action now.')
+}).describe('A request the reader may send now.'),zod.null()])
+}).describe('The requests the reader may send about a queue now.\n\nAn action\'s link is null when the reader may not take it now.')
 
 export type QueueLinksPublic = zod.input<typeof QueueLinksPublic>;
 export type QueueLinksPublicOutput = zod.output<typeof QueueLinksPublic>;

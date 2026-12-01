@@ -14,7 +14,7 @@ from app.api.responses import (
     NOT_FOUND,
     UNAUTHORIZED,
 )
-from app.api.urls import Urls
+from app.schemas import endpoints
 from app.schemas.queue import (
     QueueChangePublic,
     QueueCreate,
@@ -31,11 +31,11 @@ router = APIRouter(tags=["queues"])
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
 )
 async def list_queues(
-    course_id: int, user: CurrentUser, queues: Queues, urls: Urls
+    course_id: int, user: CurrentUser, queues: Queues
 ) -> QueuesPublic:
     """Return the queues of a course, by name, to a member of it."""
     return QueuesPublic.of(
-        await queues.list_for_course(user, course_id), course_id, urls
+        await queues.list_for_course(user, course_id), course_id
     )
 
 
@@ -55,7 +55,7 @@ async def create_queue(
     body: QueueCreate,
     user: CurrentUser,
     queues: Queues,
-    urls: Urls,
+    response: Response,
 ) -> QueuePublic:
     """Add a queue to a course. Admins of the course only.
 
@@ -63,22 +63,22 @@ async def create_queue(
     letter case.
     """
     queue = await queues.create(user, course_id, body.name)
-    urls.locate("read_queue", queue_id=queue.id)
-    return QueuePublic.of(queue, urls)
+    response.headers["Location"] = endpoints.read_queue(queue_id=queue.id).href
+    return QueuePublic.of(queue)
 
 
 @router.get(
     "/queues/{queue_id}", responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND}
 )
 async def read_queue(
-    queue_id: int, user: CurrentUser, queues: Queues, urls: Urls
+    queue_id: int, user: CurrentUser, queues: Queues
 ) -> QueueForRolePublic:
     """Return a queue to a member of its course.
 
     The body depends on the reader's role. Staff and admins also see where
     the queue takes its open times from.
     """
-    return QueueForRolePublic.of(await queues.get(user, queue_id), urls)
+    return QueueForRolePublic.of(await queues.get(user, queue_id))
 
 
 @router.delete(

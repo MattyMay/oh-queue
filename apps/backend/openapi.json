@@ -37,7 +37,7 @@
         "type": "object"
       },
       "CourseLinksPublic": {
-        "description": "The requests the reader may send about a course now.\n\nThere is one link for each `CourseAction`, with the action's name. It\nis null when the reader may not take the action now.",
+        "description": "The requests the reader may send about a course now.\n\nAn action's link is null when the reader may not take it now.",
         "properties": {
           "add_member": {
             "anyOf": [
@@ -71,15 +71,8 @@
               }
             ]
           },
-          "read_queues": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/LinkPublic"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "queues": {
+            "$ref": "#/components/schemas/LinkPublic"
           },
           "self": {
             "$ref": "#/components/schemas/LinkPublic"
@@ -87,7 +80,7 @@
         },
         "required": [
           "self",
-          "read_queues",
+          "queues",
           "add_queue",
           "add_member",
           "delete"
@@ -152,7 +145,7 @@
         "type": "object"
       },
       "CoursesLinksPublic": {
-        "description": "The requests the reader may send about their courses now.\n\nThere is one link for each `UserAction`, with the action's name. It is\nnull when the reader may not take the action now.",
+        "description": "The requests the reader may send about their courses now.\n\nAn action's link is null when the reader may not take it now.",
         "properties": {
           "create_course": {
             "anyOf": [
@@ -461,7 +454,7 @@
         "type": "object"
       },
       "EntryLinksPublic": {
-        "description": "The requests the reader may send about an entry now.\n\nThere is one link for each `EntryAction`, with the action's name. It is\nnull when the reader may not take the action now.",
+        "description": "The requests the reader may send about an entry now.\n\nAn action's link is null when the reader may not take it now.",
         "properties": {
           "close": {
             "anyOf": [
@@ -504,8 +497,7 @@
               {
                 "type": "null"
               }
-            ],
-            "description": "Close the entry as `left`."
+            ]
           },
           "pin": {
             "anyOf": [
@@ -528,8 +520,7 @@
               {
                 "type": "null"
               }
-            ],
-            "description": "Read each change to the entry."
+            ]
           },
           "self": {
             "$ref": "#/components/schemas/LinkPublic"
@@ -849,7 +840,7 @@
         "type": "string"
       },
       "QueueCalendarLinksPublic": {
-        "description": "The links of a queue's calendar.\n\nThe calendar's actions are the queue's. Its links are in the queue's.",
+        "description": "The links of a queue's calendar.\n\nThe calendar's actions are the queue's. Their links are in the queue's.",
         "properties": {
           "queue": {
             "$ref": "#/components/schemas/LinkPublic"
@@ -1059,7 +1050,7 @@
         "type": "object"
       },
       "QueueLinksPublic": {
-        "description": "The requests the reader may send about a queue now.\n\nThere is one link for each `QueueAction`, with the action's name. It is\nnull when the reader may not take the action now.",
+        "description": "The requests the reader may send about a queue now.\n\nAn action's link is null when the reader may not take it now.",
         "properties": {
           "add_schedule": {
             "anyOf": [
@@ -1071,6 +1062,10 @@
               }
             ],
             "description": "Add a schedule. The body is a `ScheduleCreate`."
+          },
+          "changes": {
+            "$ref": "#/components/schemas/LinkPublic",
+            "description": "Stream a signal each time the queue may have changed."
           },
           "course": {
             "$ref": "#/components/schemas/LinkPublic"
@@ -1095,6 +1090,9 @@
               }
             ]
           },
+          "entries": {
+            "$ref": "#/components/schemas/LinkPublic"
+          },
           "join": {
             "anyOf": [
               {
@@ -1116,25 +1114,8 @@
               }
             ]
           },
-          "read_entries": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/LinkPublic"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "read_schedules": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/LinkPublic"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "schedules": {
+            "$ref": "#/components/schemas/LinkPublic"
           },
           "self": {
             "$ref": "#/components/schemas/LinkPublic"
@@ -1159,26 +1140,15 @@
                 "type": "null"
               }
             ]
-          },
-          "watch": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/LinkPublic"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Stream a signal each time the queue may have changed."
           }
         },
         "required": [
           "self",
           "course",
-          "read_entries",
-          "watch",
+          "entries",
+          "changes",
+          "schedules",
           "join",
-          "read_schedules",
           "add_schedule",
           "read_calendar",
           "set_calendar",
@@ -1298,7 +1268,7 @@
         "type": "object"
       },
       "ScheduleLinksPublic": {
-        "description": "The requests the reader may send about a schedule now.\n\nThere is one link for each `ScheduleAction`, with the action's name. It\nis null when the reader may not take the action now.",
+        "description": "The requests the reader may send about a schedule now.\n\nAn action's link is null when the reader may not take it now.",
         "properties": {
           "change": {
             "anyOf": [

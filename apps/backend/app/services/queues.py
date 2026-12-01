@@ -1,6 +1,5 @@
-import enum
 from dataclasses import dataclass
-from typing import Literal, assert_never
+from typing import Literal
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -14,23 +13,60 @@ from app.core.roles import Role
 from app.services.access import AccessService, Actor
 from app.services.courses import CourseAction, CourseService
 from app.services.errors import ConflictError, NotFoundError
-from app.services.rules import Rule, is_admin, is_member, is_student
+from app.services.rules import (
+    Action,
+    Rule,
+    is_admin,
+    is_member,
+    is_student,
+)
 from app.services.system import System
 
 
-class QueueAction(enum.Enum):
-    """What a reader may do to a queue."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _QueueState:
+    """What the rules of a queue decide from.
 
-    read_entries = "read_entries"
-    watch = "watch"
-    join = "join"
-    read_schedules = "read_schedules"
-    add_schedule = "add_schedule"
-    read_calendar = "read_calendar"
-    set_calendar = "set_calendar"
-    sync_calendar = "sync_calendar"
-    delete_calendar = "delete_calendar"
-    delete = "delete"
+    `joined` tells whether the actor has an open entry in the queue.
+    """
+
+    hours_source: HoursSource | None
+    joined: bool
+
+
+class QueueAction(Action):
+    """What a reader may do to a queue, who may, and in which states.
+
+    The calendar's actions fail with `NotFoundError` when the queue has no
+    calendar.
+    """
+
+    read = Rule[_QueueState](who=is_member)
+    join = Rule[_QueueState](who=is_student, when=lambda q: not q.joined)
+    add_schedule = Rule[_QueueState](
+        who=is_admin,
+        when=lambda q: q.hours_source is not HoursSource.calendar,
+    )
+    read_calendar = Rule[_QueueState](
+        who=is_admin,
+        when=lambda q: q.hours_source is HoursSource.calendar,
+        refusal=NotFoundError,
+    )
+    set_calendar = Rule[_QueueState](
+        who=is_admin,
+        when=lambda q: q.hours_source is not HoursSource.schedules,
+    )
+    sync_calendar = Rule[_QueueState](
+        who=is_admin,
+        when=lambda q: q.hours_source is HoursSource.calendar,
+        refusal=NotFoundError,
+    )
+    delete_calendar = Rule[_QueueState](
+        who=is_admin,
+        when=lambda q: q.hours_source is HoursSource.calendar,
+        refusal=NotFoundError,
+    )
+    delete = Rule[_QueueState](who=is_admin)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -43,7 +79,7 @@ class Queue:
     id: int
     course_id: int
     name: str
-    actions: frozenset[QueueAction]
+    allowed_actions: frozenset[QueueAction]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -54,7 +90,7 @@ class QueueForStudent:
     course_id: int
     name: str
     role: Literal[Role.student]
-    actions: frozenset[QueueAction]
+    allowed_actions: frozenset[QueueAction]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -66,7 +102,7 @@ class QueueForStaff:
     name: str
     role: Literal[Role.staff, Role.admin]
     hours_source: HoursSource | None
-    actions: frozenset[QueueAction]
+    allowed_actions: frozenset[QueueAction]
 
 
 class QueueService:
@@ -100,8 +136,7 @@ class QueueService:
             NotFoundError: The queue does not exist.
             PermissionDeniedError: The actor is not a member of the course.
         """
-        row = await self._row(queue_id)
-        await self._access.require_role(actor, row.course_id, Role.student)
+        row = await self.load(actor, queue_id, QueueAction.read)
         role = await self._access.role_in(actor, row.course_id)
         actions = (await self._actions(actor, role, [row]))[row.id]
         if role is Role.staff or role is Role.admin:
@@ -111,14 +146,14 @@ class QueueService:
                 name=row.name,
                 role=role,
                 hours_source=row.hours_source,
-                actions=actions,
+                allowed_actions=actions,
             )
         return QueueForStudent(
             id=row.id,
             course_id=row.course_id,
             name=row.name,
             role=Role.student,
-            actions=actions,
+            allowed_actions=actions,
         )
 
     async def list_for_course(
@@ -137,7 +172,7 @@ class QueueService:
             NotFoundError: The course does not exist.
             PermissionDeniedError: The actor is not a member of the course.
         """
-        await self._courses.load(actor, course_id, CourseAction.read_queues)
+        await self._courses.load(actor, course_id, CourseAction.read)
         rows = list(
             await self._db.scalars(
                 select(models.Queue)
@@ -223,7 +258,7 @@ class QueueService:
         row = await self._row(queue_id)
         role = await self._access.role_in(actor, row.course_id)
         state = (await self._states(actor, role, [row]))[row.id]
-        _rule(action).check(actor, role, state, action.value)
+        action.value.check(actor, role, state, action.name)
         return row
 
     async def _row(self, queue_id: int) -> models.Queue:
@@ -251,14 +286,14 @@ class QueueService:
             row.id: frozenset(
                 action
                 for action in QueueAction
-                if _rule(action).allows(actor, role, states[row.id])
+                if action.value.allows(actor, role, states[row.id])
             )
             for row in rows
         }
 
     async def _states(
         self, actor: Actor, role: Role | None, rows: list[models.Queue]
-    ) -> dict[int, "_QueueState"]:
+    ) -> dict[int, _QueueState]:
         """Return the state of each queue that the rules decide from."""
         joined: set[int] = set()
         if is_student(actor, role) and not isinstance(actor, System):
@@ -279,63 +314,11 @@ class QueueService:
         }
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class _QueueState:
-    """What the rules of a queue decide from.
-
-    `joined` tells whether the actor has an open entry in the queue.
-    """
-
-    hours_source: HoursSource | None
-    joined: bool
-
-
-def _rule(action: QueueAction) -> Rule[_QueueState]:
-    """Return who may take an action on a queue, and in which states."""
-    match action:
-        case (
-            QueueAction.read_entries
-            | QueueAction.watch
-            | QueueAction.read_schedules
-        ):
-            rule = Rule[_QueueState](who=is_member)
-        case QueueAction.join:
-            rule = Rule[_QueueState](
-                who=is_student, when=lambda state: not state.joined
-            )
-        case QueueAction.add_schedule:
-            rule = Rule[_QueueState](
-                who=is_admin,
-                when=lambda state: (
-                    state.hours_source is not HoursSource.calendar
-                ),
-            )
-        case QueueAction.set_calendar:
-            rule = Rule[_QueueState](
-                who=is_admin,
-                when=lambda state: (
-                    state.hours_source is not HoursSource.schedules
-                ),
-            )
-        case (
-            QueueAction.read_calendar
-            | QueueAction.sync_calendar
-            | QueueAction.delete_calendar
-        ):
-            rule = Rule[_QueueState](
-                who=is_admin,
-                when=lambda state: state.hours_source is HoursSource.calendar,
-                refusal=NotFoundError,
-            )
-        case QueueAction.delete:
-            rule = Rule[_QueueState](who=is_admin)
-        case _:
-            assert_never(action)
-    return rule
-
-
 def _to_queue(row: models.Queue, actions: frozenset[QueueAction]) -> Queue:
     """Copy a queue row into a `Queue`, with what an actor may do to it."""
     return Queue(
-        id=row.id, course_id=row.course_id, name=row.name, actions=actions
+        id=row.id,
+        course_id=row.course_id,
+        name=row.name,
+        allowed_actions=actions,
     )

@@ -1,5 +1,6 @@
 """Who may take an action on a resource, and in which of its states."""
 
+import enum
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -13,13 +14,29 @@ from app.services.errors import (
 from app.services.system import System
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
+class Action(enum.Enum):
+    """The base of each resource's enum of actions.
+
+    Each member's value is its rule: who may take the action, and in which
+    states of the resource. Give each member a rule of its own: two members
+    with the same rule object are one member.
+    """
+
+    def __repr__(self) -> str:
+        """Name the action with its enum, such as `QueueAction.join`."""
+        return f"{type(self).__name__}.{self.name}"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True, eq=False)
 class Rule[S]:
     """Who may take an action on a resource, and in which states.
 
     `who` decides from the actor and their role in the resource's course.
     `when` decides from the resource's state. When `when` refuses, the
     action fails with `refusal`.
+
+    Two rules are equal only when they are the same object. Then two
+    actions with the same rule stay two members of their enum.
     """
 
     who: Callable[[Actor, Role | None], bool]

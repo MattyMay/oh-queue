@@ -98,9 +98,9 @@ async def test_reading_an_unknown_queue(
 
 
 MEMBER_LINKS = {
-    "read_entries": "GET /entries",
-    "watch": "GET /changes",
-    "read_schedules": "GET /schedules",
+    "entries": "GET /entries",
+    "changes": "GET /changes",
+    "schedules": "GET /schedules",
 }
 
 ADMIN_LINKS = {**MEMBER_LINKS, "delete": "DELETE "}
@@ -179,7 +179,7 @@ async def test_a_student_with_an_open_entry_is_not_offered_to_join(
     resp = await client.get(f"/api/v1/queues/{queue.id}")
 
     assert resp.json()["links"]["join"] is None
-    assert resp.json()["links"]["read_entries"] is not None
+    assert resp.json()["links"]["entries"] is not None
 
 
 async def test_the_queues_of_a_course_link_to_it_and_to_their_actions(

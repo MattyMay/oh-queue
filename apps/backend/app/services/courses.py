@@ -1,6 +1,4 @@
-import enum
 from dataclasses import dataclass
-from typing import assert_never
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
@@ -13,6 +11,7 @@ from app.core.roles import Role
 from app.services.access import AccessService, Actor
 from app.services.errors import ConflictError, NotFoundError
 from app.services.rules import (
+    Action,
     Rule,
     is_admin,
     is_member,
@@ -22,19 +21,19 @@ from app.services.system import System
 from app.services.users import User, find_or_add_row, to_user
 
 
-class CourseAction(enum.Enum):
-    """What a reader may do to a course."""
+class CourseAction(Action):
+    """What a reader may do to a course, and who may."""
 
-    read_queues = "read_queues"
-    add_queue = "add_queue"
-    add_member = "add_member"
-    delete = "delete"
+    read = Rule[None](who=is_member)
+    add_queue = Rule[None](who=is_admin)
+    add_member = Rule[None](who=is_admin)
+    delete = Rule[None](who=is_superuser)
 
 
-class UserAction(enum.Enum):
-    """What the signed-in user may do outside any course."""
+class UserAction(Action):
+    """What the signed-in user may do outside any course, and who may."""
 
-    create_course = "create_course"
+    create_course = Rule[None](who=is_superuser)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -47,7 +46,7 @@ class Course:
     id: int
     name: str
     timezone: ZoneInfo
-    actions: frozenset[CourseAction]
+    allowed_actions: frozenset[CourseAction]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -57,7 +56,7 @@ class CourseWithRole:
     id: int
     name: str
     role: Role
-    actions: frozenset[CourseAction]
+    allowed_actions: frozenset[CourseAction]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -68,7 +67,7 @@ class Courses:
     """
 
     courses: list[CourseWithRole]
-    actions: frozenset[UserAction]
+    allowed_actions: frozenset[UserAction]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -105,9 +104,8 @@ class CourseService:
             ConflictError: A course already has the name, in any letter
                 case.
         """
-        _user_rule(UserAction.create_course).check(
-            actor, None, None, UserAction.create_course.value
-        )
+        action = UserAction.create_course
+        action.value.check(actor, None, None, action.name)
         row = await self._db.scalar(
             insert(models.Course)
             .values(name=name, timezone=timezone.key)
@@ -142,10 +140,10 @@ class CourseService:
         )
         return Courses(
             courses=[_with_role(row, actor, roles[row.id]) for row in rows],
-            actions=frozenset(
+            allowed_actions=frozenset(
                 action
                 for action in UserAction
-                if _user_rule(action).allows(actor, None, None)
+                if action.value.allows(actor, None, None)
             ),
         )
 
@@ -163,8 +161,7 @@ class CourseService:
             NotFoundError: The course does not exist.
             PermissionDeniedError: The actor is not a member of the course.
         """
-        row = await self._row(course_id)
-        await self._access.require_role(actor, course_id, Role.student)
+        row = await self.load(actor, course_id, CourseAction.read)
         return _to_course(
             row, actor, await self._access.role_in(actor, course_id)
         )
@@ -278,7 +275,7 @@ class CourseService:
         """
         row = await self._row(course_id)
         role = await self._access.role_in(actor, course_id)
-        _rule(action).check(actor, role, None, action.value)
+        action.value.check(actor, role, None, action.name)
         return row
 
     async def _row(self, course_id: int) -> models.Course:
@@ -295,36 +292,12 @@ def _user_id(actor: Actor) -> int | None:
     return None if isinstance(actor, System) else actor.id
 
 
-def _rule(action: CourseAction) -> Rule[None]:
-    """Return who may take an action on a course."""
-    match action:
-        case CourseAction.read_queues:
-            rule = Rule[None](who=is_member)
-        case CourseAction.add_queue | CourseAction.add_member:
-            rule = Rule[None](who=is_admin)
-        case CourseAction.delete:
-            rule = Rule[None](who=is_superuser)
-        case _:
-            assert_never(action)
-    return rule
-
-
-def _user_rule(action: UserAction) -> Rule[None]:
-    """Return who may take an action outside any course."""
-    match action:
-        case UserAction.create_course:
-            rule = Rule[None](who=is_superuser)
-        case _:
-            assert_never(action)
-    return rule
-
-
 def _actions(actor: Actor, role: Role | None) -> frozenset[CourseAction]:
     """Return what an actor with a role may do to a course."""
     return frozenset(
         action
         for action in CourseAction
-        if _rule(action).allows(actor, role, None)
+        if action.value.allows(actor, role, None)
     )
 
 
@@ -334,12 +307,15 @@ def _to_course(row: models.Course, actor: Actor, role: Role | None) -> Course:
         id=row.id,
         name=row.name,
         timezone=ZoneInfo(row.timezone),
-        actions=_actions(actor, role),
+        allowed_actions=_actions(actor, role),
     )
 
 
 def _with_role(row: models.Course, actor: Actor, role: Role) -> CourseWithRole:
     """Copy a course row and a role into a `CourseWithRole`."""
     return CourseWithRole(
-        id=row.id, name=row.name, role=role, actions=_actions(actor, role)
+        id=row.id,
+        name=row.name,
+        role=role,
+        allowed_actions=_actions(actor, role),
     )

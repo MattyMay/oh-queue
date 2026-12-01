@@ -14,7 +14,7 @@ from tests.build import queue_service
 
 async def test_load_finds_no_missing_queue(db: AsyncSession) -> None:
     with pytest.raises(NotFoundError):
-        await queue_service(db).load(SYSTEM, 1, QueueAction.read_entries)
+        await queue_service(db).load(SYSTEM, 1, QueueAction.read)
 
 
 async def test_load_refuses_a_non_member(db: AsyncSession) -> None:
@@ -22,7 +22,7 @@ async def test_load_refuses_a_non_member(db: AsyncSession) -> None:
     user = await _add_user(db)
 
     with pytest.raises(PermissionDeniedError):
-        await queue_service(db).load(user, queue_id, QueueAction.read_entries)
+        await queue_service(db).load(user, queue_id, QueueAction.read)
 
 
 async def test_load_gives_the_queue_and_its_course_to_a_member(
@@ -38,7 +38,7 @@ async def test_load_gives_the_queue_and_its_course_to_a_member(
     )
     await db.commit()
 
-    row = await queue_service(db).load(user, queue_id, QueueAction.read_entries)
+    row = await queue_service(db).load(user, queue_id, QueueAction.read)
 
     assert row.id == queue_id
     assert row.course.timezone == "America/Detroit"

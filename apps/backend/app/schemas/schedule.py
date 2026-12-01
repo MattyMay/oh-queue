@@ -1,6 +1,6 @@
 from collections.abc import Iterable
 from datetime import timedelta
-from typing import Annotated, Self, assert_never
+from typing import Annotated, Self
 
 from pydantic import (
     BaseModel,
@@ -11,7 +11,8 @@ from pydantic import (
 )
 
 from app.core.recurrence import Recurrence
-from app.schemas.link import LinkPublic, Method, Paths, link, offer
+from app.schemas import endpoints
+from app.schemas.link import AllowedActions, LinkPublic
 from app.services.schedules import Schedule, ScheduleAction
 
 WallTime = Annotated[
@@ -70,8 +71,7 @@ class ScheduleUpdate(ScheduleBase):
 class ScheduleLinksPublic(BaseModel):
     """The requests the reader may send about a schedule now.
 
-    There is one link for each `ScheduleAction`, with the action's name. It
-    is null when the reader may not take the action now.
+    An action's link is null when the reader may not take it now.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -84,36 +84,22 @@ class ScheduleLinksPublic(BaseModel):
     delete: LinkPublic | None
 
     @classmethod
-    def of(cls, schedule: Schedule, paths: Paths) -> Self:
+    def of(cls, schedule: Schedule) -> Self:
         """Build the links of a schedule, from what the reader may do."""
-
-        def to(action: ScheduleAction) -> LinkPublic | None:
-            return offer(
-                paths,
-                schedule.actions,
-                action,
-                _schedule_route(action),
-                schedule_id=schedule.id,
-            )
-
+        allowed = AllowedActions(schedule.allowed_actions)
+        schedule_id = schedule.id
         return cls(
-            self=link(paths, "read_queue_schedule", schedule_id=schedule.id),
-            queue=link(paths, "read_queue", queue_id=schedule.queue_id),
-            change=to(ScheduleAction.change),
-            delete=to(ScheduleAction.delete),
+            self=endpoints.read_queue_schedule(schedule_id=schedule_id),
+            queue=endpoints.read_queue(queue_id=schedule.queue_id),
+            change=allowed.link(
+                ScheduleAction.change,
+                endpoints.update_queue_schedule(schedule_id=schedule_id),
+            ),
+            delete=allowed.link(
+                ScheduleAction.delete,
+                endpoints.delete_queue_schedule(schedule_id=schedule_id),
+            ),
         )
-
-
-def _schedule_route(action: ScheduleAction) -> tuple[str, Method]:
-    """Return the name and the method of the route that takes an action."""
-    match action:
-        case ScheduleAction.change:
-            route = "update_queue_schedule", "PUT"
-        case ScheduleAction.delete:
-            route = "delete_queue_schedule", "DELETE"
-        case _:
-            assert_never(action)
-    return route
 
 
 class SchedulePublic(BaseModel):
@@ -127,7 +113,7 @@ class SchedulePublic(BaseModel):
     links: ScheduleLinksPublic
 
     @classmethod
-    def of(cls, schedule: Schedule, paths: Paths) -> Self:
+    def of(cls, schedule: Schedule) -> Self:
         """Build the public form of a schedule."""
         return cls(
             id=schedule.id,
@@ -135,7 +121,7 @@ class SchedulePublic(BaseModel):
             rule=schedule.rule,
             starts_at=schedule.starts_at,
             duration=schedule.duration,
-            links=ScheduleLinksPublic.of(schedule, paths),
+            links=ScheduleLinksPublic.of(schedule),
         )
 
 
@@ -153,14 +139,12 @@ class SchedulesPublic(BaseModel):
     links: SchedulesLinksPublic
 
     @classmethod
-    def of(
-        cls, schedules: Iterable[Schedule], queue_id: int, paths: Paths
-    ) -> Self:
+    def of(cls, schedules: Iterable[Schedule], queue_id: int) -> Self:
         """Build the public form of the schedules of a queue."""
         return cls(
-            data=[SchedulePublic.of(schedule, paths) for schedule in schedules],
+            data=[SchedulePublic.of(schedule) for schedule in schedules],
             links=SchedulesLinksPublic(
-                self=link(paths, "list_queue_schedules", queue_id=queue_id),
-                queue=link(paths, "read_queue", queue_id=queue_id),
+                self=endpoints.list_queue_schedules(queue_id=queue_id),
+                queue=endpoints.read_queue(queue_id=queue_id),
             ),
         )

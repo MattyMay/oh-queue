@@ -1,5 +1,5 @@
 from collections.abc import Iterable
-from typing import Annotated, Literal, Self, assert_never
+from typing import Annotated, Literal, Self
 
 from pydantic import (
     BaseModel,
@@ -11,7 +11,8 @@ from pydantic import (
 
 from app.core.hours import HoursSource
 from app.core.roles import Role
-from app.schemas.link import LinkPublic, Method, Paths, link, offer
+from app.schemas import endpoints
+from app.schemas.link import AllowedActions, LinkPublic
 from app.services.queues import (
     Queue,
     QueueAction,
@@ -33,20 +34,19 @@ class QueueCreate(BaseModel):
 class QueueLinksPublic(BaseModel):
     """The requests the reader may send about a queue now.
 
-    There is one link for each `QueueAction`, with the action's name. It is
-    null when the reader may not take the action now.
+    An action's link is null when the reader may not take it now.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)
 
     self: LinkPublic
     course: LinkPublic
-    read_entries: LinkPublic | None
-    watch: LinkPublic | None
+    entries: LinkPublic
+    changes: LinkPublic
     """Stream a signal each time the queue may have changed."""
+    schedules: LinkPublic
     join: LinkPublic | None
     """Add an entry. The body is an `EntryCreate`."""
-    read_schedules: LinkPublic | None
     add_schedule: LinkPublic | None
     """Add a schedule. The body is a `ScheduleCreate`."""
     read_calendar: LinkPublic | None
@@ -58,64 +58,44 @@ class QueueLinksPublic(BaseModel):
     delete: LinkPublic | None
 
     @classmethod
-    def of(
-        cls,
-        queue: Queue | QueueForStudent | QueueForStaff,
-        paths: Paths,
-    ) -> Self:
+    def of(cls, queue: Queue | QueueForStudent | QueueForStaff) -> Self:
         """Build the links of a queue, from what the reader may do to it."""
-
-        def to(action: QueueAction) -> LinkPublic | None:
-            return offer(
-                paths,
-                queue.actions,
-                action,
-                _queue_route(action),
-                queue_id=queue.id,
-            )
-
+        allowed = AllowedActions(queue.allowed_actions)
+        queue_id = queue.id
         return cls(
-            self=link(paths, "read_queue", queue_id=queue.id),
-            course=link(paths, "read_course", course_id=queue.course_id),
-            read_entries=to(QueueAction.read_entries),
-            watch=to(QueueAction.watch),
-            join=to(QueueAction.join),
-            read_schedules=to(QueueAction.read_schedules),
-            add_schedule=to(QueueAction.add_schedule),
-            read_calendar=to(QueueAction.read_calendar),
-            set_calendar=to(QueueAction.set_calendar),
-            sync_calendar=to(QueueAction.sync_calendar),
-            delete_calendar=to(QueueAction.delete_calendar),
-            delete=to(QueueAction.delete),
+            self=endpoints.read_queue(queue_id=queue_id),
+            course=endpoints.read_course(course_id=queue.course_id),
+            entries=endpoints.list_entries(queue_id=queue_id),
+            changes=endpoints.watch_queue(queue_id=queue_id),
+            join=allowed.link(
+                QueueAction.join, endpoints.join_queue(queue_id=queue_id)
+            ),
+            schedules=endpoints.list_queue_schedules(queue_id=queue_id),
+            add_schedule=allowed.link(
+                QueueAction.add_schedule,
+                endpoints.create_queue_schedule(queue_id=queue_id),
+            ),
+            read_calendar=allowed.link(
+                QueueAction.read_calendar,
+                endpoints.read_queue_calendar(queue_id=queue_id),
+            ),
+            set_calendar=allowed.link(
+                QueueAction.set_calendar,
+                endpoints.update_queue_calendar(queue_id=queue_id),
+            ),
+            sync_calendar=allowed.link(
+                QueueAction.sync_calendar,
+                endpoints.sync_queue_calendar(queue_id=queue_id),
+            ),
+            delete_calendar=allowed.link(
+                QueueAction.delete_calendar,
+                endpoints.delete_queue_calendar(queue_id=queue_id),
+            ),
+            delete=allowed.link(
+                QueueAction.delete,
+                endpoints.delete_queue(queue_id=queue_id),
+            ),
         )
-
-
-def _queue_route(action: QueueAction) -> tuple[str, Method]:
-    """Return the name and the method of the route that takes an action."""
-    match action:
-        case QueueAction.read_entries:
-            route = "list_entries", "GET"
-        case QueueAction.watch:
-            route = "watch_queue", "GET"
-        case QueueAction.join:
-            route = "join_queue", "POST"
-        case QueueAction.read_schedules:
-            route = "list_queue_schedules", "GET"
-        case QueueAction.add_schedule:
-            route = "create_queue_schedule", "POST"
-        case QueueAction.read_calendar:
-            route = "read_queue_calendar", "GET"
-        case QueueAction.set_calendar:
-            route = "update_queue_calendar", "PUT"
-        case QueueAction.sync_calendar:
-            route = "sync_queue_calendar", "POST"
-        case QueueAction.delete_calendar:
-            route = "delete_queue_calendar", "DELETE"
-        case QueueAction.delete:
-            route = "delete_queue", "DELETE"
-        case _:
-            assert_never(action)
-    return route
 
 
 class QueuePublic(BaseModel):
@@ -127,13 +107,13 @@ class QueuePublic(BaseModel):
     links: QueueLinksPublic
 
     @classmethod
-    def of(cls, queue: Queue, paths: Paths) -> Self:
+    def of(cls, queue: Queue) -> Self:
         """Build the public form of a queue."""
         return cls(
             id=queue.id,
             course_id=queue.course_id,
             name=queue.name,
-            links=QueueLinksPublic.of(queue, paths),
+            links=QueueLinksPublic.of(queue),
         )
 
 
@@ -151,13 +131,13 @@ class QueuesPublic(BaseModel):
     links: QueuesLinksPublic
 
     @classmethod
-    def of(cls, queues: Iterable[Queue], course_id: int, paths: Paths) -> Self:
+    def of(cls, queues: Iterable[Queue], course_id: int) -> Self:
         """Build the public form of the queues of a course."""
         return cls(
-            data=[QueuePublic.of(queue, paths) for queue in queues],
+            data=[QueuePublic.of(queue) for queue in queues],
             links=QueuesLinksPublic(
-                self=link(paths, "list_queues", course_id=course_id),
-                course=link(paths, "read_course", course_id=course_id),
+                self=endpoints.list_queues(course_id=course_id),
+                course=endpoints.read_course(course_id=course_id),
             ),
         )
 
@@ -175,14 +155,14 @@ class QueueForStudentPublic(BaseModel):
     links: QueueLinksPublic
 
     @classmethod
-    def of(cls, queue: QueueForStudent, paths: Paths) -> Self:
+    def of(cls, queue: QueueForStudent) -> Self:
         """Build the public form of a queue a student sees."""
         return cls(
             id=queue.id,
             course_id=queue.course_id,
             name=queue.name,
             role=queue.role,
-            links=QueueLinksPublic.of(queue, paths),
+            links=QueueLinksPublic.of(queue),
         )
 
 
@@ -201,7 +181,7 @@ class QueueForStaffPublic(BaseModel):
     links: QueueLinksPublic
 
     @classmethod
-    def of(cls, queue: QueueForStaff, paths: Paths) -> Self:
+    def of(cls, queue: QueueForStaff) -> Self:
         """Build the public form of a queue that staff or an admin sees."""
         return cls(
             id=queue.id,
@@ -209,7 +189,7 @@ class QueueForStaffPublic(BaseModel):
             name=queue.name,
             role=queue.role,
             hours_source=queue.hours_source,
-            links=QueueLinksPublic.of(queue, paths),
+            links=QueueLinksPublic.of(queue),
         )
 
 
@@ -224,11 +204,11 @@ class QueueForRolePublic(
     """A queue, with what the reader's role in its course may see."""
 
     @classmethod
-    def of(cls, queue: QueueForStudent | QueueForStaff, paths: Paths) -> Self:
+    def of(cls, queue: QueueForStudent | QueueForStaff) -> Self:
         """Build the public form of a queue, for the reader's role."""
         if isinstance(queue, QueueForStudent):
-            return cls(QueueForStudentPublic.of(queue, paths))
-        return cls(QueueForStaffPublic.of(queue, paths))
+            return cls(QueueForStudentPublic.of(queue))
+        return cls(QueueForStaffPublic.of(queue))
 
 
 class QueueChangePublic(BaseModel):

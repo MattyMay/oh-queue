@@ -1,6 +1,6 @@
 """Entries in queues. Students join and leave; staff help and close them."""
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Response, status
 
 from app.api.deps import CurrentUser, Entries
 from app.api.responses import (
@@ -10,7 +10,7 @@ from app.api.responses import (
     NOT_FOUND,
     UNAUTHORIZED,
 )
-from app.api.urls import Urls
+from app.schemas import endpoints
 from app.schemas.entry import (
     ClosureCreate,
     EntriesForRolePublic,
@@ -40,7 +40,7 @@ async def join_queue(
     body: EntryCreate,
     user: CurrentUser,
     entries: Entries,
-    urls: Urls,
+    response: Response,
 ) -> EntryPublic:
     """Add an entry for the reader to the end of a queue.
 
@@ -48,8 +48,8 @@ async def join_queue(
     an open entry in the queue.
     """
     entry = await entries.join(user, queue_id, body.description)
-    urls.locate("read_entry", entry_id=entry.id)
-    return EntryPublic.of(entry, urls)
+    response.headers["Location"] = endpoints.read_entry(entry_id=entry.id).href
+    return EntryPublic.of(entry)
 
 
 @router.get(
@@ -57,7 +57,7 @@ async def join_queue(
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
 )
 async def list_entries(
-    queue_id: int, user: CurrentUser, entries: Entries, urls: Urls
+    queue_id: int, user: CurrentUser, entries: Entries
 ) -> EntriesForRolePublic:
     """Return the open entries of a queue, in queue order.
 
@@ -66,7 +66,7 @@ async def list_entries(
     wait, and only their own entry, with its place.
     """
     return EntriesForRolePublic.of(
-        await entries.list_for_queue(user, queue_id), queue_id, urls
+        await entries.list_for_queue(user, queue_id), queue_id
     )
 
 
@@ -74,10 +74,10 @@ async def list_entries(
     "/entries/{entry_id}", responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND}
 )
 async def read_entry(
-    entry_id: int, user: CurrentUser, entries: Entries, urls: Urls
+    entry_id: int, user: CurrentUser, entries: Entries
 ) -> EntryPublic:
     """Return an entry. Its student, and staff and admins of the course only."""
-    return EntryPublic.of(await entries.get(user, entry_id), urls)
+    return EntryPublic.of(await entries.get(user, entry_id))
 
 
 @router.patch(
@@ -89,15 +89,12 @@ async def edit_entry(
     body: EntryUpdate,
     user: CurrentUser,
     entries: Entries,
-    urls: Urls,
 ) -> EntryPublic:
     """Change a waiting entry. It keeps its place.
 
     The entry's student only. It answers 409 when the entry is not waiting.
     """
-    return EntryPublic.of(
-        await entries.edit(user, entry_id, body.description), urls
-    )
+    return EntryPublic.of(await entries.edit(user, entry_id, body.description))
 
 
 @router.post(
@@ -105,14 +102,14 @@ async def edit_entry(
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND, **CONFLICT},
 )
 async def start_help(
-    entry_id: int, user: CurrentUser, entries: Entries, urls: Urls
+    entry_id: int, user: CurrentUser, entries: Entries
 ) -> EntryPublic:
     """Start to help a waiting entry. The reader becomes its helper.
 
     Staff and admins of the course only. It answers 409 when the entry is
     not waiting.
     """
-    return EntryPublic.of(await entries.start_help(user, entry_id), urls)
+    return EntryPublic.of(await entries.start_help(user, entry_id))
 
 
 @router.delete(
@@ -120,14 +117,14 @@ async def start_help(
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND, **CONFLICT},
 )
 async def stop_help(
-    entry_id: int, user: CurrentUser, entries: Entries, urls: Urls
+    entry_id: int, user: CurrentUser, entries: Entries
 ) -> EntryPublic:
     """Put an entry that is being helped back to waiting, in its place.
 
     Staff and admins of the course only. It answers 409 when the entry is
     not being helped.
     """
-    return EntryPublic.of(await entries.stop_help(user, entry_id), urls)
+    return EntryPublic.of(await entries.stop_help(user, entry_id))
 
 
 @router.post(
@@ -139,7 +136,6 @@ async def hand_off_entry(
     body: HandOffCreate,
     user: CurrentUser,
     entries: Entries,
-    urls: Urls,
 ) -> EntryPublic:
     """Pass an entry that is being helped to another staff member.
 
@@ -148,7 +144,7 @@ async def hand_off_entry(
     being helped.
     """
     return EntryPublic.of(
-        await entries.hand_off(user, entry_id, body.helper_id), urls
+        await entries.hand_off(user, entry_id, body.helper_id)
     )
 
 
@@ -157,14 +153,14 @@ async def hand_off_entry(
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND, **CONFLICT},
 )
 async def leave_entry(
-    entry_id: int, user: CurrentUser, entries: Entries, urls: Urls
+    entry_id: int, user: CurrentUser, entries: Entries
 ) -> EntryPublic:
     """Close an open entry as `left`.
 
     The entry's student only. It answers 409 when the entry is already
     closed.
     """
-    return EntryPublic.of(await entries.leave(user, entry_id), urls)
+    return EntryPublic.of(await entries.leave(user, entry_id))
 
 
 @router.post(
@@ -176,16 +172,13 @@ async def close_entry(
     body: ClosureCreate,
     user: CurrentUser,
     entries: Entries,
-    urls: Urls,
 ) -> EntryPublic:
     """Close an open entry, with how it closed.
 
     Staff and admins of the course only. It answers 409 when the entry is
     already closed.
     """
-    return EntryPublic.of(
-        await entries.close(user, entry_id, body.outcome), urls
-    )
+    return EntryPublic.of(await entries.close(user, entry_id, body.outcome))
 
 
 @router.put(
@@ -193,14 +186,14 @@ async def close_entry(
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND, **CONFLICT},
 )
 async def pin_entry(
-    entry_id: int, user: CurrentUser, entries: Entries, urls: Urls
+    entry_id: int, user: CurrentUser, entries: Entries
 ) -> EntryPublic:
     """Pin an open entry to the top of its queue.
 
     Staff and admins of the course only. A pinned entry stays pinned. It
     answers 409 when the entry is closed.
     """
-    return EntryPublic.of(await entries.pin(user, entry_id, pinned=True), urls)
+    return EntryPublic.of(await entries.pin(user, entry_id, pinned=True))
 
 
 @router.delete(
@@ -208,14 +201,14 @@ async def pin_entry(
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND, **CONFLICT},
 )
 async def unpin_entry(
-    entry_id: int, user: CurrentUser, entries: Entries, urls: Urls
+    entry_id: int, user: CurrentUser, entries: Entries
 ) -> EntryPublic:
     """Take the pin off an open entry.
 
     Staff and admins of the course only. An entry that is not pinned stays
     so. It answers 409 when the entry is closed.
     """
-    return EntryPublic.of(await entries.pin(user, entry_id, pinned=False), urls)
+    return EntryPublic.of(await entries.pin(user, entry_id, pinned=False))
 
 
 @router.get(
@@ -223,12 +216,10 @@ async def unpin_entry(
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
 )
 async def list_entry_events(
-    entry_id: int, user: CurrentUser, entries: Entries, urls: Urls
+    entry_id: int, user: CurrentUser, entries: Entries
 ) -> EntryEventsPublic:
     """Return each change to an entry, the earliest first.
 
     Staff and admins of the course only.
     """
-    return EntryEventsPublic.of(
-        await entries.history(user, entry_id), entry_id, urls
-    )
+    return EntryEventsPublic.of(await entries.history(user, entry_id), entry_id)

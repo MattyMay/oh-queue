@@ -1,8 +1,6 @@
-import enum
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import assert_never
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import ColumnElement, and_, delete, not_, select, true
@@ -14,14 +12,15 @@ from app.core.recurrence import Occurrence, Recurrence
 from app.services.access import AccessService, Actor
 from app.services.errors import ConflictError, NotFoundError
 from app.services.queues import QueueAction, QueueService
-from app.services.rules import Rule, is_admin
+from app.services.rules import Action, Rule, is_admin, is_member
 
 
-class ScheduleAction(enum.Enum):
-    """What a reader may do to a schedule."""
+class ScheduleAction(Action):
+    """What a reader may do to a schedule, and who may."""
 
-    change = "change"
-    delete = "delete"
+    read = Rule[None](who=is_member)
+    change = Rule[None](who=is_admin)
+    delete = Rule[None](who=is_admin)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -37,7 +36,7 @@ class Schedule:
     rule: str
     starts_at: datetime
     duration: timedelta
-    actions: frozenset[ScheduleAction]
+    allowed_actions: frozenset[ScheduleAction]
 
 
 class ScheduleService:
@@ -70,9 +69,7 @@ class ScheduleService:
             NotFoundError: The queue does not exist.
             PermissionDeniedError: The actor is not a member of the course.
         """
-        queue = await self._queues.load(
-            actor, queue_id, QueueAction.read_schedules
-        )
+        queue = await self._queues.load(actor, queue_id, QueueAction.read)
         rows = await self._db.scalars(
             select(models.QueueSchedule)
             .where(models.QueueSchedule.queue_id == queue.id)
@@ -95,10 +92,7 @@ class ScheduleService:
             NotFoundError: The schedule does not exist.
             PermissionDeniedError: The actor is not a member of the course.
         """
-        row = await self._row(schedule_id)
-        queue = await self._queues.load(
-            actor, row.queue_id, QueueAction.read_schedules
-        )
+        row, queue = await self._permit(actor, schedule_id, ScheduleAction.read)
         return _to_schedule(row, await self._actions(actor, queue))
 
     async def create(
@@ -285,11 +279,9 @@ class ScheduleService:
             PermissionDeniedError: The rule refuses the actor.
         """
         row = await self._row(schedule_id)
-        queue = await self._queues.load(
-            actor, row.queue_id, QueueAction.read_schedules
-        )
+        queue = await self._queues.load(actor, row.queue_id, QueueAction.read)
         role = await self._access.role_in(actor, queue.course_id)
-        _rule(action).check(actor, role, None, action.value)
+        action.value.check(actor, role, None, action.name)
         return row, queue
 
     async def _actions(
@@ -300,7 +292,7 @@ class ScheduleService:
         return frozenset(
             action
             for action in ScheduleAction
-            if _rule(action).allows(actor, role, None)
+            if action.value.allows(actor, role, None)
         )
 
     async def _row(self, schedule_id: int) -> models.QueueSchedule:
@@ -338,16 +330,6 @@ def _first_overlap(
     return None
 
 
-def _rule(action: ScheduleAction) -> Rule[None]:
-    """Return who may take an action on a schedule."""
-    match action:
-        case ScheduleAction.change | ScheduleAction.delete:
-            rule = Rule[None](who=is_admin)
-        case _:
-            assert_never(action)
-    return rule
-
-
 def _to_schedule(
     row: models.QueueSchedule, actions: frozenset[ScheduleAction]
 ) -> Schedule:
@@ -358,5 +340,5 @@ def _to_schedule(
         rule=row.rule,
         starts_at=row.starts_at,
         duration=row.duration,
-        actions=actions,
+        allowed_actions=actions,
     )

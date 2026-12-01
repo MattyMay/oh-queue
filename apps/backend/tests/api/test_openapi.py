@@ -1,14 +1,7 @@
-from enum import Enum
 from typing import Any
-
-import pytest
 
 from app.core.security import SESSION_COOKIE_NAME
 from app.main import app
-from app.services.courses import CourseAction, UserAction
-from app.services.entries import EntryAction
-from app.services.queues import QueueAction
-from app.services.schedules import ScheduleAction
 
 
 def test_operation_ids_are_unique() -> None:
@@ -24,27 +17,6 @@ def test_operations_that_read_the_session_declare_401() -> None:
     assert signed_in
     for operation in signed_in:
         assert "401" in operation["responses"], operation["operationId"]
-
-
-@pytest.mark.parametrize(
-    ("schema", "actions", "navigation"),
-    [
-        ("EntryLinksPublic", EntryAction, {"self", "queue"}),
-        ("QueueLinksPublic", QueueAction, {"self", "course"}),
-        ("ScheduleLinksPublic", ScheduleAction, {"self", "queue"}),
-        ("CourseLinksPublic", CourseAction, {"self"}),
-        ("CoursesLinksPublic", UserAction, {"self"}),
-    ],
-)
-def test_links_have_one_link_for_each_action(
-    schema: str, actions: type[Enum], navigation: set[str]
-) -> None:
-    links = app.openapi()["components"]["schemas"][schema]
-
-    assert set(links["properties"]) == navigation | {
-        action.value for action in actions
-    }
-    assert set(links["required"]) == set(links["properties"])
 
 
 def operations() -> list[dict[str, Any]]:

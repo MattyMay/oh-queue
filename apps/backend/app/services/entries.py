@@ -1,8 +1,7 @@
-import enum
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal, assert_never
+from typing import Literal
 
 from sqlalchemy import ColumnElement, Select, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
@@ -25,22 +24,83 @@ from app.services.errors import (
     PermissionDeniedError,
 )
 from app.services.queues import QueueAction, QueueService
+from app.services.rules import Action
 from app.services.system import System
 from app.services.users import User, to_user
 
 
-class EntryAction(enum.Enum):
-    """What a reader may do to an entry."""
+def _is_student(actor: Actor, _role: Role | None, row: models.Entry) -> bool:
+    """Tell whether the actor is the entry's student."""
+    return _user_id(actor) == row.student_id
 
-    edit = "edit"
-    leave = "leave"
-    start_help = "start_help"
-    stop_help = "stop_help"
-    hand_off = "hand_off"
-    close = "close"
-    pin = "pin"
-    unpin = "unpin"
-    read_events = "read_events"
+
+def _is_staff(_actor: Actor, role: Role | None, _row: models.Entry) -> bool:
+    """Tell whether the actor is staff or an admin of the entry's course."""
+    return role is not None and role.includes(Role.staff)
+
+
+def _is_staff_person(
+    actor: Actor, role: Role | None, row: models.Entry
+) -> bool:
+    """Tell whether the actor is a person who is staff of the course."""
+    return not isinstance(actor, System) and _is_staff(actor, role, row)
+
+
+def _is_student_or_staff(
+    actor: Actor, role: Role | None, row: models.Entry
+) -> bool:
+    """Tell whether the actor is the entry's student, or staff of the course."""
+    return _is_student(actor, role, row) or _is_staff(actor, role, row)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True, eq=False)
+class _Rule:
+    """Who may take an action on an entry, and in which states.
+
+    `who` decides from the actor, their role in the course, and the entry.
+    The entry must have one of `statuses`. When `pinned` is set, the entry
+    must also be pinned, or not, to match.
+    """
+
+    who: Callable[[Actor, Role | None, models.Entry], bool]
+    statuses: frozenset[EntryStatus]
+    pinned: bool | None = None
+
+    def allows(self, row: models.Entry) -> bool:
+        """Tell whether the entry's state allows the action."""
+        return row.status in self.statuses and (
+            self.pinned is None or row.pinned is self.pinned
+        )
+
+    def where(self) -> list[ColumnElement[bool]]:
+        """Return the conditions on an entry's row that allow the action."""
+        conditions: list[ColumnElement[bool]] = [
+            models.Entry.status.in_(self.statuses)
+        ]
+        if self.pinned is not None:
+            conditions.append(models.Entry.pinned.is_(self.pinned))
+        return conditions
+
+
+_WAITING = frozenset({EntryStatus.waiting})
+_HELPED = frozenset({EntryStatus.being_helped})
+_OPEN = _WAITING | _HELPED
+_ANY = frozenset(EntryStatus)
+
+
+class EntryAction(Action):
+    """What a reader may do to an entry, who may, and in which states."""
+
+    read = _Rule(who=_is_student_or_staff, statuses=_ANY)
+    edit = _Rule(who=_is_student, statuses=_WAITING)
+    leave = _Rule(who=_is_student, statuses=_OPEN)
+    start_help = _Rule(who=_is_staff_person, statuses=_WAITING)
+    stop_help = _Rule(who=_is_staff, statuses=_HELPED)
+    hand_off = _Rule(who=_is_staff, statuses=_HELPED)
+    close = _Rule(who=_is_staff, statuses=_OPEN)
+    pin = _Rule(who=_is_staff, statuses=_OPEN, pinned=False)
+    unpin = _Rule(who=_is_staff, statuses=_OPEN, pinned=True)
+    read_events = _Rule(who=_is_staff, statuses=_ANY)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -62,7 +122,7 @@ class Entry:
     pinned: bool
     priority: int
     joined_at: datetime
-    actions: frozenset[EntryAction]
+    allowed_actions: frozenset[EntryAction]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -182,9 +242,7 @@ class EntryService:
             NotFoundError: The queue does not exist.
             PermissionDeniedError: The actor is not a member of the course.
         """
-        queue = await self._queues.load(
-            actor, queue_id, QueueAction.read_entries
-        )
+        queue = await self._queues.load(actor, queue_id, QueueAction.read)
         role = await self._access.role_in(actor, queue.course_id)
         rows = list(
             await self._db.scalars(
@@ -227,10 +285,7 @@ class EntryService:
             PermissionDeniedError: The actor is not the entry's student, and
                 not staff of the course.
         """
-        row, role = await self._load(actor, entry_id)
-        if not (_is_student(actor, role, row) or _is_staff(actor, role, row)):
-            msg = "Only the entry's student and staff may read it"
-            raise PermissionDeniedError(msg)
+        await self._permit(actor, entry_id, EntryAction.read)
         return await self._read(actor, entry_id)
 
     async def edit(
@@ -474,8 +529,8 @@ class EntryService:
             PermissionDeniedError: The rule refuses the actor.
         """
         row, role = await self._load(actor, entry_id)
-        if not _rule(action).who(actor, role, row):
-            msg = f"You may not {action.value} this entry"
+        if not action.value.who(actor, role, row):
+            msg = f"You may not {action.name} this entry"
             raise PermissionDeniedError(msg)
         return row
 
@@ -514,7 +569,7 @@ class EntryService:
         """
         changed = await self._db.scalar(
             update(models.Entry)
-            .where(models.Entry.id == row.id, *_rule(action).where())
+            .where(models.Entry.id == row.id, *action.value.where())
             .values(**values, updated_at=func.now())
             .returning(models.Entry.id)
         )
@@ -603,7 +658,7 @@ def _to_entry(row: models.Entry, actor: Actor, role: Role | None) -> Entry:
         pinned=row.pinned,
         priority=row.priority,
         joined_at=row.created_at,
-        actions=_actions(row, actor, role),
+        allowed_actions=_actions(row, actor, role),
     )
 
 
@@ -614,84 +669,8 @@ def _actions(
     return frozenset(
         action
         for action in EntryAction
-        if _rule(action).who(actor, role, row) and _rule(action).allows(row)
+        if action.value.who(actor, role, row) and action.value.allows(row)
     )
-
-
-def _is_student(actor: Actor, _role: Role | None, row: models.Entry) -> bool:
-    """Tell whether the actor is the entry's student."""
-    return _user_id(actor) == row.student_id
-
-
-def _is_staff(_actor: Actor, role: Role | None, _row: models.Entry) -> bool:
-    """Tell whether the actor is staff or an admin of the entry's course."""
-    return role is not None and role.includes(Role.staff)
-
-
-def _is_staff_person(
-    actor: Actor, role: Role | None, row: models.Entry
-) -> bool:
-    """Tell whether the actor is a person who is staff of the course."""
-    return not isinstance(actor, System) and _is_staff(actor, role, row)
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class _Rule:
-    """Who may take an action on an entry, and in which states.
-
-    `who` decides from the actor, their role in the course, and the entry.
-    The entry must have one of `statuses`. When `pinned` is set, the entry
-    must also be pinned, or not, to match.
-    """
-
-    who: Callable[[Actor, Role | None, models.Entry], bool]
-    statuses: frozenset[EntryStatus]
-    pinned: bool | None = None
-
-    def allows(self, row: models.Entry) -> bool:
-        """Tell whether the entry's state allows the action."""
-        return row.status in self.statuses and (
-            self.pinned is None or row.pinned is self.pinned
-        )
-
-    def where(self) -> list[ColumnElement[bool]]:
-        """Return the conditions on an entry's row that allow the action."""
-        conditions: list[ColumnElement[bool]] = [
-            models.Entry.status.in_(self.statuses)
-        ]
-        if self.pinned is not None:
-            conditions.append(models.Entry.pinned.is_(self.pinned))
-        return conditions
-
-
-_WAITING = frozenset({EntryStatus.waiting})
-_HELPED = frozenset({EntryStatus.being_helped})
-_OPEN = _WAITING | _HELPED
-_ANY = frozenset(EntryStatus)
-
-
-def _rule(action: EntryAction) -> _Rule:
-    """Return who may take an action on an entry, and in which states."""
-    match action:
-        case EntryAction.edit:
-            rule = _Rule(who=_is_student, statuses=_WAITING)
-        case EntryAction.leave:
-            rule = _Rule(who=_is_student, statuses=_OPEN)
-        case EntryAction.start_help:
-            rule = _Rule(who=_is_staff_person, statuses=_WAITING)
-        case EntryAction.stop_help | EntryAction.hand_off:
-            rule = _Rule(who=_is_staff, statuses=_HELPED)
-        case EntryAction.close:
-            rule = _Rule(who=_is_staff, statuses=_OPEN)
-        case EntryAction.pin:
-            rule = _Rule(who=_is_staff, statuses=_OPEN, pinned=False)
-        case EntryAction.unpin:
-            rule = _Rule(who=_is_staff, statuses=_OPEN, pinned=True)
-        case EntryAction.read_events:
-            rule = _Rule(who=_is_staff, statuses=_ANY)
-        case _:
-            assert_never(action)
-    return rule
 
 
 def _closed(outcome: Outcome) -> dict[str, object]:

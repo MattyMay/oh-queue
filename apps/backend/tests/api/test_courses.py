@@ -199,12 +199,12 @@ async def test_a_member_reads_their_course(
 @pytest.mark.parametrize(
     ("role", "expected"),
     [
-        (Role.student, {"read_queues": "GET /queues"}),
-        (Role.staff, {"read_queues": "GET /queues"}),
+        (Role.student, {"queues": "GET /queues"}),
+        (Role.staff, {"queues": "GET /queues"}),
         (
             Role.admin,
             {
-                "read_queues": "GET /queues",
+                "queues": "GET /queues",
                 "add_queue": "POST /queues",
                 "add_member": "POST /members",
             },
@@ -212,7 +212,7 @@ async def test_a_member_reads_their_course(
         (
             None,
             {
-                "read_queues": "GET /queues",
+                "queues": "GET /queues",
                 "add_queue": "POST /queues",
                 "add_member": "POST /members",
                 "delete": "DELETE ",

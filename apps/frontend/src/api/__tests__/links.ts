@@ -10,9 +10,12 @@ import type {
 
 type EntryAction = Exclude<keyof EntryLinksPublic, 'self' | 'queue'>
 
-type QueueAction = Exclude<keyof QueueLinksPublic, 'self' | 'course'>
+type QueueAction = Exclude<
+  keyof QueueLinksPublic,
+  'self' | 'course' | 'entries' | 'changes' | 'schedules'
+>
 
-type CourseAction = Exclude<keyof CourseLinksPublic, 'self'>
+type CourseAction = Exclude<keyof CourseLinksPublic, 'self' | 'queues'>
 
 type UserAction = Exclude<keyof CoursesLinksPublic, 'self'>
 
@@ -66,10 +69,7 @@ export function queueLinks(
     offer(offered, action, `/api/v1/queues/${queueId}/${action}`)
 
   const actions: Record<QueueAction, LinkPublic | null> = {
-    read_entries: at('read_entries'),
-    watch: at('watch'),
     join: at('join'),
-    read_schedules: at('read_schedules'),
     add_schedule: at('add_schedule'),
     read_calendar: at('read_calendar'),
     set_calendar: at('set_calendar'),
@@ -81,6 +81,9 @@ export function queueLinks(
   return {
     self: read(`/api/v1/queues/${queueId}`),
     course: read(`/api/v1/courses/${courseId}`),
+    entries: read(`/api/v1/queues/${queueId}/entries`),
+    changes: read(`/api/v1/queues/${queueId}/changes`),
+    schedules: read(`/api/v1/queues/${queueId}/schedules`),
     ...actions,
   }
 }
@@ -99,13 +102,16 @@ export function courseLinks(
     offer(offered, action, `/api/v1/courses/${courseId}/${action}`)
 
   const actions: Record<CourseAction, LinkPublic | null> = {
-    read_queues: at('read_queues'),
     add_queue: at('add_queue'),
     add_member: at('add_member'),
     delete: at('delete'),
   }
 
-  return { self: read(`/api/v1/courses/${courseId}`), ...actions }
+  return {
+    self: read(`/api/v1/courses/${courseId}`),
+    queues: read(`/api/v1/courses/${courseId}/queues`),
+    ...actions,
+  }
 }
 
 /**
