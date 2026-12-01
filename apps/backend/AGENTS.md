@@ -80,30 +80,15 @@ transaction.
 
 - **Flush when you need the database's answer**, such as a new id, or a
   constraint that must refuse a change while the service can still raise.
-- **Let a unique constraint refuse a duplicate.** A check before the
-  insert is not enough: two requests can both pass it. Use `db.add` for a
-  row that cannot repeat another, such as one with only a generated key.
-  When a caller can cause a duplicate, insert like this:
-
-  ```python
-  row = await db.scalar(
-      insert(models.Queue)  # from sqlalchemy.dialects.postgresql
-      .values(course_id=course_id, name=name)
-      .on_conflict_do_nothing(
-          index_elements=[models.Queue.course_id, func.lower(models.Queue.name)]
-      )
-      .returning(models.Queue)
-  )
-  ```
-
-  Give the columns or expressions of one unique index. The statement
-  returns the new row as a model in the session, or `None` for a
-  duplicate. Raise `ConflictError` when a duplicate is an error. Read the
-  row that is there when it is not, as `find_or_add_row` does.
-- **Catch a duplicate on update.** `UPDATE` has no `ON CONFLICT`. When a
-  caller can change a row so that it repeats another, such as a rename,
-  run the update in a savepoint (`db.begin_nested()`). Catch the
-  `IntegrityError` of that unique index only, and raise `ConflictError`.
+- **Let a unique index refuse a duplicate.** A check before the write is
+  not enough: two requests can both pass it. When a caller can cause a
+  duplicate, such as with a new name or a rename, make the change inside
+  `refuse_duplicate` (`services/duplicates.py`). Give it the unique index
+  or constraint that may refuse the change, and do not repeat the index's
+  columns or predicate in a statement. When a duplicate is not an error,
+  use `savepoint_unless_duplicate` (`db/duplicates.py`) and catch
+  `DuplicateError`, as `find_or_add_row` does. Use a plain `db.add` for a row
+  that cannot repeat another, such as one with only a generated key.
 - **Change state with a conditional update.** Two users can act on one
   row at once, such as two staff members who help the same student. Do
   not read the state, check it in Python, and then write it. Put the
@@ -120,9 +105,8 @@ transaction.
 
   No row back means that another request changed the row first: raise
   `ConflictError`. A rule over many rows, such as "one open entry for each
-  student in a queue", is a partial unique index. Insert against it with
-  `on_conflict_do_nothing`, and give `index_where` as literal SQL text,
-  as `EntryService.join` does.
+  student in a queue", is a partial unique index. Let it refuse a
+  duplicate, as above.
 - **Keep a write that a failure must not undo.** Raising rolls back the
   whole request. When the service must keep a record of a failure, such
   as a calendar's sync error, return the failure as a value. The route
