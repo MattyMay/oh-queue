@@ -115,7 +115,7 @@ class ScheduleService:
             NotFoundError: The schedule does not exist.
             PermissionDeniedError: The actor is not a member of the course.
         """
-        schedule, _queue, permission = await self._permit(
+        schedule, _queue, permission = await self._load_with_permission(
             actor, schedule_id, ScheduleAction.read
         )
         return _to_schedule(schedule, permission.allowed_actions)
@@ -188,7 +188,7 @@ class ScheduleService:
             ConflictError: A new occurrence overlaps another open time of
                 the queue, or another occurrence.
         """
-        schedule, queue, permission = await self._permit(
+        schedule, queue, permission = await self._load_with_permission(
             actor, schedule_id, ScheduleAction.change
         )
         now = datetime.now(UTC)
@@ -230,7 +230,7 @@ class ScheduleService:
             NotFoundError: The schedule does not exist.
             PermissionDeniedError: The actor is not an admin of the course.
         """
-        schedule, queue, _permission = await self._permit(
+        schedule, queue, _permission = await self._load_with_permission(
             actor, schedule_id, ScheduleAction.delete
         )
         future = and_(
@@ -298,7 +298,7 @@ class ScheduleService:
             for occurrence in occurrences
         )
 
-    async def _permit(
+    async def _load_with_permission(
         self, actor: Actor, schedule_id: int, action: ScheduleAction
     ) -> tuple[models.QueueSchedule, models.Queue, Permission[ScheduleAction]]:
         """Load a schedule and its queue, when the action's rule allows it.

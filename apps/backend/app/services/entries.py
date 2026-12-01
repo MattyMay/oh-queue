@@ -327,7 +327,7 @@ class EntryService:
             PermissionDeniedError: The actor is not the entry's student, and
                 not staff of the course.
         """
-        entry, permission = await self._permit(
+        entry, permission = await self._load_with_permission(
             actor, entry_id, EntryAction.read
         )
         return _to_entry(entry, permission.allowed_actions)
@@ -454,7 +454,7 @@ class EntryService:
             PermissionDeniedError: The actor is not staff of the course.
             ConflictError: The entry is not being helped.
         """
-        entry, _permission = await self._permit(
+        entry, _permission = await self._load_with_permission(
             actor, entry_id, EntryAction.hand_off
         )
         helper = await self._db.get(models.User, helper_id)
@@ -514,7 +514,9 @@ class EntryService:
             ConflictError: The entry is closed.
         """
         action = EntryAction.pin if pinned else EntryAction.unpin
-        entry, permission = await self._permit(actor, entry_id, action)
+        entry, permission = await self._load_with_permission(
+            actor, entry_id, action
+        )
         if entry.status is not EntryStatus.closed and entry.pinned is pinned:
             return _to_entry(entry, permission.allowed_actions)
         await self._change(entry, action, pinned=pinned)
@@ -536,7 +538,9 @@ class EntryService:
             NotFoundError: The entry does not exist.
             PermissionDeniedError: The actor is not staff of the course.
         """
-        await self._permit(actor, entry_id, EntryAction.read_events)
+        await self._load_with_permission(
+            actor, entry_id, EntryAction.read_events
+        )
         rows = await self._db.scalars(
             select(models.EntryEvent)
             .where(models.EntryEvent.entry_id == entry_id)
@@ -562,10 +566,12 @@ class EntryService:
             PermissionDeniedError: The rule refuses the actor.
             ConflictError: The rule refuses the entry's state.
         """
-        entry, _permission = await self._permit(actor, entry_id, action)
+        entry, _permission = await self._load_with_permission(
+            actor, entry_id, action
+        )
         await self._change(entry, action, **values)
 
-    async def _permit(
+    async def _load_with_permission(
         self, actor: Actor, entry_id: int, action: EntryAction
     ) -> tuple[models.Entry, Permission[EntryAction]]:
         """Load an entry, when the action's rule allows the actor.

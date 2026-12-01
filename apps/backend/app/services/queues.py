@@ -140,7 +140,7 @@ class QueueService:
             NotFoundError: The queue does not exist.
             PermissionDeniedError: The actor is not a member of the course.
         """
-        queue, permission = await self._permit(
+        queue, permission = await self._load_with_permission(
             actor, queue_id, QueueAction.read
         )
         if permission.role is Role.staff or permission.role is Role.admin:
@@ -260,10 +260,12 @@ class QueueService:
             PermissionDeniedError: The rule refuses the actor.
             ConflictError: The rule refuses the queue's state.
         """
-        queue, _permission = await self._permit(actor, queue_id, action)
+        queue, _permission = await self._load_with_permission(
+            actor, queue_id, action
+        )
         return queue
 
-    async def _permit(
+    async def _load_with_permission(
         self, actor: Actor, queue_id: int, action: QueueAction
     ) -> tuple[models.Queue, Permission[QueueAction]]:
         """Load a queue and its course, when the action's rule allows it.

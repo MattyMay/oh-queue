@@ -171,7 +171,7 @@ class CourseService:
             NotFoundError: The course does not exist.
             PermissionDeniedError: The actor is not a member of the course.
         """
-        course, permission = await self._permit(
+        course, permission = await self._load_with_permission(
             actor, course_id, CourseAction.read
         )
         return _to_course(course, permission.allowed_actions)
@@ -283,10 +283,12 @@ class CourseService:
             NotFoundError: The course does not exist.
             PermissionDeniedError: The rule refuses the actor.
         """
-        course, _permission = await self._permit(actor, course_id, action)
+        course, _permission = await self._load_with_permission(
+            actor, course_id, action
+        )
         return course
 
-    async def _permit(
+    async def _load_with_permission(
         self, actor: Actor, course_id: int, action: CourseAction
     ) -> tuple[models.Course, Permission[CourseAction]]:
         """Load a course, when the action's rule allows the actor.
