@@ -28,21 +28,8 @@ fail at random. The `lint` check fails on one.
   the UI or the API. Do not touch the database.
 - Keep the tests off the public internet, and off Google. The OAuth client
   of the stack is a developer's own, and CI has none.
-- A test of a signed-in page asks for `signedInPage`. It carries the
-  development sign-in cookie, so the backend takes it as
-  `e2e@example.test`. The plain `page` stays signed out. Name someone else
-  for a file or a test:
-
-  ```ts
-  test.use({ devUser: 'staff@example.test' })
-  ```
-
-- A test that needs a queue asks for `queue`. It creates a course of its
-  own as `e2e-admin@example.test`, with a queue, a student, and a staff
-  member, and deletes the course after the test. Open a page as one of
-  them with `pageAs(queue.student)`, and call the API as one of them with
-  `apiAs(...)`. Each test gets new addresses, so tests can run in
-  parallel.
+- Sign in and set up state with the fixtures in `fixtures.ts`. Each test
+  gets its own course and users, so tests can run in parallel.
 - When you add a page or a state of a page, add an axe scan of it to
   `tests/accessibility.spec.ts`. Wait until the page shows its content,
   then check that `wcagViolations(page)` from `../fixtures` is empty. axe

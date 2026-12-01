@@ -44,18 +44,15 @@ main → api → schemas → services → models → db → core
 ```
 
 - **`api/`** speaks HTTP. A route reads the request, calls a service, and
-  builds the `*Public` schema from what the service returns. It does not
-  import `sqlalchemy`, `app.models`, or `app.db`. Only `api/deps.py` sees
-  the database session: it builds the services from it.
+  builds the `*Public` schema from what the service returns. Only
+  `api/deps.py` sees the database session: it builds the services from it.
 - **`schemas/`** is the shape of the API. A `*Public` schema has an `of`
   classmethod that builds it from a service's type, with its constructor.
   Then Pyright checks each field. Do not set `from_attributes`, and do not
   build a schema with `model_validate`: Pyright cannot check either.
-  `tests/test_wiring.py` fails when a schema sets `from_attributes`. A
-  schema imports service types and `core/`, not models or the database.
+  `tests/test_wiring.py` fails when a schema sets `from_attributes`.
 - **`services/`** is what the app does. A service is a class that takes its
   dependencies, such as the session and the settings, in its constructor.
-  It does not import `fastapi`, `starlette`, or `app.schemas`.
 - **`core/`** holds what every layer shares, such as `Role`.
 
 A service returns its own types, not models. Each one is a
@@ -68,16 +65,14 @@ A service refuses a request with an error from `services/errors.py`.
 `api/errors.py` gives each error its status. A route catches a service
 error only when the answer is not JSON, such as a redirect.
 
-The `layers` check (`uv run lint-imports`) holds these rules. Its
-contracts are in `[tool.importlinter]` in `pyproject.toml`.
+The `layers` check (`uv run lint-imports`) holds the imports of each
+layer. Its contracts are in `[tool.importlinter]` in `pyproject.toml`.
 
 ## Transactions
 
 A request is one transaction. `get_db` in `api/deps.py` commits it after
 the route returns, and rolls it back when the route raises. A refused
-request therefore changes nothing. Keep `scope="function"` on `get_db`.
-With the default scope, FastAPI commits after it sends the response, so a
-commit that fails still answers 200.
+request therefore changes nothing.
 
 A service does not commit and does not roll back. Then services compose:
 one service can call another, and a route can call two, in one
@@ -127,10 +122,7 @@ transaction.
   `ConflictError`. A rule over many rows, such as "one open entry for each
   student in a queue", is a partial unique index. Insert against it with
   `on_conflict_do_nothing`, and give `index_where` as literal SQL text,
-  such as `text("status != 'closed'")`. A bind parameter works for the
-  first five runs on a connection. Then Postgres plans the statement once
-  for every value, cannot match the parameter to the index's predicate,
-  and fails.
+  as `EntryService.join` does.
 - **Keep a write that a failure must not undo.** Raising rolls back the
   whole request. When the service must keep a record of a failure, such
   as a calendar's sync error, return the failure as a value. The route
@@ -139,14 +131,10 @@ transaction.
   watches a queue (`GET /queues/{id}/changes`) gets only a signal that
   the queue changed. It then reads the queue again through the usual
   routes, which check its role. A signal carries no data, so it cannot
-  leak what a role must not see. `announce_queue_change` sends Postgres
-  `NOTIFY` in the request's transaction. Postgres delivers it only when
-  the transaction commits, and drops it when it rolls back.
-- **Listen once for each process.** `QueueChanges` in `app/db/changes.py`
-  holds one listening connection for each backend process, and passes
-  each signal to the streams open in that process. Every process gets
-  every signal. Do not open a connection for each stream: a full lab
-  would use up the Postgres connections.
+  leak what a role must not see.
+- **Listen once for each process.** Streams share the one listener of
+  their process, `QueueChanges`. Do not open a connection for each
+  stream: a full lab would use up the Postgres connections.
 - **Do not hold a transaction open.** A streaming route checks access in
   a dependency, as `watch_queue` does. A refusal then still answers with
   its status, and the request's session closes before the stream starts.
@@ -222,18 +210,12 @@ Store times like this:
   course's time zone. Name the column or its docstring so that a reader
   knows.
 
-Name each table in singular snake_case, after what one row is, such as
-`course_member`. Do not use a word that Postgres reserves: raw SQL does not
-quote it, so `SELECT * FROM user` reads the current database role. Add a
-word instead: the table for `User` is `user_account`. The `tables` check
-holds these rules.
+The `tables` check holds the table names.
 
-Declare each relationship with `relationship` from `app/db/base.py`. It
-sets `lazy="raise"`, because an async session cannot run SQL when code
-reads an attribute. Load a relationship in the query that needs it:
-`selectinload` for a collection, `joinedload` for a single object. Set
-another `lazy` on the model only when every query needs the relationship
-and it is small.
+Load a relationship in the query that needs it: `selectinload` for a
+collection, `joinedload` for a single object. The `relationships` check
+refuses one that loads itself. Set another `lazy` on the model only when
+every query needs the relationship and it is small.
 
 A queue takes its open times from schedules or from a calendar, never
 both. The database holds it to that, through `queue.hours_source`. A
@@ -246,28 +228,18 @@ return it from the API, and do not put it in an error message or a log.
 
 ## Response bodies
 
-- A route that answers 2xx with JSON returns a named `*Public` schema. The
-  frontend checks a body at runtime only against a named schema. A `dict`,
-  a plain value, or a union in the return type gets none.
-- A route that returns one of several shapes returns a `RootModel` union
-  with a `*Public` name, such as `QueueForRolePublic`. Give the shapes a
-  field that tells them apart, and set it as the discriminator.
-- A route that returns a list returns an object, with the items in its
-  `data` field, such as `CoursesWithRolePublic`. The object can take more
-  fields later, such as a page cursor, without breaking callers.
+- A route that answers 2xx with JSON returns a named schema, never a
+  list. The `schema` check holds this.
+- A route that returns one of several shapes returns a `RootModel` union.
+  Give the shapes a field that tells them apart, and set it as the
+  discriminator.
 - A route that redirects declares it, so the schema shows no body:
   `status_code=status.HTTP_303_SEE_OTHER, response_class=RedirectResponse`.
 
 Name each schema with its resource and a suffix from `SUFFIXES` in
-`scripts/schema_names.py`, such as `QueueCreate` or `QueuePublic`. The
-suffix says how a route may use the schema. A `PUT` or `PATCH` body is an
-`Update` schema, never a `Create` schema, because an update changes a
-resource that exists. A `Create` schema may sit inside it, for a new
-nested resource. Before you add more exceptions like that one, think
-about a route for the nested resource instead. To allow a new kind of
-schema, add its suffix to `SUFFIXES`.
-
-The `schema` check holds every rule in this section.
+`scripts/schema_names.py`. The `schema` check holds the names. Before you
+let a schema of one kind sit inside another, such as a `Create` inside an
+`Update`, think about a route for the nested resource instead.
 
 ## Links and locations
 
@@ -283,8 +255,7 @@ The `schema` check holds every rule in this section.
   resource an enum of actions in its service module, based on `Action`
   (`services/rules.py`). Each member's value is its rule: who may take
   the action, and in which states. See `QueueAction` in
-  `services/queues.py`. Give each member a rule of its own, not a shared
-  one: two members with the same rule object are one member.
+  `services/queues.py`.
 - Give each resource a `read` action, and check it in `get`. Make one
   action for each distinct rule. A read of what a resource holds, such
   as a queue's entries, uses the resource's `read`. Its link is always
@@ -295,9 +266,7 @@ The `schema` check holds every rule in this section.
 - The same rule refuses the request and sets the link: 403 for the wrong
   reader, and its `refusal`, usually 409, for the wrong state. Do not
   check an action a second way. Give an action's link with
-  `AllowedActions(resource.allowed_actions).link(...)`
-  (`schemas/link.py`). It takes only that resource's actions. The link
-  is null when the reader may not take it. The frontend shows an action
+  `AllowedActions` (`schemas/link.py`). The frontend shows an action
   only when its link is set.
 - Use `AllowedActions` only for a link that the server can refuse to
   this reader now, with 403, 409, or 404. Set a link always when the
@@ -349,8 +318,6 @@ needs no marker.
 - Setup that calls a service and must commit its work wraps the call in
   `transaction(db)`. Otherwise a request that rolls back takes the setup
   with it.
-- `tests/build.py` builds services with their dependencies, wired the way
-  `api/deps.py` wires them.
 - Give each outside dependency a fake through `app.dependency_overrides`,
   as `conftest.py` does for Google and the calendar feeds.
 - The test client reads a whole response before it returns. To test a
@@ -358,8 +325,5 @@ needs no marker.
   `tests/api/test_queues.py` does. Test the real listener with the
   `queue_changes` fixture.
 - To test a race, hold a row in an open transaction on `other_db`, start
-  the service call as a task, and wait until it blocks. Poll `pg_locks`,
-  not `pg_stat_activity`: Postgres takes a snapshot of
-  `pg_stat_activity` once for each transaction, so the second read in a
-  transaction does not change. See
+  the service call as a task, and wait until it blocks. See
   `test_grant_finds_a_user_another_transaction_adds_at_once`.

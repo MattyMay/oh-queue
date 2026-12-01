@@ -30,7 +30,11 @@ interface SignedIn {
   pageAs: (email: string) => Promise<Page>
   /** Make API requests as the user with an address. */
   apiAs: (email: string) => Promise<APIRequestContext>
-  /** A queue of its own for the test. The course is deleted after it. */
+  /**
+   * A queue of its own for the test, in a course that `E2E_ADMIN` creates.
+   * The student and the staff member have new addresses for each test. The
+   * course is deleted after it.
+   */
   queue: QueueSetup
 }
 

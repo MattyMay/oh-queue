@@ -243,7 +243,12 @@ async def test_grant_finds_a_user_another_transaction_adds_at_once(
 
 
 async def _wait_for_a_lock(db: AsyncSession) -> None:
-    """Return when a session on the database waits for a lock."""
+    """Return when a session on the database waits for a lock.
+
+    It polls `pg_locks`. `pg_stat_activity` does not work here: Postgres
+    takes its snapshot once for each transaction, so a second read in the
+    same transaction does not change.
+    """
     for _ in range(200):
         waiting = await db.scalar(
             text("SELECT count(*) FROM pg_locks WHERE NOT granted")

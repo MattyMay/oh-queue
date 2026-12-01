@@ -110,8 +110,6 @@ first sight. It works only with `DEV_AUTH` on, which `docker-compose.yml`
 does. A real session outranks the cookie.
 
 The cookie signs in each address in `DEV_SUPERUSERS` as a super user.
-`docker-compose.yml` lists `e2e-admin@example.test`, so that the e2e tests
-can create courses.
 
 The app refuses to start with `DEV_AUTH` on, with `DEV_SUPERUSERS` set,
 or with the development `SECRET_KEY`, where cookies are secure. Give a new setting that is safe
@@ -124,10 +122,7 @@ docker compose exec backend python -m scripts.seed      # empty database only
 docker compose exec backend python -m scripts.superuser grant <email>
 ```
 
-The seed adds `admin@example.edu` (a super user), and `staff@example.edu`
-and `student@example.edu`, with different roles in each course. Each
-course gets an "Office hours" queue, and EECS 280 also gets a "Lab" queue. To seed
-again, wipe the database: `docker compose down -v`.
+`scripts/seed.py` names the sample users that you can sign in as.
 
 ## Settings
 

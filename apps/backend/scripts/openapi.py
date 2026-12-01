@@ -5,8 +5,8 @@ interface. Committing it makes every change to that contract show up in the
 diff of the pull request that causes it. The link functions in
 `app/schemas/endpoints.py` come from the schema.
 
-Both modes first check the schema names and the response shapes against
-the conventions in `AGENTS.md`, and stop when one breaks them.
+Both modes first check the schema names (`scripts.schema_names`) and the
+response shapes (`scripts.response_shapes`), and stop when one fails.
 
 Usage:
     uv run python -m scripts.openapi            # write the schema
