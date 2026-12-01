@@ -22,7 +22,7 @@
     "migration": "cd apps/backend && uv run alembic revision --autogenerate -m",
     "migrate": "cd apps/backend && uv run alembic upgrade head",
     "generate": "cd apps/backend && uv run python -m scripts.openapi && npm --prefix ../frontend run generate:client",
-    "fix": "npm run generate && npm run fix:backend && npm run fix:frontend && npm run fix:e2e && npm run fix:scripts",
+    "fix": "npm run generate && node scripts/fix.ts",
     "fix:backend": "cd apps/backend && uv run ruff format . && uv run ruff check . --fix",
     "fix:frontend": "npm --prefix apps/frontend run format && npm --prefix apps/frontend run lint",
     "fix:e2e": "npm --prefix e2e run format && npm --prefix e2e run lint",
