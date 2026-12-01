@@ -146,6 +146,11 @@ takes an `actor` first: the signed-in user, or `SYSTEM`.
   `QueueService.load(actor, queue_id, QueueAction.add_schedule)`. Do not call
   `db.get(models.Queue, ...)` outside `QueueService`. Then no method can forget
   the check. A new resource whose rows other services need gets its own `load`.
+- A service checks the actions on its own resource with a `Guard`. One private
+  method, `_load_with_permission(actor, id, action)`, loads the row, checks the
+  action, and returns the row with the actor's `Permission`. `get` calls it, and
+  so does `load` when the service has one. Then every service checks its actions
+  in the same shape, and a reader who knows one service can read the others.
 - Routes call the methods that return the service's own types, such as `get`,
   not `load`.
 - `SYSTEM` is the app itself, acting for an operator at the command line. It
@@ -239,9 +244,12 @@ think about a route for the nested resource instead.
   of its own only when its rule is stricter, such as `read_calendar`.
 - A service's type holds `allowed_actions`: the actions the reader may take now.
 - The same rule refuses the request and sets the link: 403 for the wrong reader,
-  and its `refusal`, usually 409, for the wrong state. Do not check an action a
-  second way. Give an action's link with `AllowedActions` (`schemas/link.py`).
-  The frontend shows an action only when its link is set.
+  and its `refusal`, usually 409, for the wrong state. Check an action only
+  through `services/rules.py`: a `Guard`, `check_action`, or `allowed_actions`.
+  Then each action is checked one way. The `actions` check holds this. It also
+  fails when two actions share one rule object. Give an action's link with
+  `AllowedActions` (`schemas/link.py`). The frontend shows an action only when
+  its link is set.
 - Use `AllowedActions` only for a link that the server can refuse to this reader
   now, with 403, 409, or 404. Set a link always when the reader can always
   follow it: `self`, the parent, and a read of what the resource holds under the
