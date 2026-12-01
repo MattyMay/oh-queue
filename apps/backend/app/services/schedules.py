@@ -12,7 +12,15 @@ from app.core.recurrence import Occurrence, Recurrence
 from app.services.access import AccessService, Actor
 from app.services.errors import ConflictError, NotFoundError
 from app.services.queues import QueueAction, QueueService
-from app.services.rules import Action, Rule, is_admin, is_member
+from app.services.rules import (
+    Action,
+    Guard,
+    Permission,
+    Rule,
+    is_admin,
+    is_member,
+    no_state,
+)
 
 
 class ScheduleAction(Action):
@@ -28,7 +36,7 @@ class Schedule:
     """A time when a queue opens again and again.
 
     The fields are those of a `Recurrence`, with the schedule's ids.
-    `actions` holds what the actor who asked for it may do to it now.
+    `allowed_actions` holds what the actor who asked for it may do to it now.
     """
 
     id: int
@@ -52,6 +60,9 @@ class ScheduleService:
         self._db = db
         self._access = access
         self._queues = queues
+        self._guard = Guard[models.QueueSchedule, None, ScheduleAction](
+            access, ScheduleAction, no_state
+        )
 
     async def list_for_queue(
         self, actor: Actor, queue_id: int
@@ -70,13 +81,25 @@ class ScheduleService:
             PermissionDeniedError: The actor is not a member of the course.
         """
         queue = await self._queues.load(actor, queue_id, QueueAction.read)
-        rows = await self._db.scalars(
-            select(models.QueueSchedule)
-            .where(models.QueueSchedule.queue_id == queue.id)
-            .order_by(models.QueueSchedule.starts_at, models.QueueSchedule.id)
+        schedules = list(
+            await self._db.scalars(
+                select(models.QueueSchedule)
+                .where(models.QueueSchedule.queue_id == queue.id)
+                .order_by(
+                    models.QueueSchedule.starts_at, models.QueueSchedule.id
+                )
+            )
         )
-        actions = await self._actions(actor, queue)
-        return [_to_schedule(row, actions) for row in rows]
+        role = await self._access.role_in(actor, queue.course_id)
+        allowed_actions_per_schedule = (
+            await self._guard.allowed_actions_per_row(actor, role, schedules)
+        )
+        return [
+            _to_schedule(schedule, allowed_actions)
+            for schedule, allowed_actions in zip(
+                schedules, allowed_actions_per_schedule, strict=True
+            )
+        ]
 
     async def get(self, actor: Actor, schedule_id: int) -> Schedule:
         """Return a schedule.
@@ -92,8 +115,10 @@ class ScheduleService:
             NotFoundError: The schedule does not exist.
             PermissionDeniedError: The actor is not a member of the course.
         """
-        row, queue = await self._permit(actor, schedule_id, ScheduleAction.read)
-        return _to_schedule(row, await self._actions(actor, queue))
+        schedule, _queue, permission = await self._permit(
+            actor, schedule_id, ScheduleAction.read
+        )
+        return _to_schedule(schedule, permission.allowed_actions)
 
     async def create(
         self, actor: Actor, queue_id: int, recurrence: Recurrence
@@ -123,17 +148,21 @@ class ScheduleService:
         await self._refuse_overlaps(queue.id, occurrences, keep=true())
         queue.hours_source = HoursSource.schedules
         await self._db.flush()
-        row = models.QueueSchedule(
+        schedule = models.QueueSchedule(
             queue_id=queue.id,
             rule=recurrence.rule,
             starts_at=recurrence.starts_at,
             duration=recurrence.duration,
         )
-        self._db.add(row)
+        self._db.add(schedule)
         await self._db.flush()
-        self._add_intervals(row, occurrences)
+        self._add_intervals(schedule, occurrences)
         await self._db.flush()
-        return _to_schedule(row, await self._actions(actor, queue))
+        role = await self._access.role_in(actor, queue.course_id)
+        allowed_actions = await self._guard.allowed_actions(
+            actor, role, schedule
+        )
+        return _to_schedule(schedule, allowed_actions)
 
     async def change(
         self, actor: Actor, schedule_id: int, recurrence: Recurrence
@@ -159,15 +188,15 @@ class ScheduleService:
             ConflictError: A new occurrence overlaps another open time of
                 the queue, or another occurrence.
         """
-        row, queue = await self._permit(
+        schedule, queue, permission = await self._permit(
             actor, schedule_id, ScheduleAction.change
         )
         now = datetime.now(UTC)
-        replaced = _replaced(row.id, now)
+        replaced = _replaced(schedule.id, now)
         taken = set(
             await self._db.scalars(
                 select(models.TimeInterval.occurrence_date).where(
-                    models.TimeInterval.schedule_id == row.id,
+                    models.TimeInterval.schedule_id == schedule.id,
                     not_(replaced),
                 )
             )
@@ -179,12 +208,12 @@ class ScheduleService:
         ]
         await self._refuse_overlaps(queue.id, occurrences, keep=not_(replaced))
         await self._db.execute(delete(models.TimeInterval).where(replaced))
-        row.rule = recurrence.rule
-        row.starts_at = recurrence.starts_at
-        row.duration = recurrence.duration
-        self._add_intervals(row, occurrences)
+        schedule.rule = recurrence.rule
+        schedule.starts_at = recurrence.starts_at
+        schedule.duration = recurrence.duration
+        self._add_intervals(schedule, occurrences)
         await self._db.flush()
-        return _to_schedule(row, await self._actions(actor, queue))
+        return _to_schedule(schedule, permission.allowed_actions)
 
     async def delete(self, actor: Actor, schedule_id: int) -> None:
         """Delete a schedule, and its intervals that have not started.
@@ -201,15 +230,15 @@ class ScheduleService:
             NotFoundError: The schedule does not exist.
             PermissionDeniedError: The actor is not an admin of the course.
         """
-        row, queue = await self._permit(
+        schedule, queue, _permission = await self._permit(
             actor, schedule_id, ScheduleAction.delete
         )
         future = and_(
-            models.TimeInterval.schedule_id == row.id,
+            models.TimeInterval.schedule_id == schedule.id,
             models.TimeInterval.start_time > datetime.now(UTC),
         )
         await self._db.execute(delete(models.TimeInterval).where(future))
-        await self._db.delete(row)
+        await self._db.delete(schedule)
         await self._db.flush()
         remaining = await self._db.scalar(
             select(models.QueueSchedule.id).where(
@@ -255,13 +284,13 @@ class ScheduleService:
             raise ConflictError(msg)
 
     def _add_intervals(
-        self, row: models.QueueSchedule, occurrences: list[Occurrence]
+        self, schedule: models.QueueSchedule, occurrences: list[Occurrence]
     ) -> None:
         """Add an interval for each occurrence of a schedule."""
         self._db.add_all(
             models.TimeInterval(
-                queue_id=row.queue_id,
-                schedule_id=row.id,
+                queue_id=schedule.queue_id,
+                schedule_id=schedule.id,
                 occurrence_date=occurrence.day,
                 start_time=occurrence.start,
                 end_time=occurrence.end,
@@ -271,29 +300,25 @@ class ScheduleService:
 
     async def _permit(
         self, actor: Actor, schedule_id: int, action: ScheduleAction
-    ) -> tuple[models.QueueSchedule, models.Queue]:
+    ) -> tuple[models.QueueSchedule, models.Queue, Permission[ScheduleAction]]:
         """Load a schedule and its queue, when the action's rule allows it.
+
+        Returns:
+            The schedule's row, its queue's row, and the actor's permission
+            on the schedule.
 
         Raises:
             NotFoundError: The schedule does not exist.
             PermissionDeniedError: The rule refuses the actor.
         """
-        row = await self._row(schedule_id)
-        queue = await self._queues.load(actor, row.queue_id, QueueAction.read)
-        role = await self._access.role_in(actor, queue.course_id)
-        action.value.check(actor, role, None, action.name)
-        return row, queue
-
-    async def _actions(
-        self, actor: Actor, queue: models.Queue
-    ) -> frozenset[ScheduleAction]:
-        """Return what an actor may do to the schedules of a queue."""
-        role = await self._access.role_in(actor, queue.course_id)
-        return frozenset(
-            action
-            for action in ScheduleAction
-            if action.value.allows(actor, role, None)
+        schedule = await self._row(schedule_id)
+        queue = await self._queues.load(
+            actor, schedule.queue_id, QueueAction.read
         )
+        permission = await self._guard.check(
+            actor, queue.course_id, schedule, action
+        )
+        return schedule, queue, permission
 
     async def _row(self, schedule_id: int) -> models.QueueSchedule:
         """Return the row of a schedule, or raise NotFoundError."""
@@ -331,7 +356,7 @@ def _first_overlap(
 
 
 def _to_schedule(
-    row: models.QueueSchedule, actions: frozenset[ScheduleAction]
+    row: models.QueueSchedule, allowed_actions: frozenset[ScheduleAction]
 ) -> Schedule:
     """Copy a schedule row into a `Schedule`, with what an actor may do."""
     return Schedule(
@@ -340,5 +365,5 @@ def _to_schedule(
         rule=row.rule,
         starts_at=row.starts_at,
         duration=row.duration,
-        allowed_actions=actions,
+        allowed_actions=allowed_actions,
     )

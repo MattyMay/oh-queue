@@ -12,10 +12,14 @@ from app.services.duplicates import refuse_duplicate
 from app.services.errors import NotFoundError
 from app.services.rules import (
     Action,
+    Guard,
+    Permission,
     Rule,
+    allowed_actions,
     is_admin,
     is_member,
     is_superuser,
+    no_state,
 )
 from app.services.system import System
 from app.services.users import User, find_or_add_row, to_user
@@ -41,7 +45,7 @@ class UserAction(Action):
 class Course:
     """A course which may have one or more queues.
 
-    `actions` holds what the actor who asked for it may do to it now.
+    `allowed_actions` holds what the actor who asked for it may do to it now.
     """
 
     id: int
@@ -64,7 +68,7 @@ class CourseWithRole:
 class Courses:
     """The courses an actor has a role in.
 
-    `actions` holds what the actor may do outside any course.
+    `allowed_actions` holds what the actor may do outside any course.
     """
 
     courses: list[CourseWithRole]
@@ -86,6 +90,9 @@ class CourseService:
     def __init__(self, db: AsyncSession, access: AccessService) -> None:
         self._db = db
         self._access = access
+        self._guard = Guard[models.Course, None, CourseAction](
+            access, CourseAction, no_state
+        )
 
     async def create(
         self, actor: Actor, name: str, timezone: ZoneInfo
@@ -107,12 +114,15 @@ class CourseService:
         """
         action = UserAction.create_course
         action.value.check(actor, None, None, action.name)
-        row = models.Course(name=name, timezone=timezone.key)
+        course = models.Course(name=name, timezone=timezone.key)
         async with refuse_duplicate(
             self._db, models.COURSE_NAME_KEY, "A course already has this name"
         ):
-            self._db.add(row)
-        return _to_course(row, actor, Role.admin)
+            self._db.add(course)
+        return _to_course(
+            course,
+            await self._guard.allowed_actions(actor, Role.admin, course),
+        )
 
     async def list_with_roles(self, actor: Actor) -> Courses:
         """Return the courses an actor has a role in, by name.
@@ -128,18 +138,23 @@ class CourseService:
             letter case, with what the actor may do outside any course.
         """
         roles = await self._access.roles(actor)
-        rows = await self._db.scalars(
+        courses = await self._db.scalars(
             select(models.Course)
             .where(models.Course.id.in_(roles))
             .order_by(func.lower(models.Course.name))
         )
         return Courses(
-            courses=[_with_role(row, actor, roles[row.id]) for row in rows],
-            allowed_actions=frozenset(
-                action
-                for action in UserAction
-                if action.value.allows(actor, None, None)
-            ),
+            courses=[
+                _with_role(
+                    course,
+                    roles[course.id],
+                    await self._guard.allowed_actions(
+                        actor, roles[course.id], course
+                    ),
+                )
+                for course in courses
+            ],
+            allowed_actions=allowed_actions(UserAction, actor, None, None),
         )
 
     async def get(self, actor: Actor, course_id: int) -> Course:
@@ -156,10 +171,10 @@ class CourseService:
             NotFoundError: The course does not exist.
             PermissionDeniedError: The actor is not a member of the course.
         """
-        row = await self.load(actor, course_id, CourseAction.read)
-        return _to_course(
-            row, actor, await self._access.role_in(actor, course_id)
+        course, permission = await self._permit(
+            actor, course_id, CourseAction.read
         )
+        return _to_course(course, permission.allowed_actions)
 
     async def delete(self, actor: Actor, course_id: int) -> None:
         """Delete a course and its memberships.
@@ -268,10 +283,24 @@ class CourseService:
             NotFoundError: The course does not exist.
             PermissionDeniedError: The rule refuses the actor.
         """
-        row = await self._row(course_id)
-        role = await self._access.role_in(actor, course_id)
-        action.value.check(actor, role, None, action.name)
-        return row
+        course, _permission = await self._permit(actor, course_id, action)
+        return course
+
+    async def _permit(
+        self, actor: Actor, course_id: int, action: CourseAction
+    ) -> tuple[models.Course, Permission[CourseAction]]:
+        """Load a course, when the action's rule allows the actor.
+
+        Returns:
+            The course's row, and the actor's permission on the course.
+
+        Raises:
+            NotFoundError: The course does not exist.
+            PermissionDeniedError: The rule refuses the actor.
+        """
+        course = await self._row(course_id)
+        permission = await self._guard.check(actor, course_id, course, action)
+        return course, permission
 
     async def _row(self, course_id: int) -> models.Course:
         """Return the row of a course, or raise NotFoundError."""
@@ -287,30 +316,25 @@ def _user_id(actor: Actor) -> int | None:
     return None if isinstance(actor, System) else actor.id
 
 
-def _actions(actor: Actor, role: Role | None) -> frozenset[CourseAction]:
-    """Return what an actor with a role may do to a course."""
-    return frozenset(
-        action
-        for action in CourseAction
-        if action.value.allows(actor, role, None)
-    )
-
-
-def _to_course(row: models.Course, actor: Actor, role: Role | None) -> Course:
-    """Copy a course row into a `Course`, for an actor with a role."""
+def _to_course(
+    row: models.Course, allowed_actions: frozenset[CourseAction]
+) -> Course:
+    """Copy a course row into a `Course`, with what an actor may do to it."""
     return Course(
         id=row.id,
         name=row.name,
         timezone=ZoneInfo(row.timezone),
-        allowed_actions=_actions(actor, role),
+        allowed_actions=allowed_actions,
     )
 
 
-def _with_role(row: models.Course, actor: Actor, role: Role) -> CourseWithRole:
+def _with_role(
+    row: models.Course, role: Role, allowed_actions: frozenset[CourseAction]
+) -> CourseWithRole:
     """Copy a course row and a role into a `CourseWithRole`."""
     return CourseWithRole(
         id=row.id,
         name=row.name,
         role=role,
-        allowed_actions=_actions(actor, role),
+        allowed_actions=allowed_actions,
     )

@@ -1,11 +1,11 @@
 """Who may take an action on a resource, and in which of its states."""
 
 import enum
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 
 from app.core.roles import Role
-from app.services.access import Actor
+from app.services.access import AccessService, Actor
 from app.services.errors import (
     ConflictError,
     PermissionDeniedError,
@@ -18,8 +18,9 @@ class Action(enum.Enum):
     """The base of each resource's enum of actions.
 
     Each member's value is its rule: who may take the action, and in which
-    states of the resource. Give each member a rule of its own: two members
-    with the same rule object are one member.
+    states of the resource. The rule has the `allows` and `check` methods
+    of `Rule`. Give each member a rule of its own: two members with the
+    same rule object are one member.
     """
 
     def __repr__(self) -> str:
@@ -68,6 +69,131 @@ class Rule[S]:
         if not self.when(state):
             msg = f"The resource is not in a state that allows {action}"
             raise self.refusal(msg)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Permission[ResourceAction: Action]:
+    """An actor's role in a course, and what they may do to a resource now."""
+
+    role: Role | None
+    allowed_actions: frozenset[ResourceAction]
+
+
+type StatesOf[Row, State] = Callable[
+    [Actor, Role | None, Sequence[Row]], Awaitable[Sequence[State]]
+]
+"""Return the state of each row that the rules decide from, in order."""
+
+
+class Guard[Row, State, ResourceAction: Action]:
+    """Checks the actions on one kind of resource, by their rules."""
+
+    def __init__(
+        self,
+        access: AccessService,
+        action_enum: type[ResourceAction],
+        states_of: StatesOf[Row, State],
+    ) -> None:
+        """Hold the enum of actions, and how to find the rows' states.
+
+        Args:
+            access: Gives the actor's role in a course.
+            action_enum: The resource's enum of actions.
+            states_of: Returns the state of each row, for an actor with a
+                role.
+        """
+        self._access = access
+        self._action_enum = action_enum
+        self._states_of = states_of
+
+    async def check(
+        self, actor: Actor, course_id: int, row: Row, action: ResourceAction
+    ) -> Permission[ResourceAction]:
+        """Refuse the action when its rule does not allow it.
+
+        Args:
+            actor: Who asks.
+            course_id: The course of the resource.
+            row: The resource.
+            action: What the actor is about to do to the resource.
+
+        Returns:
+            The actor's role, and every action they may take now.
+
+        Raises:
+            PermissionDeniedError: The rule refuses the actor.
+            ServiceError: The rule refuses the state. The type is the
+                rule's `refusal`.
+        """
+        role = await self._access.role_in(actor, course_id)
+        states = await self._states_of(actor, role, [row])
+        state = states[0]
+        action.value.check(actor, role, state, action.name)
+        return Permission(
+            role=role,
+            allowed_actions=allowed_actions(
+                self._action_enum, actor, role, state
+            ),
+        )
+
+    async def allowed_actions(
+        self, actor: Actor, role: Role | None, row: Row
+    ) -> frozenset[ResourceAction]:
+        """Return what the actor may do to one row now.
+
+        Args:
+            actor: Who asks.
+            role: The actor's role in the row's course, if any.
+            row: The resource.
+        """
+        allowed_actions_per_row = await self.allowed_actions_per_row(
+            actor, role, [row]
+        )
+        return allowed_actions_per_row[0]
+
+    async def allowed_actions_per_row(
+        self, actor: Actor, role: Role | None, rows: Sequence[Row]
+    ) -> list[frozenset[ResourceAction]]:
+        """Return what the actor may do to each row now, in order.
+
+        Args:
+            actor: Who asks.
+            role: The actor's role in the rows' course, if any.
+            rows: The resources, all in one course.
+        """
+        states = await self._states_of(actor, role, rows)
+        return [
+            allowed_actions(self._action_enum, actor, role, state)
+            for state in states
+        ]
+
+
+def allowed_actions[ResourceAction: Action](
+    action_enum: type[ResourceAction],
+    actor: Actor,
+    role: Role | None,
+    state: object,
+) -> frozenset[ResourceAction]:
+    """Return the actions whose rules allow the actor in the state.
+
+    Args:
+        action_enum: The resource's enum of actions.
+        actor: Who asks.
+        role: The actor's role in the resource's course, if any.
+        state: The state of the resource that the rules decide from.
+    """
+    return frozenset(
+        action
+        for action in action_enum
+        if action.value.allows(actor, role, state)
+    )
+
+
+async def no_state[Row](
+    _actor: Actor, _role: Role | None, rows: Sequence[Row]
+) -> list[None]:
+    """Return no state for each row, for rules that decide from the actor."""
+    return [None] * len(rows)
 
 
 def is_member(_actor: Actor, role: Role | None) -> bool:

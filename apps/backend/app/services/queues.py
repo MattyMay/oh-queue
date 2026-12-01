@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -15,6 +16,8 @@ from app.services.duplicates import refuse_duplicate
 from app.services.errors import NotFoundError
 from app.services.rules import (
     Action,
+    Guard,
+    Permission,
     Rule,
     is_admin,
     is_member,
@@ -73,7 +76,7 @@ class QueueAction(Action):
 class Queue:
     """A queue of users to be helped in office hours.
 
-    `actions` holds what the actor who asked for it may do to it now.
+    `allowed_actions` holds what the actor who asked for it may do to it now.
     """
 
     id: int
@@ -118,6 +121,7 @@ class QueueService:
         self._db = db
         self._access = access
         self._courses = courses
+        self._guard = Guard(access, QueueAction, self._states)
 
     async def get(
         self, actor: Actor, queue_id: int
@@ -136,24 +140,24 @@ class QueueService:
             NotFoundError: The queue does not exist.
             PermissionDeniedError: The actor is not a member of the course.
         """
-        row = await self.load(actor, queue_id, QueueAction.read)
-        role = await self._access.role_in(actor, row.course_id)
-        actions = (await self._actions(actor, role, [row]))[row.id]
-        if role is Role.staff or role is Role.admin:
+        queue, permission = await self._permit(
+            actor, queue_id, QueueAction.read
+        )
+        if permission.role is Role.staff or permission.role is Role.admin:
             return QueueForStaff(
-                id=row.id,
-                course_id=row.course_id,
-                name=row.name,
-                role=role,
-                hours_source=row.hours_source,
-                allowed_actions=actions,
+                id=queue.id,
+                course_id=queue.course_id,
+                name=queue.name,
+                role=permission.role,
+                hours_source=queue.hours_source,
+                allowed_actions=permission.allowed_actions,
             )
         return QueueForStudent(
-            id=row.id,
-            course_id=row.course_id,
-            name=row.name,
+            id=queue.id,
+            course_id=queue.course_id,
+            name=queue.name,
             role=Role.student,
-            allowed_actions=actions,
+            allowed_actions=permission.allowed_actions,
         )
 
     async def list_for_course(
@@ -173,7 +177,7 @@ class QueueService:
             PermissionDeniedError: The actor is not a member of the course.
         """
         await self._courses.load(actor, course_id, CourseAction.read)
-        rows = list(
+        queues = list(
             await self._db.scalars(
                 select(models.Queue)
                 .where(models.Queue.course_id == course_id)
@@ -181,8 +185,15 @@ class QueueService:
             )
         )
         role = await self._access.role_in(actor, course_id)
-        actions = await self._actions(actor, role, rows)
-        return [_to_queue(row, actions[row.id]) for row in rows]
+        allowed_actions_per_queue = await self._guard.allowed_actions_per_row(
+            actor, role, queues
+        )
+        return [
+            _to_queue(queue, allowed_actions)
+            for queue, allowed_actions in zip(
+                queues, allowed_actions_per_queue, strict=True
+            )
+        ]
 
     async def create(self, actor: Actor, course_id: int, name: str) -> Queue:
         """Add a queue to a course.
@@ -202,15 +213,16 @@ class QueueService:
                 any letter case.
         """
         await self._courses.load(actor, course_id, CourseAction.add_queue)
-        row = models.Queue(course_id=course_id, name=name)
+        queue = models.Queue(course_id=course_id, name=name)
         async with refuse_duplicate(
             self._db,
             models.QUEUE_NAME_KEY,
             "A queue in this course already has this name",
         ):
-            self._db.add(row)
+            self._db.add(queue)
         role = await self._access.role_in(actor, course_id)
-        return _to_queue(row, (await self._actions(actor, role, [row]))[row.id])
+        allowed_actions = await self._guard.allowed_actions(actor, role, queue)
+        return _to_queue(queue, allowed_actions)
 
     async def delete(self, actor: Actor, queue_id: int) -> None:
         """Delete a queue, with its schedules, calendar, and open times.
@@ -224,8 +236,8 @@ class QueueService:
             NotFoundError: The queue does not exist.
             PermissionDeniedError: The actor is not an admin of the course.
         """
-        row = await self.load(actor, queue_id, QueueAction.delete)
-        await self._db.delete(row)
+        queue = await self.load(actor, queue_id, QueueAction.delete)
+        await self._db.delete(queue)
         await self._db.flush()
 
     async def load(
@@ -248,11 +260,29 @@ class QueueService:
             PermissionDeniedError: The rule refuses the actor.
             ConflictError: The rule refuses the queue's state.
         """
-        row = await self._row(queue_id)
-        role = await self._access.role_in(actor, row.course_id)
-        state = (await self._states(actor, role, [row]))[row.id]
-        action.value.check(actor, role, state, action.name)
-        return row
+        queue, _permission = await self._permit(actor, queue_id, action)
+        return queue
+
+    async def _permit(
+        self, actor: Actor, queue_id: int, action: QueueAction
+    ) -> tuple[models.Queue, Permission[QueueAction]]:
+        """Load a queue and its course, when the action's rule allows it.
+
+        Returns:
+            The queue's row, with `course` loaded, and the actor's
+            permission on the queue.
+
+        Raises:
+            NotFoundError: The queue does not exist. Or the rule refuses
+                the queue's state with `NotFoundError`.
+            PermissionDeniedError: The rule refuses the actor.
+            ConflictError: The rule refuses the queue's state.
+        """
+        queue = await self._row(queue_id)
+        permission = await self._guard.check(
+            actor, queue.course_id, queue, action
+        )
+        return queue, permission
 
     async def _row(self, queue_id: int) -> models.Queue:
         """Load a queue and its course.
@@ -270,48 +300,39 @@ class QueueService:
             raise NotFoundError(msg)
         return row
 
-    async def _actions(
-        self, actor: Actor, role: Role | None, rows: list[models.Queue]
-    ) -> dict[int, frozenset[QueueAction]]:
-        """Return what an actor with a role may do to each queue now."""
-        states = await self._states(actor, role, rows)
-        return {
-            row.id: frozenset(
-                action
-                for action in QueueAction
-                if action.value.allows(actor, role, states[row.id])
-            )
-            for row in rows
-        }
-
     async def _states(
-        self, actor: Actor, role: Role | None, rows: list[models.Queue]
-    ) -> dict[int, _QueueState]:
+        self, actor: Actor, role: Role | None, queues: Sequence[models.Queue]
+    ) -> list[_QueueState]:
         """Return the state of each queue that the rules decide from."""
-        joined: set[int] = set()
+        joined_queue_ids: set[int] = set()
         if is_student(actor, role) and not isinstance(actor, System):
-            joined = set(
+            joined_queue_ids = set(
                 await self._db.scalars(
                     select(models.Entry.queue_id).where(
-                        models.Entry.queue_id.in_([row.id for row in rows]),
+                        models.Entry.queue_id.in_(
+                            [queue.id for queue in queues]
+                        ),
                         models.Entry.student_id == actor.id,
                         models.Entry.status != EntryStatus.closed,
                     )
                 )
             )
-        return {
-            row.id: _QueueState(
-                hours_source=row.hours_source, joined=row.id in joined
+        return [
+            _QueueState(
+                hours_source=queue.hours_source,
+                joined=queue.id in joined_queue_ids,
             )
-            for row in rows
-        }
+            for queue in queues
+        ]
 
 
-def _to_queue(row: models.Queue, actions: frozenset[QueueAction]) -> Queue:
+def _to_queue(
+    row: models.Queue, allowed_actions: frozenset[QueueAction]
+) -> Queue:
     """Copy a queue row into a `Queue`, with what an actor may do to it."""
     return Queue(
         id=row.id,
         course_id=row.course_id,
         name=row.name,
-        allowed_actions=actions,
+        allowed_actions=allowed_actions,
     )

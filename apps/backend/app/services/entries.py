@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -24,7 +24,7 @@ from app.services.errors import (
     PermissionDeniedError,
 )
 from app.services.queues import QueueAction, QueueService
-from app.services.rules import Action
+from app.services.rules import Action, Guard, Permission
 from app.services.system import System
 from app.services.users import User, to_user
 
@@ -66,10 +66,37 @@ class _Rule:
     statuses: frozenset[EntryStatus]
     pinned: bool | None = None
 
-    def allows(self, row: models.Entry) -> bool:
+    def allows(
+        self, actor: Actor, role: Role | None, entry: models.Entry
+    ) -> bool:
+        """Tell whether the actor may take the action on the entry now."""
+        return self.who(actor, role, entry) and self._state_allows(entry)
+
+    def check(
+        self, actor: Actor, role: Role | None, entry: models.Entry, action: str
+    ) -> None:
+        """Refuse an actor that the rule does not allow.
+
+        The update that takes the action checks the entry's state, with
+        `where`.
+
+        Args:
+            actor: Who asks.
+            role: The actor's role in the entry's course, if any.
+            entry: The entry.
+            action: The action's name, for the error's message.
+
+        Raises:
+            PermissionDeniedError: `who` refuses the actor.
+        """
+        if not self.who(actor, role, entry):
+            msg = f"You may not {action} this entry"
+            raise PermissionDeniedError(msg)
+
+    def _state_allows(self, entry: models.Entry) -> bool:
         """Tell whether the entry's state allows the action."""
-        return row.status in self.statuses and (
-            self.pinned is None or row.pinned is self.pinned
+        return entry.status in self.statuses and (
+            self.pinned is None or entry.pinned is self.pinned
         )
 
     def where(self) -> list[ColumnElement[bool]]:
@@ -108,7 +135,7 @@ class Entry:
     """One request for help, made by a student in one queue.
 
     `helper` is set only while the entry is being helped, and `outcome`
-    only when it is closed. `actions` holds what the actor who asked for
+    only when it is closed. `allowed_actions` holds what the actor who asked for
     the entry may do to it now.
     """
 
@@ -180,6 +207,9 @@ class EntryService:
         self._db = db
         self._access = access
         self._queues = queues
+        self._guard = Guard[models.Entry, models.Entry, EntryAction](
+            access, EntryAction, _states
+        )
 
     async def join(
         self, actor: Actor, queue_id: int, description: str
@@ -203,7 +233,7 @@ class EntryService:
         if isinstance(actor, System):
             msg = "Only a person joins a queue"
             raise PermissionDeniedError(msg)
-        row = models.Entry(
+        entry = models.Entry(
             queue_id=queue_id, student_id=actor.id, description=description
         )
         async with refuse_duplicate(
@@ -211,9 +241,9 @@ class EntryService:
             models.ENTRY_ONE_OPEN_PER_STUDENT_KEY,
             "You already have an open entry in this queue",
         ):
-            self._db.add(row)
-        self._record(row.id, EntryEventKind.joined, actor)
-        return await self._changed(actor, row.id)
+            self._db.add(entry)
+        self._record(entry.id, EntryEventKind.joined, actor)
+        return await self._changed(actor, entry.id)
 
     async def list_for_queue(
         self, actor: Actor, queue_id: int
@@ -237,7 +267,7 @@ class EntryService:
         """
         queue = await self._queues.load(actor, queue_id, QueueAction.read)
         role = await self._access.role_in(actor, queue.course_id)
-        rows = list(
+        entries = list(
             await self._db.scalars(
                 _with_people(select(models.Entry))
                 .where(
@@ -248,17 +278,36 @@ class EntryService:
             )
         )
         if role is Role.staff or role is Role.admin:
-            return EntriesForStaff(
-                role=role, entries=[_to_entry(r, actor, role) for r in rows]
+            allowed_actions_per_entry = (
+                await self._guard.allowed_actions_per_row(actor, role, entries)
             )
-        waiting = [row for row in rows if row.status is EntryStatus.waiting]
+            return EntriesForStaff(
+                role=role,
+                entries=[
+                    _to_entry(entry, allowed_actions)
+                    for entry, allowed_actions in zip(
+                        entries, allowed_actions_per_entry, strict=True
+                    )
+                ],
+            )
+        waiting = [
+            entry for entry in entries if entry.status is EntryStatus.waiting
+        ]
         own = next(
-            (row for row in rows if row.student_id == _user_id(actor)), None
+            (entry for entry in entries if entry.student_id == _user_id(actor)),
+            None,
         )
         return EntriesForStudent(
             role=Role.student,
             waiting=len(waiting),
-            entry=_to_entry(own, actor, Role.student) if own else None,
+            entry=(
+                _to_entry(
+                    own,
+                    await self._guard.allowed_actions(actor, Role.student, own),
+                )
+                if own
+                else None
+            ),
             position=waiting.index(own) + 1 if own in waiting else None,
         )
 
@@ -278,8 +327,10 @@ class EntryService:
             PermissionDeniedError: The actor is not the entry's student, and
                 not staff of the course.
         """
-        await self._permit(actor, entry_id, EntryAction.read)
-        return await self._read(actor, entry_id)
+        entry, permission = await self._permit(
+            actor, entry_id, EntryAction.read
+        )
+        return _to_entry(entry, permission.allowed_actions)
 
     async def edit(
         self, actor: Actor, entry_id: int, description: str
@@ -403,17 +454,19 @@ class EntryService:
             PermissionDeniedError: The actor is not staff of the course.
             ConflictError: The entry is not being helped.
         """
-        row = await self._permit(actor, entry_id, EntryAction.hand_off)
+        entry, _permission = await self._permit(
+            actor, entry_id, EntryAction.hand_off
+        )
         helper = await self._db.get(models.User, helper_id)
-        role = (
-            await self._access.role_in(to_user(helper), row.queue.course_id)
+        helper_role = (
+            await self._access.role_in(to_user(helper), entry.queue.course_id)
             if helper is not None
             else None
         )
-        if role is None or not role.includes(Role.staff):
+        if helper_role is None or not helper_role.includes(Role.staff):
             msg = "No staff member of the course has this id"
             raise NotFoundError(msg)
-        await self._change(row, EntryAction.hand_off, helper_id=helper_id)
+        await self._change(entry, EntryAction.hand_off, helper_id=helper_id)
         self._record(
             entry_id, EntryEventKind.handed_off, actor, helper_id=helper_id
         )
@@ -461,10 +514,10 @@ class EntryService:
             ConflictError: The entry is closed.
         """
         action = EntryAction.pin if pinned else EntryAction.unpin
-        row = await self._permit(actor, entry_id, action)
-        if row.status is not EntryStatus.closed and row.pinned is pinned:
-            return await self._read(actor, entry_id)
-        await self._change(row, action, pinned=pinned)
+        entry, permission = await self._permit(actor, entry_id, action)
+        if entry.status is not EntryStatus.closed and entry.pinned is pinned:
+            return _to_entry(entry, permission.allowed_actions)
+        await self._change(entry, action, pinned=pinned)
         kind = EntryEventKind.pinned if pinned else EntryEventKind.unpinned
         self._record(entry_id, kind, actor)
         return await self._changed(actor, entry_id)
@@ -509,44 +562,48 @@ class EntryService:
             PermissionDeniedError: The rule refuses the actor.
             ConflictError: The rule refuses the entry's state.
         """
-        row = await self._permit(actor, entry_id, action)
-        await self._change(row, action, **values)
+        entry, _permission = await self._permit(actor, entry_id, action)
+        await self._change(entry, action, **values)
 
     async def _permit(
         self, actor: Actor, entry_id: int, action: EntryAction
-    ) -> models.Entry:
+    ) -> tuple[models.Entry, Permission[EntryAction]]:
         """Load an entry, when the action's rule allows the actor.
+
+        The update that takes the action checks the entry's state.
+
+        Returns:
+            The entry's row, with its queue, student, and helper loaded,
+            and the actor's permission on the entry.
 
         Raises:
             NotFoundError: The entry does not exist.
             PermissionDeniedError: The rule refuses the actor.
         """
-        row, role = await self._load(actor, entry_id)
-        if not action.value.who(actor, role, row):
-            msg = f"You may not {action.name} this entry"
-            raise PermissionDeniedError(msg)
-        return row
+        entry = await self._row(entry_id)
+        permission = await self._guard.check(
+            actor, entry.queue.course_id, entry, action
+        )
+        return entry, permission
 
-    async def _load(
-        self, actor: Actor, entry_id: int
-    ) -> tuple[models.Entry, Role | None]:
-        """Load an entry and its queue, with the actor's role in the course.
+    async def _row(self, entry_id: int) -> models.Entry:
+        """Load an entry, with its queue, student, and helper.
 
         Raises:
             NotFoundError: The entry does not exist.
         """
-        row = await self._db.scalar(
-            select(models.Entry)
+        entry = await self._db.scalar(
+            _with_people(select(models.Entry))
             .where(models.Entry.id == entry_id)
             .options(joinedload(models.Entry.queue))
         )
-        if row is None:
+        if entry is None:
             msg = "Entry not found"
             raise NotFoundError(msg)
-        return row, await self._access.role_in(actor, row.queue.course_id)
+        return entry
 
     async def _change(
-        self, row: models.Entry, action: EntryAction, **values: object
+        self, entry: models.Entry, action: EntryAction, **values: object
     ) -> None:
         """Change an entry, only while the action's rule allows its state.
 
@@ -558,7 +615,7 @@ class EntryService:
         """
         changed = await self._db.scalar(
             update(models.Entry)
-            .where(models.Entry.id == row.id, *action.value.where())
+            .where(models.Entry.id == entry.id, *action.value.where())
             .values(**values, updated_at=func.now())
             .returning(models.Entry.id)
         )
@@ -601,9 +658,11 @@ class EntryService:
             .options(joinedload(models.Entry.queue))
             .execution_options(populate_existing=True)
         )
-        row = result.scalar_one()
-        role = await self._access.role_in(actor, row.queue.course_id)
-        return _to_entry(row, actor, role)
+        entry = result.scalar_one()
+        role = await self._access.role_in(actor, entry.queue.course_id)
+        return _to_entry(
+            entry, await self._guard.allowed_actions(actor, role, entry)
+        )
 
 
 _ORDER = (
@@ -628,13 +687,21 @@ def _user_id(actor: Actor) -> int | None:
     return None if isinstance(actor, System) else actor.id
 
 
-def _to_entry(row: models.Entry, actor: Actor, role: Role | None) -> Entry:
+async def _states(
+    _actor: Actor, _role: Role | None, entries: Sequence[models.Entry]
+) -> Sequence[models.Entry]:
+    """Return each entry as its own state: its rules decide from its row."""
+    return entries
+
+
+def _to_entry(
+    row: models.Entry, allowed_actions: frozenset[EntryAction]
+) -> Entry:
     """Copy an entry row, with its student and helper, into an `Entry`.
 
     Args:
         row: The entry, with its student and helper loaded.
-        actor: Who asked for the entry.
-        role: The actor's role in the entry's course, if any.
+        allowed_actions: What the actor who asked for it may do to it now.
     """
     return Entry(
         id=row.id,
@@ -647,18 +714,7 @@ def _to_entry(row: models.Entry, actor: Actor, role: Role | None) -> Entry:
         pinned=row.pinned,
         priority=row.priority,
         joined_at=row.created_at,
-        allowed_actions=_actions(row, actor, role),
-    )
-
-
-def _actions(
-    row: models.Entry, actor: Actor, role: Role | None
-) -> frozenset[EntryAction]:
-    """Return what an actor may do to an entry in its state now."""
-    return frozenset(
-        action
-        for action in EntryAction
-        if action.value.who(actor, role, row) and action.value.allows(row)
+        allowed_actions=allowed_actions,
     )
 
 
