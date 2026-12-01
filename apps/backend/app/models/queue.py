@@ -21,10 +21,11 @@ class Queue(Base, TimestampMixin):
     """A queue of users to be helped in office hours.
 
     `hours_source` says where the queue takes its open times from. It is
-    None when the queue has no row of either kind. A `QueueSchedule` or a `QueueCalendar` refers to
-    the queue by its id and that source. So the database refuses a schedule
-    for a queue that takes a calendar, and the other way round. It also
-    refuses to change the source while rows of the old kind exist.
+    None when the queue has no row of either kind. A `QueueSchedule` or a
+    `QueueCalendar` refers to the queue by its id and that source. So the
+    database refuses a schedule for a queue that takes a calendar, and the
+    other way round. It also refuses to change the source while rows of the
+    old kind exist.
     """
 
     __tablename__ = "queue"
