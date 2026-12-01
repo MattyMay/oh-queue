@@ -14,8 +14,8 @@ Once, after you clone:
 npm run setup
 ```
 
-It checks the tools, writes the `.env` files, installs the dependencies,
-and builds the dev images. You can run it again at any time.
+It checks the tools, writes the `.env` files, installs the dependencies, and
+builds the dev images. You can run it again at any time.
 
 ## Run the development stack
 
@@ -34,8 +34,8 @@ docker compose down       # stop
 docker compose down -v    # stop, and delete the database
 ```
 
-After a dependency change, run `docker compose up --build` for the backend,
-or `docker compose restart frontend` for the frontend.
+After a dependency change, run `docker compose up --build` for the backend, or
+`docker compose restart frontend` for the frontend.
 
 ## Check
 
@@ -45,12 +45,11 @@ npm run check           # every check, tests included; start the stack first
 npm run fix             # write generated files, fix lint, format
 ```
 
-After you change an API route, run `npm run generate` and commit the
-result.
+After you change an API route, run `npm run generate` and commit the result.
 
 ## More
 
 Each package's conventions, commands, and layout are in its `AGENTS.md`:
 [repo](AGENTS.md), [backend](apps/backend/AGENTS.md),
-[frontend](apps/frontend/AGENTS.md), [e2e](e2e/AGENTS.md). The repo file
-also covers debugging and signing in.
+[frontend](apps/frontend/AGENTS.md), [e2e](e2e/AGENTS.md). The repo file also
+covers debugging and signing in.

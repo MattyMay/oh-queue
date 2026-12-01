@@ -1,6 +1,7 @@
 # backend
 
-FastAPI + SQLAlchemy 2.0 (async) + Alembic, managed with [uv](https://docs.astral.sh/uv/).
+FastAPI + SQLAlchemy 2.0 (async) + Alembic, managed with
+[uv](https://docs.astral.sh/uv/).
 
 ## Local development
 
@@ -23,8 +24,8 @@ uv run alembic revision --autogenerate -m "add tickets table"
 uv run alembic upgrade head
 ```
 
-Register new model modules in `app/models/__init__.py` so autogenerate can
-see them.
+Register new model modules in `app/models/__init__.py` so autogenerate can see
+them.
 
 ## Tests
 

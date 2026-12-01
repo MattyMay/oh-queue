@@ -11,27 +11,26 @@ npm run test:e2e:ui        # in the Playwright UI
 npm run check              # every check in this package
 ```
 
-Start the stack first, from the repo root: `docker compose up`. The tests
-use `http://localhost:5173`, or `PLAYWRIGHT_BASE_URL`.
+Start the stack first, from the repo root: `docker compose up`. The tests use
+`http://localhost:5173`, or `PLAYWRIGHT_BASE_URL`.
 
-Await every Playwright call. A call without `await` makes a test pass or
-fail at random. The `lint` check fails on one.
+Await every Playwright call. A call without `await` makes a test pass or fail at
+random. The `lint` check fails on one.
 
 ## Conventions
 
-- Find elements the way a user does: `getByRole`, `getByLabel`,
-  `getByText`. When an element has no role, label, or text to find it by,
-  give it a `data-testid` and use `getByTestId`.
-- Import `test` and `expect` from `../fixtures`, not from
-  `@playwright/test`.
-- Set up the state a test needs, such as a queue with students, through
-  the UI or the API. Do not touch the database.
-- Keep the tests off the public internet, and off Google. The OAuth client
-  of the stack is a developer's own, and CI has none.
-- Sign in and set up state with the fixtures in `fixtures.ts`. Each test
-  gets its own course and users, so tests can run in parallel.
+- Find elements the way a user does: `getByRole`, `getByLabel`, `getByText`.
+  When an element has no role, label, or text to find it by, give it a
+  `data-testid` and use `getByTestId`.
+- Import `test` and `expect` from `../fixtures`, not from `@playwright/test`.
+- Set up the state a test needs, such as a queue with students, through the UI
+  or the API. Do not touch the database.
+- Keep the tests off the public internet, and off Google. The OAuth client of
+  the stack is a developer's own, and CI has none.
+- Sign in and set up state with the fixtures in `fixtures.ts`. Each test gets
+  its own course and users, so tests can run in parallel.
 - When you add a page or a state of a page, add an axe scan of it to
-  `tests/accessibility.spec.ts`. Wait until the page shows its content,
-  then check that `wcagViolations(page)` from `../fixtures` is empty. axe
-  finds only part of the WCAG failures, so a clean scan does not prove
-  that a page conforms.
+  `tests/accessibility.spec.ts`. Wait until the page shows its content, then
+  check that `wcagViolations(page)` from `../fixtures` is empty. axe finds only
+  part of the WCAG failures, so a clean scan does not prove that a page
+  conforms.
