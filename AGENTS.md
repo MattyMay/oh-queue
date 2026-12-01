@@ -19,7 +19,8 @@ Put everything else next to the code:
   mistake can happen again elsewhere, add a helper or a check that
   prevents it.
 - A rule that a check holds goes in the check's failure message. The
-  `AGENTS.md` names the check and gives the reason.
+  `AGENTS.md` names the check and gives the reason. The message does not
+  point at an `AGENTS.md`: it says how to fix the problem by itself.
 
 Test each sentence before you add it:
 
@@ -66,6 +67,8 @@ npm run check -- backend:test frontend   # only the named checks
 
 A name matches at any depth, so `format` runs every check named `format`.
 A failed check in the summary shows the command that runs it again.
+`npm run fix` fixes what it can, such as the format of the code and of
+every markdown file.
 
 - **Add a check** to the package it belongs to: a `check:<name>` script in
   its `package.json`, or an entry in `apps/backend/check.config.json`. The
@@ -82,6 +85,19 @@ A failed check in the summary shows the command that runs it again.
 built-in modules. Node.js runs its TypeScript as it is. Use only syntax
 that Node can strip: no `enum`, no `namespace`, no constructor parameter
 properties.
+
+## Review
+
+A review of a change ends. Fix what blocks, and then stop:
+
+- A bug blocks. So does a change that breaks a rule in an `AGENTS.md`,
+  or that does not do what its issue asks.
+- A judgement call does not block, such as a better name or clearer
+  words. Fix it when the fix is small and you agree. Otherwise, leave it.
+- Review a change once. Review its fixes only against the findings they
+  fix, not again for new findings.
+- When reviews find the same kind of problem twice, add a check for it.
+  Then no review has to find it again.
 
 ## The API contract
 
