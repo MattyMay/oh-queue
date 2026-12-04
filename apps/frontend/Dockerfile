@@ -15,14 +15,16 @@ CMD ["sh", "scripts/dev-container.sh"]
 # --- Build stage ------------------------------------------------------------
 FROM node:24-slim AS build
 WORKDIR /app
-COPY package.json package-lock.json* ./
+COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
 # --- Serve stage (production) ----------------------------------------------
-FROM nginx:1.27-alpine AS serve
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Serves the build over HTTPS and proxies /api to the backend. It expects the
+# certificate directory at /etc/nginx/tls. TLS_CERT_FILE and TLS_KEY_FILE
+# name the files in it.
+FROM nginx:1.30-alpine AS serve
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+EXPOSE 80 443

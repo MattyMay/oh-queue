@@ -1,0 +1,93 @@
+# Production stack on one host. The images build from this checkout.
+#
+#   cp .env.prod.example .env    # then fill in every value
+#   docker compose -f docker-compose.prod.yml up -d --build
+#   docker compose -f docker-compose.prod.yml logs -f
+#
+# nginx (the frontend service) ends TLS, serves the app, and proxies /api to
+# the backend. Only ports 80 and 443 are published. Port 80 redirects to 443.
+#
+# nginx reads the certificate when it starts. After a renewal, reload it:
+#
+#   docker compose -f docker-compose.prod.yml exec frontend nginx -s reload
+
+x-backend: &backend
+  build:
+    context: ./apps/backend
+    target: prod
+  image: oh-queue-backend:prod
+  environment:
+    POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    POSTGRES_HOST: db
+    POSTGRES_PORT: 5432
+    # The browser reaches the API on the same origin as the app.
+    BACKEND_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env}
+    FRONTEND_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
+    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?set GOOGLE_CLIENT_SECRET in .env}
+    ALLOWED_EMAIL_DOMAIN: ${ALLOWED_EMAIL_DOMAIN?set ALLOWED_EMAIL_DOMAIN in .env}
+    SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+    SECURE_COOKIES: "true"
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Applies the migrations, then exits. The services that use the database
+  # start only after it succeeds.
+  migrate:
+    <<: *backend
+    depends_on:
+      db:
+        condition: service_healthy
+    command: alembic upgrade head
+
+  backend:
+    <<: *backend
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Syncs the calendars that queues take their open times from.
+  calendar-sync:
+    <<: *backend
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: python -m scripts.sync_calendars --every ${CALENDAR_SYNC_SECONDS:-900}
+
+  frontend:
+    build:
+      context: ./apps/frontend
+      target: serve
+    image: oh-queue-frontend:prod
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      TLS_CERT_FILE: ${TLS_CERT_FILE:?set TLS_CERT_FILE in .env}
+      TLS_KEY_FILE: ${TLS_KEY_FILE:?set TLS_KEY_FILE in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ${TLS_DIR:?set TLS_DIR in .env}:/etc/nginx/tls:ro
+
+volumes:
+  db_data:

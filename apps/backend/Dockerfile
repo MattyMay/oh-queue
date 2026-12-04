@@ -24,14 +24,16 @@ EXPOSE 8000
 CMD ["fastapi", "dev", "app/main.py", "--host", "0.0.0.0", "--port", "8000"]
 
 # --- Production -------------------------------------------------------------
-# Self-contained image with the source and venv baked in.
+# Self-contained image with the source and venv baked in. It runs as a user
+# without privileges.
 FROM base AS prod
-COPY pyproject.toml uv.lock* ./
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
+    PATH="/opt/venv/bin:$PATH"
+COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-project --no-dev
 COPY . .
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev
-ENV PATH="/app/.venv/bin:$PATH"
+RUN useradd --system --no-create-home app
+USER app
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -10,8 +10,8 @@
 # API docs:             http://localhost:5173/api/docs
 #
 # Source is bind-mounted into the backend and frontend containers, so edits on
-# the host reload automatically. This is a DEV setup (dev defaults, no TLS);
-# a production compose will live in docker-compose.prod.yml later.
+# the host reload automatically. This is a DEV setup (dev defaults, no TLS).
+# The production stack is docker-compose.prod.yml.
 
 services:
   db:
