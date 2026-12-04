@@ -52,6 +52,9 @@ backend, so the browser talks to one origin. Do not add CORS.
   rebuild does not replace.
 - The backend container applies the migrations when it starts.
 
+The production stack is `docker-compose.prod.yml`. Its header says how to run
+it. There, nginx serves the app and proxies `/api`, so it also has one origin.
+
 Do not name a root script `install`. npm runs a script with that name on every
 `npm install`. The setup script is `npm run setup`.
 
@@ -145,6 +148,14 @@ docker compose exec backend python -m scripts.superuser grant <email>
 Settings live in `.env` at the repo root (see `.env.example`). The Postgres
 settings are shared by `docker-compose.yml` and the backend. Do not write
 credentials anywhere else. `docker-compose.yml` is for development only.
+
+In production, `.env` comes from `.env.prod.example`. The production stack gives
+the backend only the settings that `docker-compose.prod.yml` names. Every other
+setting takes its default from the code, which suits development: for example,
+the URLs point at localhost. When you add a setting that production must set,
+name it in `docker-compose.prod.yml` as required, and add it to
+`.env.prod.example`. Keep each setting that is safe only in development out of
+both files.
 
 ## Code style
 
