@@ -68,7 +68,7 @@ services:
     # app.debug, which listens for a debugger on port 5678. Uvicorn, not
     # `fastapi dev`, because its reloader does not import the app.
     command: >
-      sh -c "alembic upgrade head &&
+      sh -c "python -m scripts.upgrade &&
              uvicorn app.debug:app --reload --host 0.0.0.0 --port 8000"
 
   # Syncs the calendars that queues take their open times from. It waits for
