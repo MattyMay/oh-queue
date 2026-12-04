@@ -83,7 +83,9 @@ check holds this.
   `checkRunner` field holds the tags.
 - **Add a package** with a `check` script that runs `check-runner`, and one
   `check:<package>` line in the root `package.json`:
-  `check-runner --cwd <package>`.
+  `check-runner --cwd <package>`. Then add a job for it in CI. Each package
+  installs different tools, so each job is written by hand. The `ci-jobs` check
+  holds this.
 
 `scripts/` runs before anything is installed, so it uses only Node's built-in
 modules. Node.js runs its TypeScript as it is. Use only syntax that Node can
