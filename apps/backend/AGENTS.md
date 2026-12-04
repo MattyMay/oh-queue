@@ -185,6 +185,13 @@ npm run migration -- "<describe the change>"   # from the repo root
   add, and it does not see a new value in a Postgres enum. Add an enum value by
   hand, with `ALTER TYPE ... ADD VALUE`.
 - When a migration changes a column's type, make sure the old values convert.
+- Keep each migration compatible with the code of the previous deployment. A
+  rollback deploys older code, but the database stays at the new schema, so the
+  old code must still run on it. When a change breaks the old code, split it
+  over two deployments. First stop using the old form, then remove it in a later
+  deployment. For example, stop reading a column in one deployment and drop it
+  in the next. A new `NOT NULL` column needs a server default, because the old
+  code does not set it.
 
 The tests build their tables from the models, so they cannot see a bad
 migration. The `migrations` check does: it runs every migration on an empty
