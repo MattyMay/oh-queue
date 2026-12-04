@@ -1,9 +1,9 @@
 """Check that the migrations build the schema the models describe.
 
-The migrations run on a database of their own, from empty to head. Two
-things make the check fail: a migration that does not apply, and a
-difference between the result and the models — a model that changed without
-a migration.
+The migrations run on a database of their own: up from empty to head, down
+to empty again, and up to head once more. Two things make the check fail: a
+migration that does not apply in either direction, and a difference between
+the result and the models — a model that changed without a migration.
 
 Usage:
     uv run python -m scripts.migrations
@@ -49,13 +49,18 @@ async def _create_scratch_database() -> None:
 
 
 def _apply_migrations() -> int:
-    """Migrate the empty database to head, then compare it with the models."""
+    """Migrate the empty database to head and back, then to head again.
+
+    Compare the result with the models.
+    """
     config = Config(str(BACKEND / "alembic.ini"))
     config.set_main_option("script_location", str(BACKEND / "alembic"))
     config.set_main_option(
         "sqlalchemy.url", _scratch_url().render_as_string(hide_password=False)
     )
 
+    command.upgrade(config, "head")
+    command.downgrade(config, "base")
     command.upgrade(config, "head")
 
     try:
