@@ -7,6 +7,9 @@
 # nginx (the frontend service) ends TLS, serves the app, and proxies /api to
 # the backend. Only ports 80 and 443 are published. Port 80 redirects to 443.
 #
+# To roll back, check out the previous deployment and run `up` again. The
+# migrate service leaves a database that is ahead of the code as it is.
+#
 # nginx reads the certificate when it starts. After a renewal, reload it:
 #
 #   docker compose -f docker-compose.prod.yml exec frontend nginx -s reload
@@ -54,7 +57,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: alembic upgrade head
+    command: python -m scripts.upgrade
 
   backend:
     <<: *backend
