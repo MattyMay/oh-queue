@@ -37,9 +37,15 @@ server {
         try_files $uri $uri/ /index.html;
     }
 
+    # Docker's DNS. nginx resolves a fixed proxy_pass host only once, at start,
+    # and a recreated backend container can get a new address. A variable in
+    # proxy_pass makes nginx ask the resolver again when the answer expires.
+    resolver 127.0.0.11 valid=1s ipv6=off;
+
     # Proxy API requests to the backend service (compose service name: backend).
     location /api/ {
-        proxy_pass http://backend:8000;
+        set $backend http://backend:8000;
+        proxy_pass $backend;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
