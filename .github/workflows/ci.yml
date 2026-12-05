@@ -15,23 +15,6 @@ concurrency:
 jobs:
   backend:
     runs-on: ubuntu-latest
-
-    # The tests run against Postgres, the database the app runs on.
-    services:
-      db:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: ohqueue
-          POSTGRES_PASSWORD: ohqueue
-          POSTGRES_DB: ohqueue
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 5
-
     steps:
       - uses: actions/checkout@v4
 
