@@ -52,9 +52,7 @@ export const test = base.extend<SignedIn>({
 
   signedInPage: async ({ context, baseURL, devUser }, use) => {
     if (baseURL === undefined) {
-      throw new Error(
-        'No baseURL. Set it in playwright.config.ts or PLAYWRIGHT_BASE_URL.',
-      )
+      throw new Error('No baseURL. Set it in playwright.config.ts.')
     }
 
     await context.addCookies([
@@ -172,9 +170,7 @@ export async function joinQueue(
  */
 function requireBaseURL(baseURL: string | undefined): string {
   if (baseURL === undefined) {
-    throw new Error(
-      'No baseURL. Set it in playwright.config.ts or PLAYWRIGHT_BASE_URL.',
-    )
+    throw new Error('No baseURL. Set it in playwright.config.ts.')
   }
 
   return baseURL
@@ -220,17 +216,12 @@ function idOf(body: unknown): number {
 /**
  * Scans a page with axe for the rules of WCAG 2.1 level AA.
  *
- * The scan leaves out the Vue DevTools overlay. The dev server adds it to
- * every page, and it is not part of the app.
- *
  * @param page The page to scan, after it shows what the test checks.
  * @returns The rules the page breaks. An empty list means it passes.
  */
 export async function wcagViolations(page: Page) {
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .exclude('#__vue-devtools-container__')
-    .exclude('#vue-inspector-container')
     .analyze()
 
   return results.violations

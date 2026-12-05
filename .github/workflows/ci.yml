@@ -124,29 +124,11 @@ jobs:
         run: npm run install-browsers
         working-directory: e2e
 
-      - name: Start the stack
-        run: |
-          cp .env.example .env
-          docker compose up -d --wait
-
-      # Compose reports the containers as started, not as serving. Poll the
-      # health endpoint through the frontend proxy, which is what the tests use.
-      - name: Wait for the stack
-        run: |
-          for _ in $(seq 1 60); do
-            if curl -fsS http://localhost:5173/api/v1/health/db >/dev/null; then
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "stack did not become ready in time" >&2
-          exit 1
-
       - run: npm run check:e2e
 
       - name: Collect the stack logs
         if: failure()
-        run: docker compose logs --no-color
+        run: docker compose --file e2e/docker-compose.yml logs --no-color
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

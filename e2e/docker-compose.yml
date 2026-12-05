@@ -1,0 +1,125 @@
+# The stack the e2e tests run against. `npm run test:e2e` builds and starts it,
+# and leaves it running for the next run.
+#
+# It builds the production images, and nginx serves the app with the
+# production config: it ends TLS, serves the build, and proxies /api. It differs
+# from docker-compose.prod.yml only where the tests need it:
+#
+# - The `dev_user` cookie signs users in (DEV_AUTH), so cookies are not secure.
+# - The certificate is self-signed, for localhost.
+# - The database is in memory. Only nginx is published, at
+#   https://localhost:8443.
+#
+#   docker compose -f e2e/docker-compose.yml logs     # from the repo root
+#   docker compose -f e2e/docker-compose.yml down     # stop it
+
+name: oh-queue-e2e
+
+x-backend: &backend
+  image: oh-queue-backend:e2e
+  environment:
+    POSTGRES_USER: ohqueue
+    POSTGRES_PASSWORD: ohqueue
+    POSTGRES_DB: ohqueue
+    POSTGRES_HOST: db
+    POSTGRES_PORT: 5432
+    BACKEND_URL: https://localhost:8443
+    FRONTEND_URL: https://localhost:8443
+    DEV_AUTH: 'true'
+    # The `dev_user` cookie signs this address in as a super user, so that the
+    # tests can create courses.
+    DEV_SUPERUSERS: '["e2e-admin@example.test"]'
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ohqueue
+      POSTGRES_PASSWORD: ohqueue
+      POSTGRES_DB: ohqueue
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ohqueue -d ohqueue']
+      interval: 1s
+      timeout: 5s
+      retries: 30
+
+  # Uses the image that the backend service builds. When two services build
+  # one tag, each build gives it a new id, and every run recreates both.
+  migrate:
+    <<: *backend
+    pull_policy: never
+    depends_on:
+      db:
+        condition: service_healthy
+    command: python -m scripts.upgrade
+
+  backend:
+    <<: *backend
+    build:
+      context: ../apps/backend
+      target: prod
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/db')
+      interval: 1s
+      timeout: 5s
+      retries: 60
+
+  # Makes the self-signed certificate once. It stays in the `tls` volume.
+  tls:
+    build:
+      dockerfile_inline: |
+        FROM alpine:3.22
+        RUN apk add --no-cache openssl
+    image: oh-queue-tls:e2e
+    volumes:
+      - tls:/tls
+    command: >-
+      sh -c "test -f /tls/cert.pem ||
+      openssl req -x509 -newkey rsa:2048 -nodes -days 3650
+      -subj /CN=localhost -addext subjectAltName=DNS:localhost
+      -keyout /tls/key.pem -out /tls/cert.pem"
+
+  frontend:
+    build:
+      context: ../apps/frontend
+      target: serve
+    image: oh-queue-frontend:e2e
+    depends_on:
+      backend:
+        condition: service_healthy
+        restart: true
+      tls:
+        condition: service_completed_successfully
+    environment:
+      TLS_CERT_FILE: cert.pem
+      TLS_KEY_FILE: key.pem
+    ports:
+      - '8443:443'
+    volumes:
+      - tls:/etc/nginx/tls:ro
+    # One request through nginx reaches the backend and the database, so
+    # `up --wait` returns when the whole stack serves.
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - --no-check-certificate
+        - https://localhost/api/v1/health/db
+      interval: 1s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  tls:

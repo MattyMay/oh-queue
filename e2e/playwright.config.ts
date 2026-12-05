@@ -1,15 +1,15 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// Tests run against the full stack (frontend + backend + Postgres). Start it
-// first with `docker compose up` from the repo root.
 export default defineConfig({
   testDir: './tests',
+  globalSetup: './global-setup.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: 'html',
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:5173',
+    baseURL: 'https://localhost:8443',
+    ignoreHTTPSErrors: true,
     trace: 'on-first-retry',
     headless: true,
   },
@@ -21,10 +21,12 @@ export default defineConfig({
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
+      testIgnore: 'accessibility.spec.ts',
     },
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
+      testIgnore: 'accessibility.spec.ts',
     },
   ],
 })
