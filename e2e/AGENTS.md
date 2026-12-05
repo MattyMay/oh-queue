@@ -29,7 +29,8 @@ stack to match.
 - Set up the state a test needs, such as a queue with students, through the UI
   or the API. Do not touch the database.
 - Keep the tests off the public internet, and off Google.
-- Give each test its own course and users, so that tests can run in parallel.
+- Give each test its own data, such as a course and its users, so that tests can
+  run in parallel.
 - When you add a page or a state of a page, add an axe scan of it to
   `tests/accessibility.spec.ts`. Wait until the page shows its content. axe
   finds only part of the WCAG failures, so a clean scan does not prove that a

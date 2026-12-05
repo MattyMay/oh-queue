@@ -133,7 +133,7 @@ docker compose exec backend python -m scripts.superuser grant <email>
 
 `scripts/seed.py` names the sample users that you can sign in as.
 
-## Settings
+## Configuration
 
 Settings live in `.env` at the repo root (see `.env.example`). The Postgres
 settings are shared by `docker-compose.yml` and the backend. Do not write

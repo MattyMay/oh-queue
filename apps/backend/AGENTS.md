@@ -80,21 +80,11 @@ service can call another, and a route can call two, in one transaction.
   predicate in a statement.
 - **Change state with a conditional update.** Two users can act on one row at
   once, such as two staff members who help the same student. Do not read the
-  state, check it in Python, and then write it. Put the check in the statement:
-
-  ```python
-  row = await db.scalar(
-      update(models.QueueEntry)
-      .where(models.QueueEntry.id == entry_id, models.QueueEntry.status == "waiting")
-      .values(status="helping", helper_id=actor.id)
-      .returning(models.QueueEntry)
-  )
-  ```
-
-  No row back means that another request changed the row first: raise
-  `ConflictError`. A rule over many rows, such as "one open entry for each
-  student in a queue", is a partial unique index. Let it refuse a duplicate, as
-  above.
+  state, check it in Python, and then write it. Put the check of the state in
+  the `WHERE` of the `UPDATE`, and return the row. No row back means that
+  another request changed the row first: raise `ConflictError`. A rule over many
+  rows, such as "one open entry for each student in a queue", is a partial
+  unique index. Let it refuse a duplicate, as above.
 
 - **Keep a write that a failure must not undo.** Raising rolls back the whole
   request. When the service must keep a record of a failure, such as a
@@ -126,7 +116,7 @@ takes an `actor` first: the signed-in user, or `SYSTEM`.
   membership or "the entry's own student". Then the rule's link and its refusal
   agree. A check of the request's input, such as whether a new helper is staff,
   stays in the service method.
-- A super user has the admin role in every course, with no membership.
+- A super user has the highest role wherever a role applies, with no membership.
 - A service that acts on another service's resource loads it through that
   service's `load(actor, id, action)`, which checks the action's rule. Do not
   read another service's rows from the database directly. Then no method can
@@ -177,8 +167,9 @@ Store times like this:
 
 - An instant is `DateTime(timezone=True)`, in UTC. Get the current one with
   `datetime.now(UTC)`, never a naive `datetime.now()`.
-- A wall time, such as when a schedule starts, has no zone. It is in the
-  course's time zone. Name the column or its docstring so that a reader knows.
+- A wall time, such as when a schedule starts, has no zone. It is in the time
+  zone of what it belongs to, such as a course. Name the column or its docstring
+  so that a reader knows which zone.
 
 ## Response bodies
 
@@ -193,8 +184,7 @@ inside an `Update`, think about a route for the nested resource instead.
 ## Links and locations
 
 - Each resource has a `GET` route. A route that answers 201 declares `CREATED`,
-  and sets `Location` from the new resource's link:
-  `response.headers["Location"] = endpoints.read_entry(entry_id=...).href`.
+  and sets the `Location` header to the `href` of the new resource's link.
 - Every resource and every list carries `links`: a `*LinksPublic` schema with
   one field for each link, built in its `of`. A link is a relation: a name, a
   request, and why the reader gets it. `self` and the link to the parent, such
@@ -227,9 +217,10 @@ inside an `Update`, think about a route for the nested resource instead.
   For example, a student leaves with `POST .../leave`, and staff close with
   `POST .../close`.
 
-## Settings
+## Configuration
 
-Add a setting to `Settings` in `app/core/config.py`. Do not read `os.environ`.
+Add a setting of the environment, which each deployment sets, to `Settings` in
+`app/core/config.py`. Do not read `os.environ`.
 
 Pass the settings to what needs them, so that a test can change them:
 
