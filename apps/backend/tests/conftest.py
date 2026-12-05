@@ -1,4 +1,3 @@
-import asyncio
 from collections.abc import AsyncGenerator
 from typing import Any, NoReturn, override
 from urllib.parse import urlencode
@@ -7,7 +6,7 @@ import httpx2
 import pytest
 from authlib.integrations.starlette_client import OAuthError
 from httpx2 import ASGITransport
-from sqlalchemy import TextClause, text
+from sqlalchemy import Executable, text
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -118,19 +117,26 @@ def monkeypatch() -> NoReturn:
 
 
 @pytest.fixture(scope="session")
-def _schema() -> None:
+async def _schema() -> None:
     """Build the test database's tables once for the whole run."""
-    asyncio.run(_build_schema())
+    await _build_schema()
+
+
+@pytest.fixture(scope="session")
+async def _engine(_schema: None) -> AsyncGenerator[AsyncEngine, None]:
+    """The engine of the test database, whose pool every test shares."""
+    engine = create_async_engine(_test_database_url())
+    yield engine
+    await engine.dispose()
 
 
 @pytest.fixture
-async def engine(_schema: None) -> AsyncGenerator[AsyncEngine, None]:
+async def engine(_engine: AsyncEngine) -> AsyncEngine:
     """The engine of the test database, with every table empty."""
-    engine = create_async_engine(_test_database_url())
-    async with engine.begin() as connection:
-        await connection.execute(_empty_every_table())
-    yield engine
-    await engine.dispose()
+    async with _engine.begin() as connection:
+        for statement in _empty_every_table():
+            await connection.execute(statement)
+    return _engine
 
 
 @pytest.fixture
@@ -227,9 +233,16 @@ def _test_database_url() -> URL:
     return make_url(settings.database_url).set(database=TEST_DATABASE)
 
 
-def _empty_every_table() -> TextClause:
-    """Empty every table the models define, and restart their id sequences."""
-    tables = ", ".join(
-        f'"{table.name}"' for table in Base.metadata.sorted_tables
+def _empty_every_table() -> list[Executable]:
+    """Return the statements that empty every table and restart its ids.
+
+    The tables are deleted from in an order that each foreign key allows.
+    """
+    deletes = [
+        table.delete() for table in reversed(Base.metadata.sorted_tables)
+    ]
+    restart = text(
+        "SELECT setval(format('%I.%I', schemaname, sequencename)::regclass, "
+        "1, false) FROM pg_sequences WHERE schemaname = current_schema()"
     )
-    return text(f"TRUNCATE {tables} RESTART IDENTITY")
+    return [*deletes, restart]
