@@ -7,28 +7,36 @@ This file covers what spans the whole repo.
 
 ## What belongs in an AGENTS.md
 
-An `AGENTS.md` states the decisions that hold for every feature: rules, the
-reason for each, and how to run the tools. A change to one is a design decision.
-Make it in a commit of its own.
+An `AGENTS.md` states the decisions that hold for every feature: each rule and
+its reason, and the few commands that start the work. A change to one is a
+design decision. Make it in a commit of its own.
+
+Test each sentence before you add it. Keep it only when every answer is yes:
+
+- Is it true no matter which features exist? If not, it is a fact about the
+  code.
+- Would it stay true after a refactor that keeps the behavior? State what must
+  hold, not the helper, file, or example that holds it today. Name only what
+  takes a design decision to rename: a layer, a package, a contract file, or a
+  root command.
+- Must an agent know it before it writes code? A rule that a check holds does
+  not go in an `AGENTS.md`. Keep one only when it shapes a design, so that to
+  learn it from a failed check costs a rewrite.
+- Would a reviewer refuse a change that breaks it, even when every check passes?
+  If not, it is not a rule.
 
 Put everything else next to the code:
 
 - A fact about the code, such as what a function, fixture, or script does, goes
-  in its interface doc.
+  in its interface doc. A fact about how a tool behaves goes in a comment in the
+  file that sets it up, such as a compose file or a config.
 - A lesson from a bug goes in a comment where the bug was. When the mistake can
-  happen again elsewhere, add a helper or a check that prevents it.
-- A rule that a check holds goes in the check's failure message. The `AGENTS.md`
-  names the check and gives the reason. The message does not point at an
-  `AGENTS.md`: it says how to fix the problem by itself. The text of an
-  `AGENTS.md` moves, so a pointer to it goes stale. The `agents-references`
-  check holds this.
-
-Test each sentence before you add it:
-
-- Is it true no matter which features exist? If not, it is a fact about the
-  code.
-- Would a reviewer refuse a change that breaks it, even when every check passes?
-  If not, it is not a rule.
+  happen again elsewhere, add a helper or a check that prevents it. When agents
+  must find a helper, a check whose failure message names it shows them.
+- A rule that a check holds goes in the check: the reason in its interface doc,
+  and how to fix the problem in its failure message. The message does not point
+  at an `AGENTS.md`, because the text of an `AGENTS.md` moves, and a pointer to
+  it goes stale.
 
 A feature or a bug fix does not change an `AGENTS.md`. When one seems to need a
 change, it makes a decision. Make the decision first, in its own commit.
