@@ -12,11 +12,13 @@
 # Source is bind-mounted into the backend and frontend containers, so edits on
 # the host reload automatically. This is a DEV setup (dev defaults, no TLS).
 # The production stack is docker-compose.prod.yml.
+#
+# No service has a restart policy, so the stack stays down after a reboot, and
+# a service that exits stays down. Run `docker compose up` again.
 
 services:
   db:
     image: postgres:17-alpine
-    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-ohqueue}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ohqueue}
@@ -35,7 +37,6 @@ services:
     build:
       context: ./apps/backend
       target: dev
-    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
@@ -78,7 +79,6 @@ services:
     build:
       context: ./apps/backend
       target: dev
-    restart: unless-stopped
     depends_on:
       backend:
         condition: service_started
@@ -91,7 +91,6 @@ services:
     build:
       context: ./apps/frontend
       target: dev
-    restart: unless-stopped
     depends_on:
       - backend
     environment:
