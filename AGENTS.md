@@ -121,8 +121,8 @@ To sign in while you develop or test, set the cookie `dev_user=<email address>`.
 It works only with `DEV_AUTH` on, which `docker-compose.yml` does.
 
 The app refuses to start with a setting that is safe only in development where
-cookies are secure. Give each new setting of that kind the same guard, in
-`create_app`.
+cookies are secure. Give each new setting of that kind the same guard as the
+others.
 
 Sample data and super users, in the running stack:
 
@@ -257,5 +257,4 @@ step.
 2. `npm run generate`, for the contract, the client, and the links.
 3. Frontend: views and components that use the generated composables. Tests next
    to them.
-4. e2e: a test of the flow. For a new page or state of a page, a scan in
-   `tests/accessibility.spec.ts`.
+4. e2e: a test of the flow. For a new page or state of a page, an axe scan.

@@ -40,10 +40,10 @@ npm run check             # every check, in parallel
 - Handle a failure by its type and status, not its message. Show a message for
   each status the route documents and the view can explain, such as 403 or 404.
   Show one general message for every other failure.
-- Show a button for an action only when the resource's link for it is set, such
-  as `entry.links.start_help`. Do not decide it from the role or the state. The
-  backend decides, and the link says what it decided. Send the request with the
-  generated composable, not with the link's `href`.
+- Show a button for an action only when the resource's link for it is set. Do
+  not decide it from the role or the state. The backend decides, and the link
+  says what it decided. Send the request with the generated composable, not with
+  the link's `href`.
 - Vue Query retries only a failure that can pass on another try. Do not set
   `retry` on a query unless a failure must show at once.
 - Do not offer to sign in because of an error. Only a 401 means that nobody is

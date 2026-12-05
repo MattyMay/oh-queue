@@ -21,8 +21,7 @@ from the repo root.
 
 To add an endpoint: add a method to a service in `services/`, add the request
 and response schemas in `schemas/`, and write the route in a module under
-`api/routes/`, one module for each resource. Mount a new module in
-`api/router.py`, and register a new model module in `app/models/__init__.py`.
+`api/routes/`, one module for each resource.
 
 Route function names must be unique across the app. Each operation in the schema
 takes the name of its route function, and the frontend client takes its names
@@ -30,7 +29,7 @@ from those.
 
 Put a test in the directory of the layer it calls: `tests/api/`,
 `tests/services/`, `tests/models/`, `tests/db/`, or `tests/core/`. A test that
-sends requests through `client` belongs in `tests/api/`, even when it also reads
+sends HTTP requests to the app belongs in `tests/api/`, even when it also reads
 the database.
 
 ## Layers
@@ -42,31 +41,29 @@ main → api → schemas → services → models → db → core
 ```
 
 - **`api/`** speaks HTTP. A route reads the request, calls a service, and builds
-  the `*Public` schema from what the service returns. Only `api/deps.py` sees
-  the database session: it builds the services from it.
-- **`schemas/`** is the shape of the API. A `*Public` schema has an `of`
-  classmethod that builds it from a service's type, with its constructor. Then
-  Pyright checks each field. Do not set `from_attributes`, and do not build a
-  schema with `model_validate`: Pyright cannot check either.
+  the response schema from what the service returns. Only the API layer's
+  dependencies see the database session: they build the services from it.
+- **`schemas/`** is the shape of the API. A response schema is built from a
+  service's type with its constructor, so that Pyright checks each field. Do not
+  set `from_attributes`, and do not build a schema with `model_validate`:
+  Pyright cannot check either.
 - **`services/`** is what the app does. A service is a class that takes its
   dependencies, such as the session and the settings, in its constructor.
-- **`core/`** holds what every layer shares, such as `Role`.
+- **`core/`** holds what every layer shares, such as the roles.
 
-A service returns its own types, not models. Each one is a
-`@dataclass(frozen=True, slots=True, kw_only=True)` in the service's module,
-with the model's plain name: `services.courses.Course`. Inside a service, write
-the model as `models.Course`. A new field on a model reaches the API only when
-you add it to the dataclass and to the schema.
+A service returns its own types, not models. Each one is a frozen dataclass in
+the service's module, with the model's name. A new field on a model reaches the
+API only when you add it to the dataclass and to the schema.
 
-A service refuses a request with an error from `services/errors.py`.
-`api/errors.py` gives each error its status. A route catches a service error
-only when the answer is not JSON, such as a redirect.
+A service refuses a request with a service error, and the API layer gives each
+error its status. A route catches a service error only when the answer is not
+JSON, such as a redirect.
 
 ## Transactions
 
-A request is one transaction. `get_db` in `api/deps.py` commits it after the
-route returns, and rolls it back when the route raises. A refused request
-therefore changes nothing.
+A request is one transaction. The dependency that opens the request's session
+commits it after the route returns, and rolls it back when the route raises. A
+refused request therefore changes nothing.
 
 A service does not commit and does not roll back. Then services compose: one
 service can call another, and a route can call two, in one transaction.
@@ -82,8 +79,8 @@ service can call another, and a route can call two, in one transaction.
   once, such as two staff members who help the same student. Do not read the
   state, check it in Python, and then write it. Put the check of the state in
   the `WHERE` of the `UPDATE`, and return the row. No row back means that
-  another request changed the row first: raise `ConflictError`. A rule over many
-  rows, such as "one open entry for each student in a queue", is a partial
+  another request changed the row first: refuse with a conflict. A rule over
+  many rows, such as "one open entry for each student in a queue", is a partial
   unique index. Let it refuse a duplicate, as above.
 
 - **Keep a write that a failure must not undo.** Raising rolls back the whole
@@ -109,7 +106,7 @@ each piece, so that one failure does not undo the others.
 ## Check permissions
 
 Services check permissions, not routes. A service method that acts for someone
-takes an `actor` first: the signed-in user, or `SYSTEM`.
+takes the actor first: the signed-in user, or the system.
 
 - Each action on a resource, reads included, is checked by its rule (see "Links
   and locations"). Put every check of the actor in the rule, such as course
@@ -118,20 +115,17 @@ takes an `actor` first: the signed-in user, or `SYSTEM`.
   stays in the service method.
 - A super user has the highest role wherever a role applies, with no membership.
 - A service that acts on another service's resource loads it through that
-  service's `load(actor, id, action)`, which checks the action's rule. Do not
-  read another service's rows from the database directly. Then no method can
-  forget the check. A new resource whose rows other services need gets its own
-  `load`.
+  service, which checks the action's rule. Do not read another service's rows
+  from the database directly. Then no method can forget the check.
 - Every service checks the actions on its own resource in the same shape, so
   that a reader who knows one service can read the others.
-- Routes call the methods that return the service's own types, such as `get`,
-  not `load`.
-- `SYSTEM` is the app itself, acting for an operator at the command line. It
-  passes every check. Scripts act as it. The API layer must not import it.
+- Routes call the methods that return the service's own types, not the ones that
+  return rows to other services.
+- The system is the app itself, acting for an operator at the command line. It
+  passes every check. Scripts act as it. A route never does.
 
-Declare every answer a route can give, from `api/responses.py`, such as
-`responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND}`. A route that reads the
-session takes `CurrentUser` and declares `UNAUTHORIZED`.
+Declare every answer a route can give in its `responses`. A route that reads the
+session declares 401.
 
 Scripts act through services, never through models or SQL.
 
@@ -175,39 +169,40 @@ Store times like this:
 
 - A route that returns one of several shapes returns a `RootModel` union. Give
   the shapes a field that tells them apart, and set it as the discriminator.
-- A route that redirects declares it, so the schema shows no body:
-  `status_code=status.HTTP_303_SEE_OTHER, response_class=RedirectResponse`.
+- A route that redirects declares its status and its response class, so that the
+  schema shows no body.
 
-Before you let a schema of one kind sit inside another, such as a `Create`
-inside an `Update`, think about a route for the nested resource instead.
+Before you let a schema of one kind sit inside another, such as a create schema
+inside an update schema, think about a route for the nested resource instead.
 
 ## Links and locations
 
-- Each resource has a `GET` route. A route that answers 201 declares `CREATED`,
-  and sets the `Location` header to the `href` of the new resource's link.
-- Every resource and every list carries `links`: a `*LinksPublic` schema with
-  one field for each link, built in its `of`. A link is a relation: a name, a
-  request, and why the reader gets it. `self` and the link to the parent, such
-  as a queue's `course`, are always set. Some links depend on a fact, such as a
-  next page. Others depend on an action.
+- Each resource has a `GET` route. A route that answers 201 declares it, and
+  sets the `Location` header to the `href` of the new resource's link.
+- Every resource and every list carries `links`: a schema with one field for
+  each link. A link is a relation: a name, a request, and why the reader gets
+  it. `self` and the link to the parent, such as a queue's `course`, are always
+  set. Some links depend on a fact, such as a next page. Others depend on an
+  action.
 - An action is something a reader may do to a resource. Give each resource an
-  enum of actions in its service module, based on `Action`. Each member's value
-  is its rule: who may take the action, and in which states.
-- Give each resource a `read` action, and check it in `get`. Make one action for
-  each distinct rule. A read of what a resource holds, such as a queue's
-  entries, uses the resource's `read`. Its link is always set. It gets an action
-  of its own only when its rule is stricter, such as `read_calendar`.
-- A service's type holds `allowed_actions`: the actions the reader may take now.
+  enum of actions in its service module. Each member's value is its rule: who
+  may take the action, and in which states.
+- Give each resource a read action, and check it when the service reads the
+  resource. Make one action for each distinct rule. A read of what a resource
+  holds, such as a queue's entries, uses the resource's read action. Its link is
+  always set. It gets an action of its own only when its rule is stricter, such
+  as a read of a calendar's secret URL.
+- A service's type holds the actions the reader may take now.
 - The same rule refuses the request and sets the link: 403 for the wrong reader,
-  and its `refusal`, usually 409, for the wrong state. Do not check an action a
-  second way. The frontend shows an action only when its link is set.
+  and the rule's own status, usually 409, for the wrong state. Do not check an
+  action a second way. The frontend shows an action only when its link is set.
 - Make a link depend on an action only when the server can refuse it to this
   reader now, with 403, 409, or 404. Set a link always when the reader can
   always follow it: `self`, the parent, and a read of what the resource holds
-  under the resource's `read`, such as a queue's `entries`. Set a link on a fact
-  with a plain condition when no reader is refused, such as `next` when there is
-  a next page. When a fact also decides a refusal, such as a queue without a
-  calendar, put it in the rule.
+  under the resource's read action, such as a queue's `entries`. Set a link on a
+  fact with a plain condition when no reader is refused, such as `next` when
+  there is a next page. When a fact also decides a refusal, such as a queue
+  without a calendar, put it in the rule.
 - An action's link is on the resource that the action belongs to. For example,
   `join` is on the queue, not on its list of entries.
 - Build every link with a function from `schemas/endpoints.py`, one for each
@@ -219,16 +214,13 @@ inside an `Update`, think about a route for the nested resource instead.
 
 ## Configuration
 
-Add a setting of the environment, which each deployment sets, to `Settings` in
-`app/core/config.py`. Do not read `os.environ`.
+Add a setting of the environment, which each deployment sets, to the settings
+class in `core/`. Do not read `os.environ`.
 
-Pass the settings to what needs them, so that a test can change them:
-
-- A route takes `AppSettings` from `api/deps.py`.
-- A service takes `Settings` in its constructor.
-- A function in `core/` takes `Settings` as a parameter.
-
-Do not import the module-level `settings` anywhere else.
+Pass the settings to what needs them, so that a test can change them. A route
+takes them as a dependency, a service in its constructor, and a function in
+`core/` as a parameter. Do not import the module-level settings object anywhere
+else.
 
 ## Tests
 
