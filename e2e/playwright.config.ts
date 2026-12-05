@@ -21,6 +21,8 @@ export default defineConfig({
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
+      // axe reads the structure of the page, and each browser builds the same
+      // structure. So the scans run in Chromium only.
       testIgnore: 'accessibility.spec.ts',
     },
     {

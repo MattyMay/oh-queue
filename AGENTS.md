@@ -49,16 +49,8 @@ docker compose up
 
 The frontend is at http://localhost:5173, and the API docs at
 http://localhost:5173/api/docs. The Vite dev server proxies `/api` to the
-backend, so the browser talks to one origin. Do not add CORS.
-
-- Source edits reload, except in the `calendar-sync` container. After you change
-  code it runs, restart it: `docker compose restart calendar-sync`.
-- A backend dependency change (`apps/backend/pyproject.toml`) needs
-  `docker compose up --build`. The packages live in the image.
-- A frontend dependency change (`apps/frontend/package-lock.json`) needs
-  `docker compose restart frontend`. The packages live in a volume that a
-  rebuild does not replace.
-- The backend container applies the migrations when it starts.
+backend, so the browser talks to one origin. Do not add CORS. The comments in
+`docker-compose.yml` say which changes need a restart or a rebuild.
 
 The production stack is `docker-compose.prod.yml`. Its header says how to run
 it. There, nginx serves the app and proxies `/api`, so it also has one origin.
@@ -76,24 +68,16 @@ npm run check           # every check; needs `docker compose up`
 npm run check -- backend:test frontend   # only the named checks
 ```
 
-A name matches at any depth, so `format` runs every check named `format`. A
-failed check in the summary shows the command that runs it again. `npm run fix`
-fixes what it can, such as the format of the code and of markdown. Prettier
-wraps markdown at 80 columns, so that nobody wraps it by hand. The `markdown`
-check holds this.
+`npm run fix` fixes what it can, such as the format of the code and of markdown.
+The `check-runner` README says how to select, tag, and configure checks.
 
-- **Add a check** to the package it belongs to: a `check:<name>` script in its
-  `package.json`, or an entry in `apps/backend/check.config.json`. The runner
-  and CI find it. No workflow change is needed.
+- **Add a check** to the package it belongs to, so that the runner and CI find
+  it with no workflow change.
 - **Tag a check `runs-code`** when it needs the database, the stack, or the app
-  itself. `check-static` skips those. In `check.config.json`, an entry becomes
-  `{"command": "...", "tags": ["runs-code"]}`. In a `package.json`, the
-  `checkRunner` field holds the tags.
+  itself. `check-static` skips those.
 - **Add a package** with a `check` script that runs `check-runner`, and one
   `check:<package>` line in the root `package.json`:
-  `check-runner --cwd <package>`. Then add a job for it in CI. Each package
-  installs different tools, so each job is written by hand. The `ci-jobs` check
-  holds this.
+  `check-runner --cwd <package>`.
 
 `scripts/` runs before anything is installed, so it uses only Node's built-in
 modules. Node.js runs its TypeScript as it is. Use only syntax that Node can
@@ -129,20 +113,14 @@ npm run generate
 ## Signing in
 
 Users sign in with Google. Only addresses in `ALLOWED_EMAIL_DOMAIN` get in. The
-session is a JWT in an httpOnly cookie, signed with `SECRET_KEY`. The backend
-builds the OAuth callback URL from `BACKEND_URL`, not from the request: behind
-the proxy, the request names a host that only the compose network can reach.
+session is a JWT in an httpOnly cookie, signed with `SECRET_KEY`.
 
 To sign in while you develop or test, set the cookie `dev_user=<email address>`.
-The backend takes the request as that user, and adds them on first sight. It
-works only with `DEV_AUTH` on, which `docker-compose.yml` does. A real session
-outranks the cookie.
+It works only with `DEV_AUTH` on, which `docker-compose.yml` does.
 
-The cookie signs in each address in `DEV_SUPERUSERS` as a super user.
-
-The app refuses to start with `DEV_AUTH` on, with `DEV_SUPERUSERS` set, or with
-the development `SECRET_KEY`, where cookies are secure. Give a new setting that
-is safe only in development the same guard, in `create_app`.
+The app refuses to start with a setting that is safe only in development where
+cookies are secure. Give each new setting of that kind the same guard, in
+`create_app`.
 
 Sample data and super users, in the running stack:
 

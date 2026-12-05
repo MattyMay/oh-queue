@@ -60,7 +60,8 @@ services:
       # debugpy, for an editor's debugger. Map apps/backend to /app.
       - "5678:5678"
     # Bind-mount the source for hot reload. The venv lives at /opt/venv in the
-    # image, so mounting over /app doesn't clobber it.
+    # image, so mounting over /app doesn't clobber it. A change to
+    # pyproject.toml therefore needs `docker compose up --build`.
     volumes:
       - ./apps/backend:/app
     # Apply migrations, then start the auto-reloading dev server. It serves
@@ -71,7 +72,8 @@ services:
              uvicorn app.debug:app --reload --host 0.0.0.0 --port 8000"
 
   # Syncs the calendars that queues take their open times from. It waits for
-  # the backend, which applies the migrations.
+  # the backend, which applies the migrations. It does not reload: after a
+  # change to the code it runs, `docker compose restart calendar-sync`.
   calendar-sync:
     build:
       context: ./apps/backend
@@ -101,7 +103,7 @@ services:
     # Bind-mount the source for HMR, but keep the image's node_modules (built
     # for the container) in a named volume so the host mount can't shadow it.
     # The volume outlives image rebuilds, so the start script installs again
-    # when package-lock.json changes.
+    # when package-lock.json changes: `docker compose restart frontend`.
     volumes:
       - ./apps/frontend:/app
       - frontend_node_modules:/app/node_modules

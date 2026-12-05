@@ -3,7 +3,8 @@
  *
  * A package's checks are a `check:<package>` script in the root
  * `package.json`. CI runs them in a job whose step is
- * `npm run check:<package>`. Each script without such a step is printed.
+ * `npm run check:<package>`. Each package installs different tools, so each
+ * job is written by hand. Each script without such a step is printed.
  *
  * Usage: node ci-jobs.ts
  */

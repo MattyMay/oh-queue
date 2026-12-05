@@ -141,7 +141,10 @@ async def engine(_engine: AsyncEngine) -> AsyncEngine:
 
 @pytest.fixture
 async def db(engine: AsyncEngine) -> AsyncGenerator[AsyncSession, None]:
-    """A session on the test database."""
+    """A session on the test database, with every table empty.
+
+    Its commits are real.
+    """
     async with session_factory(engine)() as session:
         yield session
 
@@ -176,6 +179,9 @@ async def client(
     """An HTTP client that talks to the app.
 
     The app uses the test database, provider, settings, and calendar feeds.
+    Each request runs in a transaction on the `db` session. So a test cannot
+    see whether a request committed, and a request that rolls back also
+    undoes the work on `db` that is not committed yet.
     """
 
     async def use_test_db() -> AsyncGenerator[AsyncSession, None]:
