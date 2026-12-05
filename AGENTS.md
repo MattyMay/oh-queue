@@ -14,11 +14,13 @@ design decision. Make it in a commit of its own.
 Test each sentence before you add it. Keep it only when every answer is yes:
 
 - Is it true no matter which features exist? If not, it is a fact about the
-  code.
+  code. A domain word, such as course or queue, appears only in an example,
+  never in the rule itself.
 - Would it stay true after a refactor that keeps the behavior? State what must
   hold, not the helper, file, or example that holds it today. Name only what
   takes a design decision to rename: a layer, a package, a contract file, or a
-  root command.
+  root command. Do not copy code into an `AGENTS.md`: a copy drifts from the
+  code.
 - Must an agent know it before it writes code? A rule that a check holds does
   not go in an `AGENTS.md`. Keep one only when it shapes a design, so that to
   learn it from a failed check costs a rewrite.
