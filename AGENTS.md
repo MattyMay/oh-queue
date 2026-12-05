@@ -230,9 +230,12 @@ in this repo.
 - **Comments.** Only two kinds are acceptable:
   - Interface docs: a JSDoc block on a TypeScript function, a docstring on a
     Python function, and so on. State what the interface does. Use the idiomatic
-    tag/format for the language to describe parameters and return values.
+    tag/format for the language to describe parameters and return values. In a
+    config file, such as a compose file or a tool's config, a comment on the
+    file or on an entry is its interface doc.
   - A note on something genuinely odd — for example, a workaround for an
-    upstream bug. Link the issue.
+    upstream bug, or the lesson from a bug where the bug was. Link the issue
+    when there is one.
   - Do not add any other comment. Do not restate what the code already says.
 - **Keep interface docs true.** After you change a function, or move or rename
   it, read its interface doc again. Make the summary, parameters, return value,
