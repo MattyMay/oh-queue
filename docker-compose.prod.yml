@@ -14,10 +14,10 @@
 #
 #   docker compose -f docker-compose.prod.yml exec frontend nginx -s reload
 
+# The backend service builds the image, and the other services use it. When
+# two services build one tag, each build gives it a new id, and every
+# `up --build` recreates them all.
 x-backend: &backend
-  build:
-    context: ./apps/backend
-    target: prod
   image: oh-queue-backend:prod
   environment:
     POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
@@ -54,6 +54,7 @@ services:
   # start only after it succeeds.
   migrate:
     <<: *backend
+    pull_policy: never
     depends_on:
       db:
         condition: service_healthy
@@ -61,6 +62,9 @@ services:
 
   backend:
     <<: *backend
+    build:
+      context: ./apps/backend
+      target: prod
     restart: unless-stopped
     depends_on:
       migrate:
@@ -69,6 +73,7 @@ services:
   # Syncs the calendars that queues take their open times from.
   calendar-sync:
     <<: *backend
+    pull_policy: never
     restart: unless-stopped
     depends_on:
       migrate:
