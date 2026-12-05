@@ -1,5 +1,6 @@
 # The Postgres server that the backend's tests and its `migrations` check run
-# on. They start it themselves, and leave it running for the next run.
+# on. They start it themselves, and leave it running for the next run. It sets
+# no restart policy, so it stays down after a reboot.
 #
 # It is apart from the development database: its data is in memory, and it
 # listens on its own port. The tests and the checks each make the databases

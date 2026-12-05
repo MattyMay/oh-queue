@@ -9,6 +9,7 @@
 # - The certificate is self-signed, for localhost.
 # - The database is in memory. Only nginx is published, at
 #   https://localhost:8443.
+# - No service has a restart policy, so the stack stays down after a reboot.
 #
 #   docker compose -f e2e/docker-compose.yml logs     # from the repo root
 #   docker compose -f e2e/docker-compose.yml down     # stop it
