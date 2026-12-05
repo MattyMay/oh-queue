@@ -65,11 +65,11 @@ export const EntriesForRolePublic = zod.union([zod.object({
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.'),zod.null()])
 }).describe('The requests the reader may send about an entry now.\n\nAn action\'s link is null when the reader may not take it now.'),
-  "outcome": zod.union([zod.enum(['helped', 'not_found', 'removed', 'left']).describe('How an entry closed.'),zod.null()]).describe('How the entry closed, set only when it is closed.'),
+  "outcome": zod.union([zod.enum(['helped', 'not_found', 'removed', 'left']).describe('How an entry closed.\n\n`removed` means that staff removed the entry. `left` means that its\nstudent left the queue.'),zod.null()]).describe('How the entry closed, set only when it is closed.'),
   "pinned": zod.boolean(),
   "priority": zod.int(),
   "queue_id": zod.int(),
-  "status": zod.enum(['waiting', 'being_helped', 'closed']).describe('Where an entry is in its life.'),
+  "status": zod.enum(['waiting', 'being_helped', 'closed']).describe('Where an entry is in its life.\n\nAn entry waits until a staff member starts to help. It is being helped\nwhile one named staff member helps. It is closed when it is no longer\nopen.'),
   "student": zod.object({
   "email": zod.string(),
   "first_name": zod.string(),
@@ -151,11 +151,11 @@ export const EntriesForRolePublic = zod.union([zod.object({
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.'),zod.null()])
 }).describe('The requests the reader may send about an entry now.\n\nAn action\'s link is null when the reader may not take it now.'),
-  "outcome": zod.union([zod.enum(['helped', 'not_found', 'removed', 'left']).describe('How an entry closed.'),zod.null()]).describe('How the entry closed, set only when it is closed.'),
+  "outcome": zod.union([zod.enum(['helped', 'not_found', 'removed', 'left']).describe('How an entry closed.\n\n`removed` means that staff removed the entry. `left` means that its\nstudent left the queue.'),zod.null()]).describe('How the entry closed, set only when it is closed.'),
   "pinned": zod.boolean(),
   "priority": zod.int(),
   "queue_id": zod.int(),
-  "status": zod.enum(['waiting', 'being_helped', 'closed']).describe('Where an entry is in its life.'),
+  "status": zod.enum(['waiting', 'being_helped', 'closed']).describe('Where an entry is in its life.\n\nAn entry waits until a staff member starts to help. It is being helped\nwhile one named staff member helps. It is closed when it is no longer\nopen.'),
   "student": zod.object({
   "email": zod.string(),
   "first_name": zod.string(),

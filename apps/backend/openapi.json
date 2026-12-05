@@ -649,7 +649,7 @@
         "type": "object"
       },
       "EntryStatus": {
-        "description": "Where an entry is in its life.",
+        "description": "Where an entry is in its life.\n\nAn entry waits until a staff member starts to help. It is being helped\nwhile one named staff member helps. It is closed when it is no longer\nopen.",
         "enum": [
           "waiting",
           "being_helped",
@@ -829,7 +829,7 @@
         "type": "object"
       },
       "Outcome": {
-        "description": "How an entry closed.",
+        "description": "How an entry closed.\n\n`removed` means that staff removed the entry. `left` means that its\nstudent left the queue.",
         "enum": [
           "helped",
           "not_found",
@@ -1226,7 +1226,7 @@
         "type": "object"
       },
       "Role": {
-        "description": "What role a user has for a particular course.",
+        "description": "What a course member may do in a course.",
         "enum": [
           "Admin",
           "Staff",

@@ -6,7 +6,7 @@
  */
 import * as zod from 'zod';
 
-export const EntryStatus = zod.enum(['waiting', 'being_helped', 'closed']).describe('Where an entry is in its life.')
+export const EntryStatus = zod.enum(['waiting', 'being_helped', 'closed']).describe('Where an entry is in its life.\n\nAn entry waits until a staff member starts to help. It is being helped\nwhile one named staff member helps. It is closed when it is no longer\nopen.')
 
 export type EntryStatus = zod.input<typeof EntryStatus>;
 export type EntryStatusOutput = zod.output<typeof EntryStatus>;

@@ -18,7 +18,7 @@ HOURS_SOURCE = Enum(HoursSource, name="hours_source")
 
 
 class Queue(Base, TimestampMixin):
-    """A queue of users to be helped in office hours.
+    """The place where students of one course wait in order for help.
 
     `hours_source` says where the queue takes its open times from. It is
     None when the queue has no row of either kind. A `QueueSchedule` or a

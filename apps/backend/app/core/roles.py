@@ -2,7 +2,7 @@ import enum
 
 
 class Role(enum.Enum):
-    """What role a user has for a particular course."""
+    """What a course member may do in a course."""
 
     admin = "Admin"
     staff = "Staff"

@@ -11,7 +11,7 @@ export const memberCreateEmailMax = 320;
 
 export const MemberCreate = zod.object({
   "email": zod.string().min(1).max(memberCreateEmailMax),
-  "role": zod.enum(['Admin', 'Staff', 'Student']).describe('What role a user has for a particular course.')
+  "role": zod.enum(['Admin', 'Staff', 'Student']).describe('What a course member may do in a course.')
 }).describe('The body that gives a user a role in a course.')
 
 export type MemberCreate = zod.input<typeof MemberCreate>;

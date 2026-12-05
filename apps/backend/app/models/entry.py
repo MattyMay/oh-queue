@@ -24,6 +24,9 @@ OUTCOME = Enum(Outcome, name="outcome")
 class Entry(Base, TimestampMixin):
     """One request for help, made by a student in one queue.
 
+    An entry is open while it is waiting or being helped. It continues to
+    exist after it closes.
+
     `created_at` is when the student joined. `helper_id` names the staff
     member who helps, and is set only while the entry is being helped.
     `outcome` is set only when the entry is closed. A student has at most

@@ -32,7 +32,7 @@ export const CoursesWithRolePublic = zod.object({
 }).describe('A request the reader may send now.')
 }).describe('The requests the reader may send about a course now.\n\nAn action\'s link is null when the reader may not take it now.'),
   "name": zod.string(),
-  "role": zod.enum(['Admin', 'Staff', 'Student']).describe('What role a user has for a particular course.')
+  "role": zod.enum(['Admin', 'Staff', 'Student']).describe('What a course member may do in a course.')
 }).describe('A course, and the role the signed-in user has in it.')),
   "links": zod.object({
   "create_course": zod.union([zod.object({

@@ -6,7 +6,7 @@
  */
 import * as zod from 'zod';
 
-export const Outcome = zod.enum(['helped', 'not_found', 'removed', 'left']).describe('How an entry closed.')
+export const Outcome = zod.enum(['helped', 'not_found', 'removed', 'left']).describe('How an entry closed.\n\n`removed` means that staff removed the entry. `left` means that its\nstudent left the queue.')
 
 export type Outcome = zod.input<typeof Outcome>;
 export type OutcomeOutput = zod.output<typeof Outcome>;

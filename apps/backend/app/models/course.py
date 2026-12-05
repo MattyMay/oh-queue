@@ -18,7 +18,7 @@ COURSE_MEMBER_KEY = PrimaryKeyConstraint(
 
 
 class CourseMember(Base, TimestampMixin):
-    """A user that is member of the course."""
+    """A user who has a role in a course."""
 
     __tablename__ = "course_member"
     __table_args__ = (COURSE_MEMBER_KEY,)
@@ -35,7 +35,10 @@ class CourseMember(Base, TimestampMixin):
 
 
 class Course(Base, TimestampMixin):
-    """A course which may have one or more queues."""
+    """A class that runs office hours.
+
+    A course continues from one semester to the next. Its members change.
+    """
 
     __tablename__ = "course"
 

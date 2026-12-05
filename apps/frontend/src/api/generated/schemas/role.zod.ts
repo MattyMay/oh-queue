@@ -6,7 +6,7 @@
  */
 import * as zod from 'zod';
 
-export const Role = zod.enum(['Admin', 'Staff', 'Student']).describe('What role a user has for a particular course.')
+export const Role = zod.enum(['Admin', 'Staff', 'Student']).describe('What a course member may do in a course.')
 
 export type Role = zod.input<typeof Role>;
 export type RoleOutput = zod.output<typeof Role>;

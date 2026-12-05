@@ -26,7 +26,7 @@ export const EntryEventsPublic = zod.object({
   "picture_url": zod.union([zod.string(),zod.null()])
 }).describe('A user, as the API returns it.'),zod.null()]).describe('The new helper, when help starts or passes to another staff member.'),
   "kind": zod.enum(['joined', 'edited', 'help_started', 'help_stopped', 'handed_off', 'pinned', 'unpinned', 'closed']).describe('What changed in an entry.'),
-  "outcome": zod.union([zod.enum(['helped', 'not_found', 'removed', 'left']).describe('How an entry closed.'),zod.null()]).describe('How the entry closed, set only when it closes.')
+  "outcome": zod.union([zod.enum(['helped', 'not_found', 'removed', 'left']).describe('How an entry closed.\n\n`removed` means that staff removed the entry. `left` means that its\nstudent left the queue.'),zod.null()]).describe('How the entry closed, set only when it closes.')
 }).describe('One change to an entry.')),
   "links": zod.object({
   "entry": zod.object({

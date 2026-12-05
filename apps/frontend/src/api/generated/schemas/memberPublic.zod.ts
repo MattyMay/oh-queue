@@ -18,7 +18,7 @@ export const MemberPublic = zod.object({
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.')
 }).describe('The links of a member of a course.'),
-  "role": zod.enum(['Admin', 'Staff', 'Student']).describe('What role a user has for a particular course.'),
+  "role": zod.enum(['Admin', 'Staff', 'Student']).describe('What a course member may do in a course.'),
   "user": zod.object({
   "email": zod.string(),
   "first_name": zod.string(),

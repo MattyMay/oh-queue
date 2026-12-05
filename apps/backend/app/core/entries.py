@@ -2,7 +2,12 @@ import enum
 
 
 class EntryStatus(enum.Enum):
-    """Where an entry is in its life."""
+    """Where an entry is in its life.
+
+    An entry waits until a staff member starts to help. It is being helped
+    while one named staff member helps. It is closed when it is no longer
+    open.
+    """
 
     waiting = "waiting"
     being_helped = "being_helped"
@@ -10,7 +15,11 @@ class EntryStatus(enum.Enum):
 
 
 class Outcome(enum.Enum):
-    """How an entry closed."""
+    """How an entry closed.
+
+    `removed` means that staff removed the entry. `left` means that its
+    student left the queue.
+    """
 
     helped = "helped"
     not_found = "not_found"
