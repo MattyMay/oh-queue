@@ -7,15 +7,15 @@ FastAPI + SQLAlchemy 2.0 (async) + Alembic, managed with
 
 ```bash
 uv sync                             # install the dependencies
-uv run pytest                       # tests (needs Postgres)
+uv run pytest                       # tests (needs Docker)
 uv run ruff check . --fix           # lint
 uv run ruff format .                # format
 uv run pyright                      # type check, strict
 npx check-runner                    # every check, in parallel
 ```
 
-The tests and the `migrations` check need Postgres: `docker compose up -d db`
-from the repo root.
+Docker must run. The tests and the `migrations` check start a Postgres server of
+their own, apart from the development database.
 
 ## Where things go
 
