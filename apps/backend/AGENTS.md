@@ -140,9 +140,6 @@ already has the secret.
 npm run migration -- "<describe the change>"   # from the repo root
 ```
 
-- Upgrade the database to head before you generate a migration. Autogenerate
-  compares the models with the database, not with the migration files, so a
-  database behind head gives a migration that repeats older changes.
 - Read each generated migration. Autogenerate writes a rename as a drop and an
   add, and it does not see a new value in a Postgres enum. Add an enum value by
   hand, with `ALTER TYPE ... ADD VALUE`.
