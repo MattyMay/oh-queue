@@ -133,8 +133,7 @@ takes an `actor` first: the signed-in user, or `SYSTEM`.
   forget the check. A new resource whose rows other services need gets its own
   `load`.
 - Every service checks the actions on its own resource in the same shape, so
-  that a reader who knows one service can read the others. Copy the shape of an
-  existing service.
+  that a reader who knows one service can read the others.
 - Routes call the methods that return the service's own types, such as `get`,
   not `load`.
 - `SYSTEM` is the app itself, acting for an operator at the command line. It

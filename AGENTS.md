@@ -149,6 +149,12 @@ both files.
 
 Applies to all code in this repo: both apps, `e2e/`, and `scripts/`.
 
+- **Follow the code that is there.** Before you write something new, read the
+  nearest code that does the same kind of thing: another service, route, view,
+  or test. Follow its shape. Before you write a helper, search for one that
+  already does the job. Search by what it does, not by the name you would give
+  it. When the code that is there breaks a rule in an `AGENTS.md`, follow the
+  rule, and say so in the commit message.
 - **Top-down order.** Define functions in top-down order. Put the entry point
   first, then the functions it calls, in call order. The reader meets each
   function before its helpers. If the language needs a definition first, that
