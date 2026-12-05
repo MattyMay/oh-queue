@@ -114,15 +114,8 @@ npm run generate
 
 ## Signing in
 
-Users sign in with Google. Only addresses in `ALLOWED_EMAIL_DOMAIN` get in. The
-session is a JWT in an httpOnly cookie, signed with `SECRET_KEY`.
-
 To sign in while you develop or test, set the cookie `dev_user=<email address>`.
 It works only with `DEV_AUTH` on, which `docker-compose.yml` does.
-
-The app refuses to start with a setting that is safe only in development where
-cookies are secure. Give each new setting of that kind the same guard as the
-others.
 
 Sample data and super users, in the running stack:
 
@@ -130,8 +123,6 @@ Sample data and super users, in the running stack:
 docker compose exec backend python -m scripts.seed      # empty database only
 docker compose exec backend python -m scripts.superuser grant <email>
 ```
-
-`scripts/seed.py` names the sample users that you can sign in as.
 
 ## Configuration
 
@@ -146,6 +137,10 @@ the URLs point at localhost. When you add a setting that production must set,
 name it in `docker-compose.prod.yml` as required, and add it to
 `.env.prod.example`. Keep each setting that is safe only in development out of
 both files.
+
+The app refuses to start with a setting that is safe only in development where
+cookies are secure. Give each new setting of that kind the same guard as the
+others.
 
 ## Code style
 

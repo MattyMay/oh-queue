@@ -46,8 +46,6 @@ npm run check             # every check, in parallel
   the link's `href`.
 - Vue Query retries only a failure that can pass on another try. Do not set
   `retry` on a query unless a failure must show at once.
-- Do not offer to sign in because of an error. Only a 401 means that nobody is
-  signed in.
 
 ## Tests
 

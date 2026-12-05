@@ -399,6 +399,9 @@ async def test_deleting_an_unknown_queue(
 class FakeQueueChanges:
     """Stands in for the listener, with a set number of signals.
 
+    The stream ends after the last signal. The test client reads a whole
+    response before it returns, so a stream that does not end never returns.
+
     Attributes:
         subscribed: The queue of each subscription, in order.
     """

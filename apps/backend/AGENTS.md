@@ -44,9 +44,7 @@ main → api → schemas → services → models → db → core
   the response schema from what the service returns. Only the API layer's
   dependencies see the database session: they build the services from it.
 - **`schemas/`** is the shape of the API. A response schema is built from a
-  service's type with its constructor, so that Pyright checks each field. Do not
-  set `from_attributes`, and do not build a schema with `model_validate`:
-  Pyright cannot check either.
+  service's type with its constructor, so that Pyright checks each field.
 - **`services/`** is what the app does. A service is a class that takes its
   dependencies, such as the session and the settings, in its constructor.
 - **`core/`** holds what every layer shares, such as the roles.
@@ -159,8 +157,7 @@ npm run migration -- "<describe the change>"   # from the repo root
 
 Store times like this:
 
-- An instant is `DateTime(timezone=True)`, in UTC. Get the current one with
-  `datetime.now(UTC)`, never a naive `datetime.now()`.
+- An instant is `DateTime(timezone=True)`, in UTC.
 - A wall time, such as when a schedule starts, has no zone. It is in the time
   zone of what it belongs to, such as a course. Name the column or its docstring
   so that a reader knows which zone.
@@ -224,12 +221,4 @@ else.
 
 ## Tests
 
-All I/O is async. Do not add a sync database call. `async def test_...` needs no
-marker.
-
-- The tests run on a database of their own, and they commit for real. The
-  fixtures in `conftest.py` say what each one gives a test.
-- The test client reads a whole response before it returns. To test a stream,
-  give the route a fake listener whose signals end.
-- To test a race, hold a row in an open transaction on a second session, start
-  the service call as a task, and wait until it blocks.
+All I/O is async. Do not add a sync database call.
