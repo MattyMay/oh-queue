@@ -32,6 +32,9 @@ Put everything else next to the code:
 - A fact about the code, such as what a function, fixture, or script does, goes
   in its interface doc. A fact about how a tool behaves goes in a comment in the
   file that sets it up, such as a compose file or a config.
+- A decision that spans the code, and that a contributor could try to reverse,
+  goes in an ADR in `docs/adr/`: what was chosen, the options that were not, and
+  the consequences. One file holds one decision.
 - A lesson from a bug goes in a comment where the bug was. When the mistake can
   happen again elsewhere, add a helper or a check that prevents it. When agents
   must find a helper, a check whose failure message names it shows them.
