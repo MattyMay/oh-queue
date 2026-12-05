@@ -5,32 +5,30 @@ import pytest
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy import text
-from sqlalchemy.engine import make_url
+from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.core.config import settings
 from scripts.upgrade import alembic_config, upgrade
 
-SCRATCH_DATABASE = f"{settings.POSTGRES_DB}_upgrade"
+SCRATCH_DATABASE = "upgrade"
 DROP = f'DROP DATABASE IF EXISTS "{SCRATCH_DATABASE}" WITH (FORCE)'
 UNKNOWN_REVISION = "f00dfeed0000"
 ADD_UNKNOWN_REVISION = "INSERT INTO alembic_version VALUES ('f00dfeed0000')"
 
 
 @pytest.fixture
-def scratch() -> Generator[Config, None, None]:
+def scratch(server: URL) -> Generator[Config, None, None]:
     """The Alembic configuration of an empty database of its own."""
-    asyncio.run(_run(settings.database_url, DROP))
-    asyncio.run(
-        _run(settings.database_url, f'CREATE DATABASE "{SCRATCH_DATABASE}"')
-    )
+    url = server.render_as_string(hide_password=False)
+    asyncio.run(_run(url, DROP))
+    asyncio.run(_run(url, f'CREATE DATABASE "{SCRATCH_DATABASE}"'))
     yield alembic_config(
-        make_url(settings.database_url)
-        .set(database=SCRATCH_DATABASE)
-        .render_as_string(hide_password=False)
+        server.set(database=SCRATCH_DATABASE).render_as_string(
+            hide_password=False
+        )
     )
-    asyncio.run(_run(settings.database_url, DROP))
+    asyncio.run(_run(url, DROP))
 
 
 def test_an_empty_database_is_upgraded_to_head(scratch: Config) -> None:

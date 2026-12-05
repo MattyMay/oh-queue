@@ -7,7 +7,7 @@ import pytest
 from authlib.integrations.starlette_client import OAuthError
 from httpx2 import ASGITransport
 from sqlalchemy import Executable, text
-from sqlalchemy.engine import URL, make_url
+from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -26,8 +26,9 @@ from app.db.session import session_factory, transaction
 from app.main import app
 from app.services.calendars import CalendarFeed
 from app.services.errors import CalendarSyncError
+from scripts import check_server
 
-TEST_DATABASE = f"{settings.POSTGRES_DB}_test"
+TEST_DATABASE = "test"
 
 # The tests state the configuration they run against, so that the machine
 # running them cannot change what they mean.
@@ -117,15 +118,23 @@ def monkeypatch() -> NoReturn:
 
 
 @pytest.fixture(scope="session")
-async def _schema() -> None:
-    """Build the test database's tables once for the whole run."""
-    await _build_schema()
+def server() -> URL:
+    """The URL of the test server's own database, with the server started."""
+    return check_server.start()
 
 
 @pytest.fixture(scope="session")
-async def _engine(_schema: None) -> AsyncGenerator[AsyncEngine, None]:
+async def _schema(server: URL) -> None:
+    """Build the test database's tables once for the whole run."""
+    await _build_schema(server)
+
+
+@pytest.fixture(scope="session")
+async def _engine(
+    server: URL, _schema: None
+) -> AsyncGenerator[AsyncEngine, None]:
     """The engine of the test database, whose pool every test shares."""
-    engine = create_async_engine(_test_database_url())
+    engine = create_async_engine(_test_database_url(server))
     yield engine
     await engine.dispose()
 
@@ -158,11 +167,11 @@ async def other_db(engine: AsyncEngine) -> AsyncGenerator[AsyncSession, None]:
 
 @pytest.fixture
 async def queue_changes(
-    _schema: None,
+    server: URL, _schema: None
 ) -> AsyncGenerator[QueueChanges, None]:
     """A listener for queue changes in the test database, started."""
     changes = QueueChanges(
-        _test_database_url().render_as_string(hide_password=False)
+        _test_database_url(server).render_as_string(hide_password=False)
     )
     await changes.start()
     yield changes
@@ -209,20 +218,20 @@ async def client(
     app.dependency_overrides.clear()
 
 
-async def _build_schema() -> None:
+async def _build_schema(server: URL) -> None:
     """Add the test database if it is missing, then build its tables anew."""
-    await _create_test_database()
-    engine = create_async_engine(_test_database_url(), poolclass=NullPool)
+    await _create_test_database(server)
+    engine = create_async_engine(_test_database_url(server), poolclass=NullPool)
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.drop_all)
         await connection.run_sync(Base.metadata.create_all)
     await engine.dispose()
 
 
-async def _create_test_database() -> None:
+async def _create_test_database(server: URL) -> None:
     """Add the test database to the server, unless it is already there."""
     engine = create_async_engine(
-        settings.database_url, isolation_level="AUTOCOMMIT", poolclass=NullPool
+        server, isolation_level="AUTOCOMMIT", poolclass=NullPool
     )
     async with engine.connect() as connection:
         exists = await connection.scalar(
@@ -234,9 +243,9 @@ async def _create_test_database() -> None:
     await engine.dispose()
 
 
-def _test_database_url() -> URL:
-    """The connection URL of the test database, beside the one the app uses."""
-    return make_url(settings.database_url).set(database=TEST_DATABASE)
+def _test_database_url(server: URL) -> URL:
+    """The connection URL of the test database on the test server."""
+    return server.set(database=TEST_DATABASE)
 
 
 def _empty_every_table() -> list[Executable]:

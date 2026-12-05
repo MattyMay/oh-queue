@@ -33,6 +33,9 @@ them.
 uv run pytest
 ```
 
+Docker must run. The tests start their own Postgres server, from
+`docker-compose.test.yml`, and leave it running for the next run.
+
 ## Layout
 
 ```
