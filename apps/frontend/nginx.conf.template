@@ -2,6 +2,12 @@
 # starts. It leaves variables that the environment does not set, such as
 # $host, for nginx.
 
+# The default access log, with the id of each request at the end. The
+# backend's log line for a request holds the same id.
+log_format with_request_id '$remote_addr - $remote_user [$time_local] '
+                           '"$request" $status $body_bytes_sent '
+                           '"$http_referer" "$http_user_agent" $request_id';
+
 server {
     listen 80;
     listen [::]:80;
@@ -25,6 +31,11 @@ server {
     add_header Strict-Transport-Security "max-age=63072000" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    # Also on an error that nginx answers itself, such as a 502 when the
+    # backend is down. The /api location hides the backend's copy.
+    add_header X-Request-ID $request_id always;
+
+    access_log /var/log/nginx/access.log with_request_id;
 
     gzip on;
     gzip_types text/css application/javascript application/json image/svg+xml;
@@ -51,5 +62,8 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+        # nginx makes the id, so a client cannot choose the id of its request.
+        proxy_set_header X-Request-ID $request_id;
+        proxy_hide_header X-Request-ID;
     }
 }
