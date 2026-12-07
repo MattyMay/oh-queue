@@ -2167,7 +2167,7 @@
         ]
       }
     },
-    "/api/v1/courses/{course_id}/members/{user_id}": {
+    "/api/v1/courses/{course_id}/members/{member_id}": {
       "get": {
         "description": "Return a member of a course.\n\nAdmins of the course read any member. A member reads themselves.",
         "operationId": "read_member",
@@ -2183,10 +2183,10 @@
           },
           {
             "in": "path",
-            "name": "user_id",
+            "name": "member_id",
             "required": true,
             "schema": {
-              "title": "User Id",
+              "title": "Member Id",
               "type": "integer"
             }
           },

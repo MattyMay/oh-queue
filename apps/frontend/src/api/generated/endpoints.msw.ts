@@ -1117,7 +1117,7 @@ export const getAddMemberMockHandler422 = (overrideResponse?: HTTPValidationErro
 }
 
 export const getReadMemberMockHandler = (overrideResponse?: MemberPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MemberPublic> | MemberPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/members/:userId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+  return http.get('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1130,7 +1130,7 @@ export const getReadMemberMockHandler = (overrideResponse?: MemberPublic | ((inf
 
 
 export const getReadMemberMockHandler200 = (overrideResponse?: MemberPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MemberPublic> | MemberPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/members/:userId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+  return http.get('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1143,7 +1143,7 @@ export const getReadMemberMockHandler200 = (overrideResponse?: MemberPublic | ((
 
 
 export const getReadMemberMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/members/:userId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+  return http.get('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1156,7 +1156,7 @@ export const getReadMemberMockHandler401 = (overrideResponse?: HTTPError | ((inf
 
 
 export const getReadMemberMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/members/:userId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+  return http.get('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1169,7 +1169,7 @@ export const getReadMemberMockHandler403 = (overrideResponse?: HTTPError | ((inf
 
 
 export const getReadMemberMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/members/:userId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+  return http.get('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1182,7 +1182,7 @@ export const getReadMemberMockHandler404 = (overrideResponse?: HTTPError | ((inf
 
 
 export const getReadMemberMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/members/:userId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+  return http.get('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

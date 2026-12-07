@@ -859,12 +859,12 @@ export const useAddMember = <TError = ErrorType<HTTPError | HTTPValidationError>
     }
 
 export const getReadMemberUrl = (courseId: number,
-    userId: number,) => {
+    memberId: number,) => {
 
 
 
 
-  return `/api/v1/courses/${courseId}/members/${userId}`
+  return `/api/v1/courses/${courseId}/members/${memberId}`
 }
 
 /**
@@ -874,13 +874,13 @@ export const getReadMemberUrl = (courseId: number,
  * @summary Read Member
  */
 export const useReadMemberHook = (): (courseId: number,
-    userId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<MemberPublic> => {
+    memberId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<MemberPublic> => {
 
       const customFetcher = useApiClient();
       return (courseId: number,
-    userId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+    memberId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
 
-        return customFetcher(getReadMemberUrl(courseId,userId),
+        return customFetcher(getReadMemberUrl(courseId,memberId),
   {
     ...options,
     method: 'GET'
@@ -897,30 +897,30 @@ export const useReadMemberHook = (): (courseId: number,
 
 
 export const getReadMemberQueryKey = (courseId: MaybeRefOrGetter<number>,
-    userId: MaybeRefOrGetter<number>,) => {
+    memberId: MaybeRefOrGetter<number>,) => {
     return [
-    'api','v1','courses',courseId,'members',userId
+    'api','v1','courses',courseId,'members',memberId
     ] as const;
     }
 
 
 export const useReadMemberQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(courseId: MaybeRefOrGetter<number>,
-    userId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+    memberId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  getReadMemberQueryKey(courseId,userId);
+  const queryKey =  getReadMemberQueryKey(courseId,memberId);
 
   const readMember =  useReadMemberHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>> = ({ signal }) => readMember(toValue(courseId),toValue(userId), { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>> = ({ signal }) => readMember(toValue(courseId),toValue(memberId), { signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, enabled: computed(() => toValue(courseId) !== null && toValue(courseId) !== undefined && toValue(userId) !== null && toValue(userId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError, TData>
+   return  { queryKey, queryFn, enabled: computed(() => toValue(courseId) !== null && toValue(courseId) !== undefined && toValue(memberId) !== null && toValue(memberId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError, TData>
 }
 
 export type ReadMemberQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>>
@@ -933,11 +933,11 @@ export type ReadMemberQueryError = ErrorType<HTTPError | HTTPValidationError>
 
 export function useReadMember<TData = Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
  courseId: MaybeRefOrGetter<number>,
-    userId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+    memberId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
  ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useReadMemberQueryOptions(courseId,userId,options)
+  const queryOptions = useReadMemberQueryOptions(courseId,memberId,options)
 
   const query = useQuery(queryOptions, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

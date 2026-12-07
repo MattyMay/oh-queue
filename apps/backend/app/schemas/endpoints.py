@@ -222,10 +222,10 @@ def read_me() -> LinkPublic:
     )
 
 
-def read_member(*, course_id: int, user_id: int) -> LinkPublic:
-    """Link to `GET /api/v1/courses/{course_id}/members/{user_id}`."""
+def read_member(*, course_id: int, member_id: int) -> LinkPublic:
+    """Link to `GET /api/v1/courses/{course_id}/members/{member_id}`."""
     return LinkPublic(
-        href=f"/api/v1/courses/{course_id}/members/{user_id}",
+        href=f"/api/v1/courses/{course_id}/members/{member_id}",
         method="GET",
     )
 

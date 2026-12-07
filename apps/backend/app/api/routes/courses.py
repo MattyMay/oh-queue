@@ -103,18 +103,18 @@ async def add_member(
     """
     member = await courses.add_member(user, course_id, body.email, body.role)
     response.headers["Location"] = endpoints.read_member(
-        course_id=course_id, user_id=member.user.id
+        course_id=course_id, member_id=member.user.id
     ).href
     return MemberPublic.of(member)
 
 
 @router.get(
-    "/{course_id}/members/{user_id}",
+    "/{course_id}/members/{member_id}",
     responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
 )
 async def read_member(
     course_id: int,
-    user_id: int,
+    member_id: int,
     user: CurrentUser,
     courses: Courses,
 ) -> MemberPublic:
@@ -122,4 +122,4 @@ async def read_member(
 
     Admins of the course read any member. A member reads themselves.
     """
-    return MemberPublic.of(await courses.get_member(user, course_id, user_id))
+    return MemberPublic.of(await courses.get_member(user, course_id, member_id))

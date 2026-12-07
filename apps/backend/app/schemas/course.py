@@ -182,7 +182,7 @@ class MemberPublic(BaseModel):
             role=member.role,
             links=MemberLinksPublic(
                 self=endpoints.read_member(
-                    course_id=member.course_id, user_id=member.user.id
+                    course_id=member.course_id, member_id=member.user.id
                 ),
                 course=endpoints.read_course(course_id=member.course_id),
             ),
