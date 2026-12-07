@@ -9,6 +9,7 @@ from sqlalchemy.orm import joinedload
 from app import models
 from app.core.entries import EntryStatus
 from app.core.hours import HoursSource
+from app.core.log_lines import note
 from app.core.roles import Role
 from app.services.access import AccessService, Actor
 from app.services.courses import CourseAction, CourseService
@@ -287,7 +288,7 @@ class QueueService:
         return queue, permission
 
     async def _row(self, queue_id: int) -> models.Queue:
-        """Load a queue and its course.
+        """Load a queue and its course, and note its id on the log line.
 
         Raises:
             NotFoundError: The queue does not exist.
@@ -300,6 +301,7 @@ class QueueService:
         if row is None:
             msg = "Queue not found"
             raise NotFoundError(msg)
+        note(queue_id=row.id)
         return row
 
     async def _states(

@@ -2,7 +2,7 @@
 
 A calendar that cannot be read keeps its error, which admins can see, and
 the sync goes on to the next one. Each calendar syncs in its own
-transaction.
+transaction. Each run writes one log line, with the counts of its work.
 
 Usage:
     uv run python -m scripts.sync_calendars              # once
@@ -11,10 +11,12 @@ Usage:
 
 import argparse
 import asyncio
-import sys
 from collections.abc import AsyncGenerator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 
+from app.core.config import get_settings
+from app.core.log_lines import configure_logging, job_line, note
+from app.db.queries import count_queries
 from app.db.session import engine, new_transaction
 from app.services.access import AccessService
 from app.services.calendars import CalendarService, HttpCalendarFeed
@@ -36,14 +38,19 @@ def main() -> int:
         metavar="SECONDS",
         help="sync again after this many seconds, until stopped",
     )
-    return asyncio.run(_run(parser.parse_args().every))
+    configure_logging()
+    count_queries()
+    return asyncio.run(
+        _run(parser.parse_args().every, get_settings().APP_VERSION)
+    )
 
 
-async def _run(every: float | None) -> int:
+async def _run(every: float | None, version: str) -> int:
     """Sync once, or again and again. Return the process exit code."""
     try:
         while True:
-            code = await sync_once(_open_calendars)
+            with job_line("sync_calendars", version):
+                code = await sync_once(_open_calendars)
             if every is None:
                 return code
             await asyncio.sleep(every)
@@ -52,8 +59,9 @@ async def _run(every: float | None) -> int:
 
 
 async def sync_once(open_calendars: OpenCalendars) -> int:
-    """Sync every calendar, and report the ones that fail.
+    """Sync every calendar, and note the counts on the log line.
 
+    The line gets `calendars`, `calendars_failed`, and `failed_queue_ids`.
     A queue that loses its calendar while the sync runs is left out.
 
     Args:
@@ -65,17 +73,23 @@ async def sync_once(open_calendars: OpenCalendars) -> int:
     """
     async with open_calendars() as calendars:
         queue_ids = await calendars.queues_with_calendars(SYSTEM)
-    code = 0
+    synced = 0
+    failed: list[int] = []
     for queue_id in queue_ids:
         async with open_calendars() as calendars:
             try:
                 calendar = await calendars.sync(SYSTEM, queue_id)
             except NotFoundError:
                 continue
+        synced += 1
         if calendar.sync_error is not None:
-            print(f"Queue {queue_id}: {calendar.sync_error}", file=sys.stderr)
-            code = 1
-    return code
+            failed.append(queue_id)
+    note(
+        calendars=synced,
+        calendars_failed=len(failed),
+        failed_queue_ids=failed,
+    )
+    return 1 if failed else 0
 
 
 @asynccontextmanager

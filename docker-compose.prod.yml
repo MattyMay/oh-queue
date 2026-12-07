@@ -33,6 +33,7 @@ x-backend: &backend
     ALLOWED_EMAIL_DOMAIN: ${ALLOWED_EMAIL_DOMAIN?set ALLOWED_EMAIL_DOMAIN in .env}
     SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
     SECURE_COOKIES: "true"
+    APP_VERSION: ${APP_VERSION:?set APP_VERSION in .env}
 
 services:
   db:

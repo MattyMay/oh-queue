@@ -6,9 +6,12 @@ from fastapi.routing import APIRoute
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.api.errors import add_error_handlers
+from app.api.request_lines import RequestLines
 from app.api.router import api_router
 from app.core.config import DEFAULT_SECRET_KEY, Settings, settings
+from app.core.log_lines import configure_logging
 from app.db.changes import QueueChanges
+from app.db.queries import count_queries
 
 
 def create_app(config: Settings) -> FastAPI:
@@ -62,6 +65,7 @@ def create_app(config: Settings) -> FastAPI:
         https_only=config.SECURE_COOKIES,
     )
 
+    app.add_middleware(RequestLines, version=config.APP_VERSION)
     add_error_handlers(app)
     app.include_router(api_router, prefix=config.API_V1_PREFIX)
     return app
@@ -93,4 +97,6 @@ def _operation_id(route: APIRoute) -> str:
     return route.name
 
 
+configure_logging()
+count_queries()
 app = create_app(settings)

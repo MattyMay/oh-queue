@@ -14,6 +14,7 @@ from app.core.entries import (
     Outcome,
     StaffOutcome,
 )
+from app.core.log_lines import note
 from app.core.roles import Role
 from app.db.changes import announce_queue_change
 from app.services.access import AccessService, Actor
@@ -595,6 +596,8 @@ class EntryService:
     async def _row(self, entry_id: int) -> models.Entry:
         """Load an entry, with its queue, student, and helper.
 
+        The ids of the entry and its queue go on the log line.
+
         Raises:
             NotFoundError: The entry does not exist.
         """
@@ -606,6 +609,7 @@ class EntryService:
         if entry is None:
             msg = "Entry not found"
             raise NotFoundError(msg)
+        note(entry_id=entry.id, queue_id=entry.queue_id)
         return entry
 
     async def _change(
@@ -638,7 +642,8 @@ class EntryService:
         helper_id: int | None = None,
         outcome: Outcome | None = None,
     ) -> None:
-        """Add a change to an entry's history."""
+        """Add a change to an entry's history, and note it on the log line."""
+        note(entry_event=kind, outcome=outcome)
         self._db.add(
             models.EntryEvent(
                 entry_id=entry_id,

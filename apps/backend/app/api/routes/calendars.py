@@ -12,7 +12,9 @@ from app.api.responses import (
     NOT_FOUND,
     UNAUTHORIZED,
 )
+from app.core.log_lines import note
 from app.schemas.calendar import QueueCalendarPublic, QueueCalendarUpdate
+from app.services.errors import CalendarSyncError
 
 router = APIRouter(prefix="/queues/{queue_id}/calendar", tags=["calendars"])
 
@@ -68,6 +70,7 @@ async def sync_queue_calendar(
     """
     calendar = await calendars.sync(user, queue_id)
     if calendar.sync_error is not None:
+        note(error=CalendarSyncError.__name__)
         # Return, not raise: an exception rolls back the error the sync kept.
         return error_response(status.HTTP_502_BAD_GATEWAY, calendar.sync_error)
     return QueueCalendarPublic.of(calendar)

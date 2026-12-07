@@ -15,6 +15,7 @@ from fastapi.responses import RedirectResponse
 from app.api.deps import AppSettings, Auth, CurrentUser, GoogleClient
 from app.api.responses import UNAUTHORIZED
 from app.core.config import Settings
+from app.core.log_lines import note
 from app.core.security import SESSION_COOKIE_NAME
 from app.schemas.user import UserPublic
 from app.services.auth import Identity
@@ -57,12 +58,14 @@ async def callback_google(
     """
     try:
         token = await google.authorize_access_token(request)
-    except OAuthError:
+    except OAuthError as error:
+        note(error=type(error).__name__)
         return _redirect_to_frontend(config, error="google")
     identity = _identity(token.get("userinfo") or {})
     try:
         session_token = await auth.sign_in(identity)
-    except SignInRefusedError:
+    except SignInRefusedError as error:
+        note(error=type(error).__name__)
         return _redirect_to_frontend(config, error="domain")
 
     response = _redirect_to_frontend(config)

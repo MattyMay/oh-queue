@@ -28,6 +28,7 @@ from app.services.system import SYSTEM
 from tests.build import schedule_service
 from tests.conftest import TEST_SETTINGS
 from tests.links import without_links
+from tests.logs import capture_lines, lines
 
 
 async def test_a_student_reads_a_queue_without_its_hours_source(
@@ -439,6 +440,37 @@ async def test_a_member_watches_a_queue_and_hears_each_signal(
     assert resp.headers["content-type"].startswith("text/event-stream")
     assert changes.subscribed == [queue.id]
     assert _data(resp.text) == [{"queue_id": queue.id}] * 3
+
+
+async def test_a_stream_writes_a_line_when_it_opens_and_when_it_ends(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    capture_lines(caplog)
+    course_id = await _sign_in_to_course(client, db, Role.student)
+    queue = Queue(course_id=course_id, name="Lab")
+    db.add(queue)
+    await db.commit()
+    _use_changes(FakeQueueChanges(signals=2))
+
+    resp = await client.get(f"/api/v1/queues/{queue.id}/changes")
+
+    request_id = resp.headers["X-Request-ID"]
+    opened, ended = lines(caplog)
+    assert opened == opened | {
+        "kind": "request",
+        "request_id": request_id,
+        "route": "/api/v1/queues/{queue_id}/changes",
+        "status": 200,
+        "queue_id": queue.id,
+    }
+    assert ended == ended | {
+        "kind": "stream",
+        "request_id": request_id,
+        "events_sent": 3,
+        "end": "server_shutdown",
+    }
 
 
 async def test_a_non_member_does_not_watch_a_queue(

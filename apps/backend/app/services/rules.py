@@ -5,6 +5,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
+from app.core.log_lines import note
 from app.core.roles import Role
 from app.services.access import AccessService, Actor
 from app.services.errors import (
@@ -137,6 +138,8 @@ class Guard[Row, State, ResourceAction: Action]:
     ) -> Permission[ResourceAction]:
         """Refuse the action when its rule does not allow it.
 
+        The course and the actor's role in it go on the log line.
+
         Args:
             actor: Who asks.
             course_id: The course of the resource.
@@ -152,6 +155,7 @@ class Guard[Row, State, ResourceAction: Action]:
                 rule's `refusal`.
         """
         role = await self._access.role_in(actor, course_id)
+        note(course_id=course_id, role=role)
         states = await self._states_of(actor, role, [row])
         state = states[0]
         check_action(action, actor, role, state)

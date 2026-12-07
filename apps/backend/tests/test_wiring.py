@@ -13,6 +13,7 @@ import app.api.routes
 import app.models
 import app.schemas
 import app.services
+from app.core.log_lines import FIELD_NAMES
 from app.db.base import Base
 from app.main import app as fastapi_app
 
@@ -84,6 +85,25 @@ def test_schemas_are_built_with_a_type_checked_constructor() -> None:
         for module in submodules(app.schemas)
         for schema in schemas_in(module)
         if schema.model_config.get("from_attributes")
+    ]
+
+    assert not problems, "\n".join(problems)
+
+
+def test_every_path_parameter_is_a_field_of_the_log_line() -> None:
+    names = {
+        parameter["name"]
+        for path in fastapi_app.openapi()["paths"].values()
+        for operation in path.values()
+        for parameter in operation.get("parameters", [])
+        if parameter["in"] == "path"
+    }
+    problems = [
+        f"The path parameter {name} is not a field of the log line, so a "
+        f"request to its route fails to write its line. Add it to Fields in "
+        f"app/core/log_lines.py, with its type:\n"
+        f"    {name}: int"
+        for name in sorted(names - FIELD_NAMES)
     ]
 
     assert not problems, "\n".join(problems)

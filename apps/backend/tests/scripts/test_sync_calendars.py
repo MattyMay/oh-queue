@@ -6,6 +6,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.hours import HoursSource
+from app.core.log_lines import job_line
 from app.db.session import transaction
 from app.models.course import Course
 from app.models.queue import Queue
@@ -15,6 +16,7 @@ from scripts.sync_calendars import OpenCalendars, sync_once
 from tests.build import calendar_service
 from tests.conftest import FakeCalendarFeed
 from tests.ics import FEED_URL, feed
+from tests.logs import capture_lines, only_line
 
 OTHER_URL = FEED_URL.replace("private-y", "private-z")
 
@@ -30,17 +32,35 @@ async def test_a_sync_that_works_exits_with_0(
     assert code == 0
 
 
-async def test_a_sync_that_fails_names_the_queue_and_exits_with_1(
-    db: AsyncSession,
-    calendar_feed: FakeCalendarFeed,
-    capsys: pytest.CaptureFixture[str],
+async def test_a_sync_that_fails_exits_with_1(
+    db: AsyncSession, calendar_feed: FakeCalendarFeed
 ) -> None:
-    queue_id = await _add_calendar(db, "Lab", FEED_URL)
+    await _add_calendar(db, "Lab", FEED_URL)
 
     code = await sync_once(_open_calendars(db, calendar_feed))
 
     assert code == 1
-    assert str(queue_id) in capsys.readouterr().err
+
+
+async def test_a_sync_notes_its_counts_and_the_queues_that_failed(
+    db: AsyncSession,
+    calendar_feed: FakeCalendarFeed,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    capture_lines(caplog)
+    broken_id = await _add_calendar(db, "Lab", FEED_URL)
+    await _add_calendar(db, "Remote", OTHER_URL)
+    calendar_feed.feeds[OTHER_URL] = feed()
+
+    with job_line("sync_calendars", "dev"):
+        await sync_once(_open_calendars(db, calendar_feed))
+
+    written = only_line(caplog)
+    assert written == written | {
+        "calendars": 2,
+        "calendars_failed": 1,
+        "failed_queue_ids": [broken_id],
+    }
 
 
 async def test_a_sync_goes_on_past_a_calendar_that_fails(

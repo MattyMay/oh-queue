@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     )
 
     PROJECT_NAME: str = "oh-queue"
+    # The deployed version, such as a dated release tag. Each log line
+    # holds it.
+    APP_VERSION: str = "dev"
     API_V1_PREFIX: str = "/api/v1"
 
     # Public origins, as the browser reaches them. The OAuth redirect URI is
