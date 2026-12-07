@@ -14,11 +14,20 @@
 #
 #   docker compose -f docker-compose.prod.yml exec frontend nginx -s reload
 
+# Each service keeps at most 5 log files of 10 MB, and deletes the oldest.
+# The logs hold user ids, so they must not grow without limit.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
 # The backend service builds the image, and the other services use it. When
 # two services build one tag, each build gives it a new id, and every
 # `up --build` recreates them all.
 x-backend: &backend
   image: oh-queue-backend:prod
+  logging: *logging
   environment:
     POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
@@ -39,6 +48,7 @@ services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
@@ -87,6 +97,7 @@ services:
       target: serve
     image: oh-queue-frontend:prod
     restart: unless-stopped
+    logging: *logging
     depends_on:
       - backend
     environment:

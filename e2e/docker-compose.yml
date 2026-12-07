@@ -16,8 +16,16 @@
 
 name: oh-queue-e2e
 
+# As in production: at most 5 log files of 10 MB for each service.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '5'
+
 x-backend: &backend
   image: oh-queue-backend:e2e
+  logging: *logging
   environment:
     POSTGRES_USER: ohqueue
     POSTGRES_PASSWORD: ohqueue
@@ -30,10 +38,12 @@ x-backend: &backend
     # The `dev_user` cookie signs this address in as a super user, so that the
     # tests can create courses.
     DEV_SUPERUSERS: '["e2e-admin@example.test"]'
+    APP_VERSION: e2e
 
 services:
   db:
     image: postgres:17-alpine
+    logging: *logging
     environment:
       POSTGRES_USER: ohqueue
       POSTGRES_PASSWORD: ohqueue
@@ -94,6 +104,7 @@ services:
       context: ../apps/frontend
       target: serve
     image: oh-queue-frontend:e2e
+    logging: *logging
     depends_on:
       backend:
         condition: service_healthy
