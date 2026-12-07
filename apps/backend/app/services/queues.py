@@ -9,7 +9,7 @@ from sqlalchemy.orm import joinedload
 from app import models
 from app.core.entries import EntryStatus
 from app.core.hours import HoursSource
-from app.core.log_lines import note
+from app.core.log_lines import LogLine
 from app.core.roles import Role
 from app.services.access import AccessService, Actor
 from app.services.courses import CourseAction, CourseService
@@ -301,7 +301,7 @@ class QueueService:
         if row is None:
             msg = "Queue not found"
             raise NotFoundError(msg)
-        note(queue_id=row.id)
+        LogLine.current().add(queue_id=row.id)
         return row
 
     async def _states(

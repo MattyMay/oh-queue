@@ -15,7 +15,7 @@ from collections.abc import AsyncGenerator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 
 from app.core.config import get_settings
-from app.core.log_lines import configure_logging, job_line, note
+from app.core.log_lines import LogLine, configure_logging, job_line
 from app.db.queries import count_queries
 from app.db.session import engine, new_transaction
 from app.services.access import AccessService
@@ -84,7 +84,7 @@ async def sync_once(open_calendars: OpenCalendars) -> int:
         synced += 1
         if calendar.sync_error is not None:
             failed.append(queue_id)
-    note(
+    LogLine.current().add(
         calendars=synced,
         calendars_failed=len(failed),
         failed_queue_ids=failed,

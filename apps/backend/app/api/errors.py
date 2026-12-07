@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from app.api.request_lines import REQUEST_ID_HEADER
-from app.core.log_lines import note
+from app.core.log_lines import LogLine
 from app.services.errors import (
     CalendarSyncError,
     ConflictError,
@@ -53,7 +53,7 @@ def _answer_with(
     """Build a handler that answers with a status and the error's message."""
 
     async def answer(_request: Request, error: Exception) -> Response:
-        note(error=type(error).__name__)
+        LogLine.current().add(error=type(error).__name__)
         return error_response(code, str(error))
 
     return answer
@@ -63,7 +63,7 @@ async def _answer_http_exception(
     request: Request, error: HTTPException
 ) -> Response:
     """Note an `HTTPException`, and answer as FastAPI does."""
-    note(error=type(error).__name__)
+    LogLine.current().add(error=type(error).__name__)
     return await http_exception_handler(request, error)
 
 
@@ -71,7 +71,7 @@ async def _answer_invalid_request(
     request: Request, error: RequestValidationError
 ) -> Response:
     """Note a validation error, and answer as FastAPI does."""
-    note(error=type(error).__name__)
+    LogLine.current().add(error=type(error).__name__)
     return await request_validation_exception_handler(request, error)
 
 

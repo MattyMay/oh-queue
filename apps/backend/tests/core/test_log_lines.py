@@ -9,9 +9,7 @@ from app.core.log_lines import (
     JsonFormatter,
     LogLine,
     configure_logging,
-    current,
     job_line,
-    note,
 )
 from app.core.roles import Role
 from tests.logs import capture_lines, only_line
@@ -91,23 +89,37 @@ def test_a_field_named_at_run_time_must_be_declared() -> None:
         line.add_named("email", 1)
 
 
-def test_note_adds_to_the_current_line(
+def test_the_current_line_is_the_line_set_as_current(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     line = LogLine("request", "dev")
 
-    with current(line):
-        note(entry_id=3)
+    with line.as_current():
+        LogLine.current().add(entry_id=3)
     line.write()
 
     assert only_line(caplog)["entry_id"] == 3
+
+
+def test_with_no_line_set_the_current_line_keeps_nothing(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    LogLine.current().add(entry_id=3)
+    LogLine.current().write()
+    line = LogLine("request", "dev")
+
+    with line.as_current():
+        pass
+    line.write()
+
+    assert "entry_id" not in only_line(caplog)
 
 
 def test_a_job_line_is_written_when_the_run_ends(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with job_line("sync_calendars", "dev"):
-        note(calendars=2)
+        LogLine.current().add(calendars=2)
 
     written = only_line(caplog)
     assert (written["kind"], written["job"], written["calendars"]) == (
@@ -154,8 +166,8 @@ def test_the_uvicorn_access_log_is_off() -> None:
 
 
 def _fail_a_run() -> None:
-    """Run a job that notes a count, then fails."""
+    """Run a job that adds a count to its line, then fails."""
     with job_line("sync_calendars", "dev"):
-        note(calendars=1)
+        LogLine.current().add(calendars=1)
         msg = "the job failed"
         raise RuntimeError(msg)

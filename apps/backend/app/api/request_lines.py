@@ -11,7 +11,7 @@ from fastapi.sse import KEEPALIVE_COMMENT
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.core.log_lines import LogLine, StreamEnd, current
+from app.core.log_lines import LogLine, StreamEnd
 
 REQUEST_ID_HEADER = "X-Request-ID"
 
@@ -49,7 +49,7 @@ class RequestLines:
             await self._app(scope, receive, send)
             return
         request = _Request(scope, self._version, self._route_templates)
-        with current(request.line):
+        with request.line.as_current():
             try:
                 await self._app(
                     scope, request.receive(receive), request.send(send)

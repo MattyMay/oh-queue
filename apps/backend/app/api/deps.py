@@ -11,7 +11,7 @@ from fastapi import Cookie, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings, get_settings
-from app.core.log_lines import note
+from app.core.log_lines import LogLine
 from app.core.oauth import OAuthClient, google
 from app.core.security import DEV_USER_COOKIE_NAME, SESSION_COOKIE_NAME
 from app.db.changes import QueueChanges
@@ -165,7 +165,7 @@ async def get_current_user(
     user = await auth.current_user(session, dev_user)
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
-    note(user_id=user.id, superuser=user.is_superuser)
+    LogLine.current().add(user_id=user.id, superuser=user.is_superuser)
     return user
 
 

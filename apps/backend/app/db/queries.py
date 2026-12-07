@@ -4,7 +4,7 @@ from sqlalchemy import event
 from sqlalchemy.engine import Connection, Engine, ExceptionContext
 from sqlalchemy.engine.interfaces import DBAPICursor, ExecutionContext
 
-from app.core.log_lines import note_query
+from app.core.log_lines import LogLine
 
 _STARTS = "log_line_query_starts"
 
@@ -44,13 +44,15 @@ def _after(
     _executemany: bool,  # noqa: FBT001
 ) -> None:
     """Count a query that ended, with the time since it started."""
-    note_query(time.perf_counter() - _starts(conn).pop())
+    LogLine.current().add_query(time.perf_counter() - _starts(conn).pop())
 
 
 def _failed(context: ExceptionContext) -> None:
     """Count a query that failed, with the time since it started."""
     if context.connection is not None and _starts(context.connection):
-        note_query(time.perf_counter() - _starts(context.connection).pop())
+        LogLine.current().add_query(
+            time.perf_counter() - _starts(context.connection).pop()
+        )
 
 
 def _starts(conn: Connection) -> list[float]:

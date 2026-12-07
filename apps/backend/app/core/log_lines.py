@@ -12,7 +12,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime
-from typing import Literal, TypedDict, Unpack
+from typing import Literal, Self, TypedDict, Unpack
 
 from app.core.entries import EntryEventKind, Outcome
 from app.core.roles import Role
@@ -66,6 +66,17 @@ _current: ContextVar["LogLine | None"] = ContextVar("log_line", default=None)
 class LogLine:
     """The facts about one unit of work, written as one line when it ends."""
 
+    @staticmethod
+    def current() -> "LogLine":
+        """Return the line of the work that runs now.
+
+        Returns:
+            The line that `as_current` set. With no such line, a line that
+            keeps nothing and writes nothing.
+        """
+        line = _current.get()
+        return _NO_LINE if line is None else line
+
     def __init__(self, kind: Kind, version: str) -> None:
         """Start the line, and the clock of the work.
 
@@ -80,6 +91,19 @@ class LogLine:
         self._fields: dict[str, object] = {}
         self._db_queries = 0
         self._db_seconds = 0.0
+
+    @contextmanager
+    def as_current(self) -> Generator[Self]:
+        """Make this line the one that `current` returns in the block.
+
+        Yields:
+            This line.
+        """
+        token = _current.set(self)
+        try:
+            yield self
+        finally:
+            _current.reset(token)
 
     def add(self, **fields: Unpack[Fields]) -> None:
         """Set fields of the line. A field set again takes the new value."""
@@ -127,21 +151,26 @@ class LogLine:
         logging.getLogger(LINE_LOGGER).info("line", extra={"line": line})
 
 
-@contextmanager
-def current(line: LogLine) -> Generator[LogLine]:
-    """Make a line the one that `note` and `note_query` add to.
+class _NoLine(LogLine):
+    """The line of work that has no line. It keeps nothing."""
 
-    Args:
-        line: The line of the work that runs in the block.
+    def __init__(self) -> None:
+        """Make the line. It has no kind, version, or clock."""
 
-    Yields:
-        The line.
-    """
-    token = _current.set(line)
-    try:
-        yield line
-    finally:
-        _current.reset(token)
+    def add(self, **fields: Unpack[Fields]) -> None:
+        """Do nothing."""
+
+    def add_named(self, name: str, value: int) -> None:
+        """Do nothing."""
+
+    def add_query(self, seconds: float) -> None:
+        """Do nothing."""
+
+    def write(self) -> None:
+        """Do nothing."""
+
+
+_NO_LINE = _NoLine()
 
 
 @contextmanager
@@ -160,24 +189,10 @@ def job_line(job: str, version: str) -> Generator[LogLine]:
     line = LogLine("job", version)
     line.add(job=job)
     try:
-        with current(line):
+        with line.as_current():
             yield line
     finally:
         line.write()
-
-
-def note(**fields: Unpack[Fields]) -> None:
-    """Set fields of the current line. With no current line, do nothing."""
-    line = _current.get()
-    if line is not None:
-        line.add(**fields)
-
-
-def note_query(seconds: float) -> None:
-    """Count a database query on the current line, if there is one."""
-    line = _current.get()
-    if line is not None:
-        line.add_query(seconds)
 
 
 def configure_logging() -> None:

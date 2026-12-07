@@ -14,7 +14,7 @@ from app.core.entries import (
     Outcome,
     StaffOutcome,
 )
-from app.core.log_lines import note
+from app.core.log_lines import LogLine
 from app.core.roles import Role
 from app.db.changes import announce_queue_change
 from app.services.access import AccessService, Actor
@@ -609,7 +609,7 @@ class EntryService:
         if entry is None:
             msg = "Entry not found"
             raise NotFoundError(msg)
-        note(entry_id=entry.id, queue_id=entry.queue_id)
+        LogLine.current().add(entry_id=entry.id, queue_id=entry.queue_id)
         return entry
 
     async def _change(
@@ -643,7 +643,7 @@ class EntryService:
         outcome: Outcome | None = None,
     ) -> None:
         """Add a change to an entry's history, and note it on the log line."""
-        note(entry_event=kind, outcome=outcome)
+        LogLine.current().add(entry_event=kind, outcome=outcome)
         self._db.add(
             models.EntryEvent(
                 entry_id=entry_id,
