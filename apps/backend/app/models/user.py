@@ -23,9 +23,7 @@ class User(Base, TimestampMixin):
         default=False, server_default=false()
     )
     memberships: Mapped[list["CourseMember"]] = relationship(
-        back_populates="user",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
+        back_populates="user", passive_deletes="all"
     )
 
 

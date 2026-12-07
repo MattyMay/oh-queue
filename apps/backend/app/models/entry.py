@@ -50,9 +50,7 @@ class Entry(Base, TimestampMixin):
         ForeignKey("queue.id", ondelete="CASCADE"), index=True
     )
     queue: Mapped["Queue"] = relationship()
-    student_id: Mapped[int] = mapped_column(
-        ForeignKey("user_account.id", ondelete="CASCADE")
-    )
+    student_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
     student: Mapped["User"] = relationship(foreign_keys=[student_id])
     description: Mapped[str] = mapped_column(String(500))
     status: Mapped[EntryStatus] = mapped_column(

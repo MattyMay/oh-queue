@@ -26,9 +26,7 @@ class CourseMember(Base, TimestampMixin):
     course_id: Mapped[int] = mapped_column(
         ForeignKey("course.id", ondelete="CASCADE")
     )
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("user_account.id", ondelete="CASCADE")
-    )
+    user_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
     course: Mapped["Course"] = relationship(back_populates="members")
     user: Mapped["User"] = relationship(back_populates="memberships")
     role: Mapped[Role]
