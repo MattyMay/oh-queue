@@ -13,6 +13,7 @@ from app.core.hours import HoursSource
 from app.core.roles import Role
 from app.schemas import endpoints
 from app.schemas.link import AllowedActions, LinkPublic
+from app.schemas.response import ResponseSchema
 from app.services.queues import (
     Queue,
     QueueAction,
@@ -31,7 +32,7 @@ class QueueCreate(BaseModel):
     name: QueueName
 
 
-class QueueLinksPublic(BaseModel):
+class QueueLinksPublic(ResponseSchema):
     """The requests the reader may send about a queue now.
 
     An action's link is null when the reader may not take it now.
@@ -98,7 +99,7 @@ class QueueLinksPublic(BaseModel):
         )
 
 
-class QueuePublic(BaseModel):
+class QueuePublic(ResponseSchema):
     """A queue, as the API returns it."""
 
     id: int
@@ -117,14 +118,14 @@ class QueuePublic(BaseModel):
         )
 
 
-class QueuesLinksPublic(BaseModel):
+class QueuesLinksPublic(ResponseSchema):
     """The links of the queues of a course."""
 
     self: LinkPublic
     course: LinkPublic
 
 
-class QueuesPublic(BaseModel):
+class QueuesPublic(ResponseSchema):
     """The queues of a course."""
 
     data: list[QueuePublic]
@@ -142,7 +143,7 @@ class QueuesPublic(BaseModel):
         )
 
 
-class QueueForStudentPublic(BaseModel):
+class QueueForStudentPublic(ResponseSchema):
     """A queue, as a student of its course sees it."""
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -166,7 +167,7 @@ class QueueForStudentPublic(BaseModel):
         )
 
 
-class QueueForStaffPublic(BaseModel):
+class QueueForStaffPublic(ResponseSchema):
     """A queue, as staff or an admin of its course sees it."""
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -203,6 +204,8 @@ class QueueForRolePublic(
 ):
     """A queue, with what the reader's role in its course may see."""
 
+    model_config = ConfigDict(strict=True)
+
     @classmethod
     def of(cls, queue: QueueForStudent | QueueForStaff) -> Self:
         """Build the public form of a queue, for the reader's role."""
@@ -211,7 +214,7 @@ class QueueForRolePublic(
         return cls(QueueForStaffPublic.of(queue))
 
 
-class QueueChangePublic(BaseModel):
+class QueueChangePublic(ResponseSchema):
     """A signal that a queue may have changed.
 
     Read the queue's entries again to see what changed.

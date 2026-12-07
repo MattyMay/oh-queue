@@ -34,14 +34,14 @@ class OAuthClient(Protocol):
 
 def _register_google() -> OAuthClient:
     oauth = OAuth()
-    oauth.register(  # pyright: ignore[reportUnknownMemberType]
+    oauth.register(
         name="google",
         client_id=settings.GOOGLE_CLIENT_ID,
         client_secret=settings.GOOGLE_CLIENT_SECRET,
         server_metadata_url=GOOGLE_METADATA_URL,
         client_kwargs={"scope": "openid email profile"},
     )
-    return oauth.google  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+    return oauth.google
 
 
 google: OAuthClient = _register_google()

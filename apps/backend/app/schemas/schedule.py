@@ -13,6 +13,7 @@ from pydantic import (
 from app.core.recurrence import Recurrence
 from app.schemas import endpoints
 from app.schemas.link import AllowedActions, LinkPublic
+from app.schemas.response import ResponseSchema
 from app.services.schedules import Schedule, ScheduleAction
 
 WallTime = Annotated[
@@ -68,7 +69,7 @@ class ScheduleUpdate(ScheduleBase):
     """The body that gives a schedule a new recurrence."""
 
 
-class ScheduleLinksPublic(BaseModel):
+class ScheduleLinksPublic(ResponseSchema):
     """The requests the reader may send about a schedule now.
 
     An action's link is null when the reader may not take it now.
@@ -102,7 +103,7 @@ class ScheduleLinksPublic(BaseModel):
         )
 
 
-class SchedulePublic(BaseModel):
+class SchedulePublic(ResponseSchema):
     """A schedule, as the API returns it."""
 
     id: int
@@ -125,14 +126,14 @@ class SchedulePublic(BaseModel):
         )
 
 
-class SchedulesLinksPublic(BaseModel):
+class SchedulesLinksPublic(ResponseSchema):
     """The links of the schedules of a queue."""
 
     self: LinkPublic
     queue: LinkPublic
 
 
-class SchedulesPublic(BaseModel):
+class SchedulesPublic(ResponseSchema):
     """The schedules of a queue."""
 
     data: list[SchedulePublic]

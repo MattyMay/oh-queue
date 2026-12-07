@@ -13,6 +13,7 @@ from pydantic import (
 from app.core.ical import title_pattern
 from app.schemas import endpoints
 from app.schemas.link import LinkPublic
+from app.schemas.response import ResponseSchema
 from app.services.calendars import QueueCalendar
 
 CALENDAR_HOSTS = frozenset({"calendar.google.com"})
@@ -71,7 +72,7 @@ class QueueCalendarUpdate(BaseModel):
         return title_pattern(self.pattern)
 
 
-class QueueCalendarLinksPublic(BaseModel):
+class QueueCalendarLinksPublic(ResponseSchema):
     """The links of a queue's calendar.
 
     The calendar's actions are the queue's. Their links are in the queue's.
@@ -81,7 +82,7 @@ class QueueCalendarLinksPublic(BaseModel):
     queue: LinkPublic
 
 
-class QueueCalendarPublic(BaseModel):
+class QueueCalendarPublic(ResponseSchema):
     """The calendar a queue takes its open times from, without its URL."""
 
     queue_id: int

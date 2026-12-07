@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-import recurring_ical_events  # pyright: ignore[reportMissingTypeStubs]
+import recurring_ical_events
 from icalendar import Calendar, Component
 
 

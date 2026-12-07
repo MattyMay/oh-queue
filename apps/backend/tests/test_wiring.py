@@ -4,6 +4,7 @@ import inspect
 import pkgutil
 from pathlib import Path
 from types import ModuleType
+from typing import get_args
 
 from fastapi import APIRouter
 from fastapi.routing import APIRoute
@@ -76,8 +77,8 @@ def test_routes_and_services_take_settings_as_a_dependency() -> None:
 def test_schemas_are_built_with_a_type_checked_constructor() -> None:
     problems = [
         f"{schema.__name__} (in {relative(module)}) sets from_attributes, "
-        f"so model_validate can build it from any object, and Pyright "
-        f"cannot check the fields. Remove from_attributes, and add an "
+        f"so model_validate can build it from any object, and the type "
+        f"checker cannot check the fields. Remove from_attributes, and add an "
         f"`of` classmethod that calls the constructor:\n"
         f"    @classmethod\n"
         f"    def of(cls, item: Item) -> Self:\n"
@@ -85,6 +86,22 @@ def test_schemas_are_built_with_a_type_checked_constructor() -> None:
         for module in submodules(app.schemas)
         for schema in schemas_in(module)
         if schema.model_config.get("from_attributes")
+    ]
+
+    assert not problems, "\n".join(problems)
+
+
+def test_response_schemas_are_strict() -> None:
+    problems = [
+        f"{schema.__name__} (in {schema.__module__}) is in a response, but it "
+        f"is not strict, so the type checker accepts any value that Pydantic "
+        f"can convert. Make it a subclass of ResponseSchema from "
+        f"app/schemas/response.py:\n"
+        f"    class {schema.__name__}(ResponseSchema):\n"
+        f"A RootModel cannot, so give it the config itself:\n"
+        f"    model_config = ConfigDict(strict=True)"
+        for schema in sorted(response_schemas(), key=lambda s: s.__name__)
+        if not schema.model_config.get("strict")
     ]
 
     assert not problems, "\n".join(problems)
@@ -166,6 +183,31 @@ def schemas_in(module: ModuleType) -> list[type[BaseModel]]:
         if issubclass(member, BaseModel)
         and member.__module__ == module.__name__
     ]
+
+
+def response_schemas() -> set[type[BaseModel]]:
+    """Return each schema that a route answers with, and each one inside it."""
+    found: set[type[BaseModel]] = set()
+    pending: list[object] = [
+        route.response_model
+        for module in submodules(app.api.routes)
+        for _, router in routers_in(module)
+        for route in router.routes
+        if isinstance(route, APIRoute)
+    ]
+    while pending:
+        annotation = pending.pop()
+        pending.extend(get_args(annotation))
+        if (
+            isinstance(annotation, type)
+            and issubclass(annotation, BaseModel)
+            and annotation not in found
+        ):
+            found.add(annotation)
+            pending.extend(
+                field.annotation for field in annotation.model_fields.values()
+            )
+    return found
 
 
 def routers_in(module: ModuleType) -> list[tuple[str, APIRouter]]:

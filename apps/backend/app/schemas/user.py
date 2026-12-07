@@ -1,11 +1,10 @@
 from typing import Self
 
-from pydantic import BaseModel
-
+from app.schemas.response import ResponseSchema
 from app.services.users import User
 
 
-class UserPublic(BaseModel):
+class UserPublic(ResponseSchema):
     """A user, as the API returns it."""
 
     id: int

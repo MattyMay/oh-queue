@@ -1,11 +1,13 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
+
+from app.schemas.response import ResponseSchema
 
 Method = Literal["GET", "POST", "PUT", "PATCH", "DELETE"]
 
 
-class LinkPublic(BaseModel):
+class LinkPublic(ResponseSchema):
     """A request the reader may send now."""
 
     model_config = ConfigDict(use_attribute_docstrings=True)

@@ -19,6 +19,7 @@ from app.core.entries import (
 from app.core.roles import Role
 from app.schemas import endpoints
 from app.schemas.link import AllowedActions, LinkPublic
+from app.schemas.response import ResponseSchema
 from app.schemas.user import UserPublic
 from app.services.entries import (
     EntriesForStaff,
@@ -61,7 +62,7 @@ class ClosureCreate(BaseModel):
     """How the entry closed."""
 
 
-class EntryLinksPublic(BaseModel):
+class EntryLinksPublic(ResponseSchema):
     """The requests the reader may send about an entry now.
 
     An action's link is null when the reader may not take it now.
@@ -126,7 +127,7 @@ class EntryLinksPublic(BaseModel):
         )
 
 
-class EntryPublic(BaseModel):
+class EntryPublic(ResponseSchema):
     """An entry, as the API returns it."""
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -163,7 +164,7 @@ class EntryPublic(BaseModel):
         )
 
 
-class EntryEventPublic(BaseModel):
+class EntryEventPublic(ResponseSchema):
     """One change to an entry."""
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -189,14 +190,14 @@ class EntryEventPublic(BaseModel):
         )
 
 
-class EntryEventsLinksPublic(BaseModel):
+class EntryEventsLinksPublic(ResponseSchema):
     """The links of the changes to an entry."""
 
     self: LinkPublic
     entry: LinkPublic
 
 
-class EntryEventsPublic(BaseModel):
+class EntryEventsPublic(ResponseSchema):
     """The changes to an entry, the earliest first."""
 
     data: list[EntryEventPublic]
@@ -214,7 +215,7 @@ class EntryEventsPublic(BaseModel):
         )
 
 
-class EntriesLinksPublic(BaseModel):
+class EntriesLinksPublic(ResponseSchema):
     """The links of the open entries of a queue."""
 
     self: LinkPublic
@@ -229,7 +230,7 @@ class EntriesLinksPublic(BaseModel):
         )
 
 
-class EntriesForStudentPublic(BaseModel):
+class EntriesForStudentPublic(ResponseSchema):
     """The open entries of a queue, as a student of its course sees them."""
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -258,7 +259,7 @@ class EntriesForStudentPublic(BaseModel):
         )
 
 
-class EntriesForStaffPublic(BaseModel):
+class EntriesForStaffPublic(ResponseSchema):
     """The open entries of a queue, as staff or an admin sees them."""
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -288,6 +289,8 @@ class EntriesForRolePublic(
     ]
 ):
     """The open entries of a queue, as the reader's role may see them."""
+
+    model_config = ConfigDict(strict=True)
 
     @classmethod
     def of(

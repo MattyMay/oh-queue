@@ -10,7 +10,7 @@ uv sync                             # install the dependencies
 uv run pytest                       # tests (needs Docker)
 uv run ruff check . --fix           # lint
 uv run ruff format .                # format
-uv run pyright                      # type check, strict
+uv run ty check                     # type check
 npx check-runner                    # every check, in parallel
 ```
 
@@ -44,7 +44,8 @@ main → api → schemas → services → models → db → core
   the response schema from what the service returns. Only the API layer's
   dependencies see the database session: they build the services from it.
 - **`schemas/`** is the shape of the API. A response schema is built from a
-  service's type with its constructor, so that Pyright checks each field.
+  service's type with its constructor, so that the type checker checks each
+  field.
 - **`services/`** is what the app does. A service is a class that takes its
   dependencies, such as the session and the settings, in its constructor.
 - **`core/`** holds what every layer shares, such as the roles.
@@ -200,8 +201,8 @@ inside an update schema, think about a route for the nested resource instead.
 - An action's link is on the resource that the action belongs to. For example,
   `join` is on the queue, not on its list of entries.
 - Build every link with a function from `schemas/endpoints.py`, one for each
-  operation. Pyright checks the name and the path parameters. A link has no
-  host, so it holds under any host that serves the app.
+  operation. The type checker checks the name and the path parameters. A link
+  has no host, so it holds under any host that serves the app.
 - One action, one route. Do not let a body field decide who may send a request.
   For example, a student leaves with `POST .../leave`, and staff close with
   `POST .../close`.

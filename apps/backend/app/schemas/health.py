@@ -1,13 +1,13 @@
-from pydantic import BaseModel
+from app.schemas.response import ResponseSchema
 
 
-class HealthPublic(BaseModel):
+class HealthPublic(ResponseSchema):
     """The app is up."""
 
     status: str
 
 
-class DatabaseHealthPublic(BaseModel):
+class DatabaseHealthPublic(ResponseSchema):
     """The app is up, and can reach the database."""
 
     status: str

@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from app.core.roles import Role
 from app.schemas import endpoints
 from app.schemas.link import AllowedActions, LinkPublic
+from app.schemas.response import ResponseSchema
 from app.schemas.user import UserPublic
 from app.services.courses import (
     Course,
@@ -33,7 +34,7 @@ class CourseCreate(BaseModel):
     timezone: ZoneInfo
 
 
-class CourseLinksPublic(BaseModel):
+class CourseLinksPublic(ResponseSchema):
     """The requests the reader may send about a course now.
 
     An action's link is null when the reader may not take it now.
@@ -72,7 +73,7 @@ class CourseLinksPublic(BaseModel):
         )
 
 
-class CoursePublic(BaseModel):
+class CoursePublic(ResponseSchema):
     """A course, as the API returns it."""
 
     id: int
@@ -91,7 +92,7 @@ class CoursePublic(BaseModel):
         )
 
 
-class CourseWithRolePublic(BaseModel):
+class CourseWithRolePublic(ResponseSchema):
     """A course, and the role the signed-in user has in it."""
 
     id: int
@@ -110,7 +111,7 @@ class CourseWithRolePublic(BaseModel):
         )
 
 
-class CoursesLinksPublic(BaseModel):
+class CoursesLinksPublic(ResponseSchema):
     """The requests the reader may send about their courses now.
 
     An action's link is null when the reader may not take it now.
@@ -134,7 +135,7 @@ class CoursesLinksPublic(BaseModel):
         )
 
 
-class CoursesWithRolePublic(BaseModel):
+class CoursesWithRolePublic(ResponseSchema):
     """Courses, and the role the signed-in user has in each."""
 
     data: list[CourseWithRolePublic]
@@ -158,14 +159,14 @@ class MemberCreate(BaseModel):
     role: Role
 
 
-class MemberLinksPublic(BaseModel):
+class MemberLinksPublic(ResponseSchema):
     """The links of a member of a course."""
 
     self: LinkPublic
     course: LinkPublic
 
 
-class MemberPublic(BaseModel):
+class MemberPublic(ResponseSchema):
     """A user who has a role in a course."""
 
     course_id: int

@@ -1,7 +1,7 @@
 {
   "lint": "uv run ruff check .",
   "format": "uv run ruff format --check .",
-  "types": "uv run pyright",
+  "types": "uv run ty check",
   "layers": "uv run lint-imports",
   "test": {
     "command": "uv run pytest",

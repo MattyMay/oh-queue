@@ -24,13 +24,13 @@ dev = [
     "pytest>=8.3",
     "pytest-asyncio>=0.25",
     "ruff>=0.9",
-    "pyright>=1.1.414",
     "types-authlib>=1.8.0.20260911",
     "debugpy>=1.8.21",
     "import-linter>=2.15",
     "types-python-dateutil>=2.9.0.20260807",
     "time-machine>=3.5.1",
     "asyncpg-stubs>=0.31.3",
+    "ty>=1.2.0",
 ]
 
 [tool.uv]
@@ -121,12 +121,20 @@ source_modules = [
 forbidden_modules = ["sqlalchemy", "app.models"]
 allow_indirect_imports = true
 
-[tool.pyright]
+[tool.ty.src]
 include = ["app", "tests", "scripts"]
-venvPath = "."
-venv = ".venv"
-pythonVersion = "3.12"
-typeCheckingMode = "strict"
+
+# These rules are off by default. Each one finds a real bug, and none of them
+# reports on code that is correct.
+[tool.ty.rules]
+missing-type-argument = "error"
+possibly-missing-attribute = "error"
+possibly-missing-import = "error"
+possibly-unresolved-reference = "error"
+pydantic-discarded-extra-argument = "error"
+
+[tool.ty.terminal]
+error-on-warning = true
 
 [tool.pytest.ini_options]
 # Each `async def test_...` runs as an asyncio test, with no marker.
