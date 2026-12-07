@@ -52,6 +52,29 @@ describe('useApiClient', () => {
     })
   })
 
+  it('carries the id that the response gives the request', async () => {
+    const request = clientAnswering(
+      Response.json(
+        { detail: 'Internal Server Error' },
+        { status: 500, headers: { 'X-Request-ID': 'c0d65323a7dc' } },
+      ),
+    )
+
+    await expect(request(ME_URL, { schema: UserPublic })).rejects.toMatchObject(
+      { requestId: 'c0d65323a7dc' },
+    )
+  })
+
+  it('carries null for a request whose response gives no id', async () => {
+    const request = clientAnswering(
+      Response.json({ detail: 'Not authenticated' }, { status: 401 }),
+    )
+
+    await expect(request(ME_URL, { schema: UserPublic })).rejects.toMatchObject(
+      { requestId: null },
+    )
+  })
+
   it('carries null for an error body that is not JSON', async () => {
     const request = clientAnswering(
       new Response('<h1>Bad Gateway</h1>', {

@@ -8,9 +8,9 @@
       <SkeletonBar class="avatar" />
     </LoadingSkeleton>
 
-    <p v-else-if="error" role="alert">
+    <ErrorAlert v-else-if="error" :error="error">
       Could not check who is signed in. Reload the page to try again.
-    </p>
+    </ErrorAlert>
 
     <div v-else-if="user" ref="root" class="dropdown" @focusout="onFocusOut">
       <button
@@ -56,6 +56,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 
+import ErrorAlert from '@/components/ErrorAlert.vue'
 import LoadingSkeleton from '@/components/LoadingSkeleton.vue'
 import SkeletonBar from '@/components/SkeletonBar.vue'
 import { useAuth } from '@/composables/useAuth'

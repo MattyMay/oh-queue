@@ -6,7 +6,9 @@
       <h1><SkeletonBar width="10em" /></h1>
     </LoadingSkeleton>
 
-    <p v-else-if="problem" role="alert">{{ problem }}</p>
+    <ErrorAlert v-else-if="problem" :error="course.error.value">
+      {{ problem }}
+    </ErrorAlert>
 
     <template v-else-if="course.data.value">
       <h1>{{ course.data.value.name }}</h1>
@@ -22,6 +24,7 @@ import { RouterLink } from 'vue-router'
 
 import { ApiError } from '@/api/client'
 import { useReadCourse } from '@/api/generated/endpoints'
+import ErrorAlert from '@/components/ErrorAlert.vue'
 import LoadingSkeleton from '@/components/LoadingSkeleton.vue'
 import QueueList from '@/components/QueueList.vue'
 import SkeletonBar from '@/components/SkeletonBar.vue'

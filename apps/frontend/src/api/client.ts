@@ -33,18 +33,28 @@ export type ErrorType<Body> =
 
 export const fetchKey: InjectionKey<Fetch> = Symbol('fetch')
 
+const REQUEST_ID_HEADER = 'X-Request-ID'
+
 const ERROR_BODY = z.union([HTTPError, HTTPValidationError.required()])
 
 /** The backend answered with a status outside the 2xx range. */
 export class ApiError<Body = ErrorBody> extends Error {
   readonly status: number
   readonly body: Body
+  /** The id of the request, from the `X-Request-ID` header, or `null` without one. */
+  readonly requestId: string | null
 
-  constructor(status: number, url: string, body: Body) {
+  constructor(
+    status: number,
+    url: string,
+    body: Body,
+    requestId: string | null = null,
+  ) {
     super(`${url} answered ${status}`)
     this.name = 'ApiError'
     this.status = status
     this.body = body
+    this.requestId = requestId
   }
 }
 
@@ -55,7 +65,8 @@ export class ApiError<Body = ErrorBody> extends Error {
  * request checks each response body against the schema Orval passes.
  *
  * @returns A function that sends one request and resolves to its parsed body.
- * @throws {ApiError} From the returned function, on a non-2xx status.
+ * @throws {ApiError} From the returned function, on a non-2xx status. It
+ *   carries the request's id when the response names one.
  * @throws {ZodError} From the returned function, when a 2xx body does not match its schema.
  * @throws {SyntaxError} From the returned function, when a body is not valid JSON.
  */
@@ -76,7 +87,12 @@ export function useApiClient(): ApiRequest {
     const response = await send(url, rest)
 
     if (!response.ok) {
-      throw new ApiError(response.status, url, await readErrorBody(response))
+      throw new ApiError(
+        response.status,
+        url,
+        await readErrorBody(response),
+        response.headers.get(REQUEST_ID_HEADER),
+      )
     }
 
     if (schema === undefined) {

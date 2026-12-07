@@ -50,7 +50,7 @@
       </button>
     </template>
 
-    <p v-if="problem" role="alert">{{ problem }}</p>
+    <ErrorAlert v-if="problem" :error="error">{{ problem }}</ErrorAlert>
   </section>
 </template>
 
@@ -68,6 +68,7 @@ import type {
   EntriesForStudentPublic,
   QueueLinksPublic,
 } from '@/api/generated/schemas'
+import ErrorAlert from '@/components/ErrorAlert.vue'
 import { readQueueAgain } from '@/composables/useQueueChanges'
 import { personName } from '@/names'
 
@@ -114,15 +115,19 @@ const PROBLEMS = new Map([
 
 const mutations = [joinQueue, editEntry, leaveEntry]
 
-const problem = computed(() => {
-  const error = mutations.map((m) => m.error.value).find((e) => e !== null)
+const error = computed(() =>
+  mutations.map((m) => m.error.value).find((e) => e !== null),
+)
 
-  if (error === undefined) {
+const problem = computed(() => {
+  if (error.value === undefined) {
     return null
   }
 
   const known =
-    error instanceof ApiError ? PROBLEMS.get(error.status) : undefined
+    error.value instanceof ApiError
+      ? PROBLEMS.get(error.value.status)
+      : undefined
 
   return known ?? 'Could not do that. Try again.'
 })

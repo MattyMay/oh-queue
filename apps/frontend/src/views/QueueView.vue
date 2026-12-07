@@ -12,7 +12,7 @@
       <SkeletonBar width="16em" />
     </LoadingSkeleton>
 
-    <p v-else-if="problem" role="alert">{{ problem }}</p>
+    <ErrorAlert v-else-if="problem" :error="error">{{ problem }}</ErrorAlert>
 
     <template v-else-if="queue.data.value && entries.data.value">
       <h1>{{ queue.data.value.name }}</h1>
@@ -35,6 +35,7 @@ import { RouterLink } from 'vue-router'
 
 import { ApiError } from '@/api/client'
 import { useListEntries, useReadQueue } from '@/api/generated/endpoints'
+import ErrorAlert from '@/components/ErrorAlert.vue'
 import LoadingSkeleton from '@/components/LoadingSkeleton.vue'
 import SkeletonBar from '@/components/SkeletonBar.vue'
 import StaffQueue from '@/components/StaffQueue.vue'
@@ -57,15 +58,17 @@ const PROBLEMS = new Map([
   [404, 'There is no such queue.'],
 ])
 
-const problem = computed(() => {
-  const error = queue.error.value ?? entries.error.value
+const error = computed(() => queue.error.value ?? entries.error.value)
 
-  if (error === null) {
+const problem = computed(() => {
+  if (error.value === null) {
     return null
   }
 
   const known =
-    error instanceof ApiError ? PROBLEMS.get(error.status) : undefined
+    error.value instanceof ApiError
+      ? PROBLEMS.get(error.value.status)
+      : undefined
 
   return known ?? 'Could not load this queue. Reload the page to try again.'
 })

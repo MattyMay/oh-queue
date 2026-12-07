@@ -8,9 +8,9 @@
       </ul>
     </LoadingSkeleton>
 
-    <p v-else-if="queues.error.value" role="alert">
+    <ErrorAlert v-else-if="queues.error.value" :error="queues.error.value">
       Could not load the queues. Reload the page to try again.
-    </p>
+    </ErrorAlert>
 
     <p v-else-if="queues.data.value?.data.length === 0">
       This course has no queues yet.
@@ -30,6 +30,7 @@
 import { RouterLink } from 'vue-router'
 
 import { useListQueues } from '@/api/generated/endpoints'
+import ErrorAlert from '@/components/ErrorAlert.vue'
 import LoadingSkeleton from '@/components/LoadingSkeleton.vue'
 import SkeletonBar from '@/components/SkeletonBar.vue'
 

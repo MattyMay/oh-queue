@@ -9,9 +9,9 @@
       </ul>
     </LoadingSkeleton>
 
-    <p v-else-if="courses.error.value" role="alert">
+    <ErrorAlert v-else-if="courses.error.value" :error="courses.error.value">
       Could not load your courses. Reload the page to try again.
-    </p>
+    </ErrorAlert>
 
     <p v-else-if="courses.data.value?.data.length === 0">
       You are not in any course yet.
@@ -32,6 +32,7 @@
 import { RouterLink } from 'vue-router'
 
 import { useListCourses } from '@/api/generated/endpoints'
+import ErrorAlert from '@/components/ErrorAlert.vue'
 import LoadingSkeleton from '@/components/LoadingSkeleton.vue'
 import SkeletonBar from '@/components/SkeletonBar.vue'
 

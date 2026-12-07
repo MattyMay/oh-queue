@@ -2,7 +2,7 @@
   <section aria-labelledby="staff-queue-heading">
     <h2 id="staff-queue-heading">Open entries</h2>
 
-    <p v-if="problem" role="alert">{{ problem }}</p>
+    <ErrorAlert v-if="problem" :error="error">{{ problem }}</ErrorAlert>
 
     <p v-if="entries.data.length === 0">Nobody is waiting.</p>
 
@@ -102,6 +102,7 @@ import type {
   EntryPublic,
   StaffOutcome,
 } from '@/api/generated/schemas'
+import ErrorAlert from '@/components/ErrorAlert.vue'
 import { personName } from '@/names'
 
 /** What staff see of a queue: every open entry, and how to act on it. */
@@ -137,15 +138,19 @@ const PROBLEMS = new Map([
   [409, 'Someone changed this entry first. Look at it again.'],
 ])
 
-const problem = computed(() => {
-  const error = mutations.map((m) => m.error.value).find((e) => e !== null)
+const error = computed(() =>
+  mutations.map((m) => m.error.value).find((e) => e !== null),
+)
 
-  if (error === undefined) {
+const problem = computed(() => {
+  if (error.value === undefined) {
     return null
   }
 
   const known =
-    error instanceof ApiError ? PROBLEMS.get(error.status) : undefined
+    error.value instanceof ApiError
+      ? PROBLEMS.get(error.value.status)
+      : undefined
 
   return known ?? 'Could not do that. Try again.'
 })
