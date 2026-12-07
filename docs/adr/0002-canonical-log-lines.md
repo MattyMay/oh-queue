@@ -50,8 +50,7 @@ A `stream` line also has `stream_seconds`, `events_sent`, and `end`:
 `client_closed`, `server_shutdown`, or `error`.
 
 A `job` line also has `job`, the name of the job, and the counts of its work.
-The calendar sync gives `calendars`, `calendars_failed`, and
-`failed_queue_ids`.
+The calendar sync gives `calendars`, `calendars_failed`, and `failed_queue_ids`.
 
 The code accepts only declared fields, each with a type. A new field is a change
 that a reviewer sees.
@@ -80,9 +79,9 @@ The IP address and the user agent stay in the nginx access log only.
 
 ## Considered Options
 
-- **Log statements where the code runs, at many levels.** Each module writes
-  its own lines. One request then gives many lines that you must join, and each
-  line holds only part of the facts.
+- **Log statements where the code runs, at many levels.** Each module writes its
+  own lines. One request then gives many lines that you must join, and each line
+  holds only part of the facts.
 - **logfmt.** It is easier to read raw. But null values and values with spaces
   are awkward, and tools read JSON with no setup.
 - **A readable format in development.** It is a second code path, and no test
