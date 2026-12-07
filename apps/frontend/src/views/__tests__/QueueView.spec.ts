@@ -503,6 +503,29 @@ describe('the queue page as the queue changes', () => {
 
     expect(wrapper.get('li.entry strong').text()).toBe('Alan Turing')
   })
+
+  it('reads the entries once for each signal', async () => {
+    const streams = new FakeStreams()
+    let reads = 0
+
+    await mountQueue(
+      [
+        queueFor('Student'),
+        getListEntriesMockHandler200(() => {
+          reads += 1
+
+          return forStudent(null, 0)
+        }),
+      ],
+      streams,
+    )
+    reads = 0
+
+    streams.send(CHANGES_URL)
+    await flushPromises()
+
+    expect(reads).toBe(1)
+  })
 })
 
 describe('the queue page when it cannot load', () => {

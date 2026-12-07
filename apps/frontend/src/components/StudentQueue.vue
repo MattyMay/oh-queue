@@ -60,8 +60,6 @@ import { computed, ref, watch } from 'vue'
 
 import { ApiError } from '@/api/client'
 import {
-  getListEntriesQueryKey,
-  getReadQueueQueryKey,
   useEditEntry,
   useJoinQueue,
   useLeaveEntry,
@@ -70,6 +68,7 @@ import type {
   EntriesForStudentPublic,
   QueueLinksPublic,
 } from '@/api/generated/schemas'
+import { readQueueAgain } from '@/composables/useQueueChanges'
 import { personName } from '@/names'
 
 /** What a student sees of a queue: their own entry, and how to change it. */
@@ -170,18 +169,10 @@ function start(): void {
 }
 
 /**
- * Read the entries again after a change. A failed change can mean that
- * someone else changed them.
+ * Read the queue and its entries again after a change. A failed change can
+ * mean that someone else changed them.
  */
-/** Read the queue and its entries again after a change. */
-async function refresh(): Promise<void> {
-  await Promise.all([
-    queryClient.invalidateQueries({
-      queryKey: getListEntriesQueryKey(props.queueId),
-    }),
-    queryClient.invalidateQueries({
-      queryKey: getReadQueueQueryKey(props.queueId),
-    }),
-  ])
+function refresh(): Promise<void> {
+  return readQueueAgain(queryClient, props.queueId)
 }
 </script>
