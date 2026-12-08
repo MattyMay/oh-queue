@@ -2,7 +2,7 @@
 
 A super user creates and deletes courses, and has the admin role in every
 course. `grant` adds the user when nobody with the address has signed in
-yet. Their name comes from Google when they first sign in.
+yet. Their name comes from the identity provider when they first sign in.
 
 Usage:
     uv run python -m scripts.superuser grant <email>

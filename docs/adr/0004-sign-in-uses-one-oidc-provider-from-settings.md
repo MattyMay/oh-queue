@@ -4,7 +4,8 @@ The app signs people in through one OpenID Connect provider. The settings name
 it: the provider's discovery URL, the client ID, and the client secret. The code
 does not name a provider. Another institution can then deploy the app with its
 own provider, and write no code. The app reads only the standard claims, such as
-the email address and the names.
+the email address and the names. It reads them from the provider's userinfo
+endpoint, because an ID token can leave claims out.
 
 The backend runs the authorization code flow as a confidential client. It sends
 the client secret with HTTP Basic, and it uses PKCE. The browser never holds a

@@ -9,7 +9,7 @@ from app.db.duplicates import DuplicateError, savepoint_unless_duplicate
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class User:
-    """A person who signed in with their university Google account."""
+    """A person who signed in through the identity provider."""
 
     id: int
     email: str

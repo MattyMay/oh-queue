@@ -17,7 +17,7 @@ from sqlalchemy.pool import NullPool
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 
-from app.api.deps import get_calendar_feed, get_db, get_google_client
+from app.api.deps import get_calendar_feed, get_db, get_oidc_client
 from app.core.config import Settings, get_settings, settings
 from app.core.oauth import OAuthClient
 from app.db.base import Base
@@ -45,8 +45,16 @@ TEST_SETTINGS = settings.model_copy(
 class FakeProvider(OAuthClient):
     """Stands in for the identity provider.
 
-    It answers with the claims the test gives it.
+    It answers with the claims the test gives it. The ID token's subject is
+    `SUBJECT`, and the userinfo claims have the same subject unless the test
+    gives another.
     """
+
+    SIGN_IN_URL = "https://provider.example/authorize"
+    """Where the fake sends the browser to sign in."""
+
+    SUBJECT = "subject-1"
+    """The subject of the ID token."""
 
     def __init__(self) -> None:
         self.claims: dict[str, Any] = {}
@@ -56,21 +64,25 @@ class FakeProvider(OAuthClient):
     async def authorize_redirect(
         self, request: Request, redirect_uri: str, **kwargs: str
     ) -> Response:
-        """Answer the way a provider does: a redirect carrying the request."""
-        return RedirectResponse(
-            f"{redirect_uri}?{urlencode(kwargs)}", status_code=302
-        )
+        """Answer the way a provider does: a redirect to its sign-in page."""
+        query = urlencode({"redirect_uri": redirect_uri, **kwargs})
+        return RedirectResponse(f"{self.SIGN_IN_URL}?{query}", status_code=302)
 
     @override
     async def authorize_access_token(self, request: Request) -> dict[str, Any]:
-        """Answer the token exchange with the claims the test set.
+        """Answer the token exchange with an ID token for `SUBJECT`.
 
         Raises:
             OAuthError: The refusal the test set, if any.
         """
         if self.refusal is not None:
             raise self.refusal
-        return {"userinfo": self.claims}
+        return {"userinfo": {"sub": self.SUBJECT}}
+
+    @override
+    async def userinfo(self, *, token: dict[str, Any]) -> dict[str, Any]:
+        """Answer with the claims the test set."""
+        return {"sub": self.SUBJECT, **self.claims}
 
 
 class FakeCalendarFeed:
@@ -207,7 +219,7 @@ async def client(
         return calendar_feed
 
     app.dependency_overrides[get_db] = use_test_db
-    app.dependency_overrides[get_google_client] = use_fake_provider
+    app.dependency_overrides[get_oidc_client] = use_fake_provider
     app.dependency_overrides[get_settings] = use_test_settings
     app.dependency_overrides[get_calendar_feed] = use_fake_feed
     transport = ASGITransport(app=app)

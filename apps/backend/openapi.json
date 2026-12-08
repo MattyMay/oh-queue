@@ -1524,31 +1524,31 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/api/v1/auth/callback/google": {
+    "/api/v1/auth/callback": {
       "get": {
-        "description": "Complete the OAuth exchange, then sign the user in.\n\nWhen Google does not complete the exchange, such as when the user\ncancels or the sign-in started in another tab, the browser goes back to\nthe frontend with `error=google`.",
-        "operationId": "callback_google",
+        "description": "Complete the OpenID Connect exchange, then sign the user in.\n\nThe claims come from the provider's userinfo endpoint, because an ID\ntoken can leave claims out. When the provider does not complete the\nexchange, such as when the user cancels or the sign-in started in\nanother tab, the browser goes back to the frontend with\n`error=provider`. So does a userinfo answer about another subject than\nthe ID token's.",
+        "operationId": "callback",
         "responses": {
           "303": {
             "description": "Successful Response"
           }
         },
-        "summary": "Callback Google",
+        "summary": "Callback",
         "tags": [
           "auth"
         ]
       }
     },
-    "/api/v1/auth/login/google": {
+    "/api/v1/auth/login": {
       "get": {
-        "description": "Send the browser to Google's consent screen.",
-        "operationId": "login_google",
+        "description": "Send the browser to the provider's sign-in page.",
+        "operationId": "login",
         "responses": {
           "302": {
             "description": "Successful Response"
           }
         },
-        "summary": "Login Google",
+        "summary": "Login",
         "tags": [
           "auth"
         ]

@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings, get_settings
 from app.core.log_lines import LogLine
-from app.core.oauth import OAuthClient, google
+from app.core.oauth import OAuthClient, provider
 from app.core.security import DEV_USER_COOKIE_NAME, SESSION_COOKIE_NAME
 from app.db.changes import QueueChanges
 from app.db.session import AsyncSessionLocal, transaction
@@ -58,12 +58,12 @@ async def get_db(factory: _SessionFactory) -> AsyncGenerator[AsyncSession]:
 _Db = Annotated[AsyncSession, Depends(get_db, scope="function")]
 
 
-def get_google_client() -> OAuthClient:
-    """Return the OAuth client that signs users in."""
-    return google
+def get_oidc_client() -> OAuthClient:
+    """Return the OpenID Connect client that signs users in."""
+    return provider
 
 
-GoogleClient = Annotated[OAuthClient, Depends(get_google_client)]
+OidcClient = Annotated[OAuthClient, Depends(get_oidc_client)]
 
 
 def get_auth_service(db: _Db, config: AppSettings) -> AuthService:

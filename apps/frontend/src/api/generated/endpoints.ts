@@ -67,28 +67,31 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 
-export const getCallbackGoogleUrl = () => {
+export const getCallbackUrl = () => {
 
 
 
 
-  return `/api/v1/auth/callback/google`
+  return `/api/v1/auth/callback`
 }
 
 /**
- * Complete the OAuth exchange, then sign the user in.
+ * Complete the OpenID Connect exchange, then sign the user in.
  *
- * When Google does not complete the exchange, such as when the user
- * cancels or the sign-in started in another tab, the browser goes back to
- * the frontend with `error=google`.
- * @summary Callback Google
+ * The claims come from the provider's userinfo endpoint, because an ID
+ * token can leave claims out. When the provider does not complete the
+ * exchange, such as when the user cancels or the sign-in started in
+ * another tab, the browser goes back to the frontend with
+ * `error=provider`. So does a userinfo answer about another subject than
+ * the ID token's.
+ * @summary Callback
  */
-export const useCallbackGoogleHook = (): ( options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<unknown> => {
+export const useCallbackHook = (): ( options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<unknown> => {
 
       const customFetcher = useApiClient();
       return ( options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
 
-        return customFetcher(getCallbackGoogleUrl(),
+        return customFetcher(getCallbackUrl(),
   {
     ...options,
     method: 'GET'
@@ -103,45 +106,45 @@ export const useCallbackGoogleHook = (): ( options?: Parameters<ReturnType<typeo
 
 
 
-export const getCallbackGoogleQueryKey = () => {
+export const getCallbackQueryKey = () => {
     return [
-    'api','v1','auth','callback','google'
+    'api','v1','auth','callback'
     ] as const;
     }
 
 
-export const useCallbackGoogleQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useCallbackGoogleHook>>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useCallbackGoogleHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+export const useCallbackQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  getCallbackGoogleQueryKey();
+  const queryKey =  getCallbackQueryKey();
 
-  const callbackGoogle =  useCallbackGoogleHook();
+  const callback =  useCallbackHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useCallbackGoogleHook>>>> = ({ signal }) => callbackGoogle({ signal, ...requestOptions });
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>> = ({ signal }) => callback({ signal, ...requestOptions });
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useCallbackGoogleHook>>>, TError, TData>
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>, TError, TData>
 }
 
-export type CallbackGoogleQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useCallbackGoogleHook>>>>
-export type CallbackGoogleQueryError = ErrorType<void>
+export type CallbackQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>>
+export type CallbackQueryError = ErrorType<void>
 
 
 /**
- * @summary Callback Google
+ * @summary Callback
  */
 
-export function useCallbackGoogle<TData = Awaited<ReturnType<ReturnType<typeof useCallbackGoogleHook>>>, TError = ErrorType<void>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useCallbackGoogleHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+export function useCallback<TData = Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
  ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useCallbackGoogleQueryOptions(options)
+  const queryOptions = useCallbackQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -156,24 +159,24 @@ export function useCallbackGoogle<TData = Awaited<ReturnType<ReturnType<typeof u
 
 
 
-export const getLoginGoogleUrl = () => {
+export const getLoginUrl = () => {
 
 
 
 
-  return `/api/v1/auth/login/google`
+  return `/api/v1/auth/login`
 }
 
 /**
- * Send the browser to Google's consent screen.
- * @summary Login Google
+ * Send the browser to the provider's sign-in page.
+ * @summary Login
  */
-export const useLoginGoogleHook = (): ( options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<unknown> => {
+export const useLoginHook = (): ( options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<unknown> => {
 
       const customFetcher = useApiClient();
       return ( options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
 
-        return customFetcher(getLoginGoogleUrl(),
+        return customFetcher(getLoginUrl(),
   {
     ...options,
     method: 'GET'
@@ -188,45 +191,45 @@ export const useLoginGoogleHook = (): ( options?: Parameters<ReturnType<typeof u
 
 
 
-export const getLoginGoogleQueryKey = () => {
+export const getLoginQueryKey = () => {
     return [
-    'api','v1','auth','login','google'
+    'api','v1','auth','login'
     ] as const;
     }
 
 
-export const useLoginGoogleQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useLoginGoogleHook>>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLoginGoogleHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+export const useLoginQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  getLoginGoogleQueryKey();
+  const queryKey =  getLoginQueryKey();
 
-  const loginGoogle =  useLoginGoogleHook();
+  const login =  useLoginHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useLoginGoogleHook>>>> = ({ signal }) => loginGoogle({ signal, ...requestOptions });
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useLoginHook>>>> = ({ signal }) => login({ signal, ...requestOptions });
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLoginGoogleHook>>>, TError, TData>
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError, TData>
 }
 
-export type LoginGoogleQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useLoginGoogleHook>>>>
-export type LoginGoogleQueryError = ErrorType<void>
+export type LoginQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useLoginHook>>>>
+export type LoginQueryError = ErrorType<void>
 
 
 /**
- * @summary Login Google
+ * @summary Login
  */
 
-export function useLoginGoogle<TData = Awaited<ReturnType<ReturnType<typeof useLoginGoogleHook>>>, TError = ErrorType<void>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLoginGoogleHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+export function useLogin<TData = Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
  ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useLoginGoogleQueryOptions(options)
+  const queryOptions = useLoginQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

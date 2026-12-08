@@ -1,8 +1,8 @@
-"""Sign-in with Google OAuth 2.0 (OpenID Connect).
+"""Sign-in with the OpenID Connect provider that the settings name.
 
-The browser hits `/auth/login/google`, consents at Google, and comes back to
-`/auth/callback/google`. The callback stores the user and answers with a
-session cookie, then sends the browser back to the frontend.
+The browser hits `/auth/login`, signs in at the provider, and comes back to
+`/auth/callback`. The callback stores the user and answers with a session
+cookie, then sends the browser back to the frontend.
 """
 
 from typing import Any
@@ -12,7 +12,7 @@ from authlib.integrations.starlette_client import OAuthError
 from fastapi import APIRouter, Request, Response, status
 from fastapi.responses import RedirectResponse
 
-from app.api.deps import AppSettings, Auth, CurrentUser, GoogleClient
+from app.api.deps import AppSettings, Auth, CurrentUser, OidcClient
 from app.api.responses import UNAUTHORIZED
 from app.core.config import Settings
 from app.core.log_lines import LogLine
@@ -25,43 +25,45 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.get(
-    "/login/google",
+    "/login",
     status_code=status.HTTP_302_FOUND,
     response_class=RedirectResponse,
 )
-async def login_google(
-    request: Request, google: GoogleClient, config: AppSettings
+async def login(
+    request: Request, provider: OidcClient, config: AppSettings
 ) -> Response:
-    """Send the browser to Google's consent screen."""
-    redirect_uri = (
-        f"{config.BACKEND_URL}{config.API_V1_PREFIX}/auth/callback/google"
-    )
-    hint: dict[str, str] = {}
-    if config.ALLOWED_EMAIL_DOMAIN:
-        hint["hd"] = config.ALLOWED_EMAIL_DOMAIN
-    return await google.authorize_redirect(request, redirect_uri, **hint)
+    """Send the browser to the provider's sign-in page."""
+    redirect_uri = f"{config.BACKEND_URL}{config.API_V1_PREFIX}/auth/callback"
+    return await provider.authorize_redirect(request, redirect_uri)
 
 
 @router.get(
-    "/callback/google",
+    "/callback",
     status_code=status.HTTP_303_SEE_OTHER,
     response_class=RedirectResponse,
 )
-async def callback_google(
-    request: Request, google: GoogleClient, auth: Auth, config: AppSettings
+async def callback(
+    request: Request, provider: OidcClient, auth: Auth, config: AppSettings
 ) -> Response:
-    """Complete the OAuth exchange, then sign the user in.
+    """Complete the OpenID Connect exchange, then sign the user in.
 
-    When Google does not complete the exchange, such as when the user
-    cancels or the sign-in started in another tab, the browser goes back to
-    the frontend with `error=google`.
+    The claims come from the provider's userinfo endpoint, because an ID
+    token can leave claims out. When the provider does not complete the
+    exchange, such as when the user cancels or the sign-in started in
+    another tab, the browser goes back to the frontend with
+    `error=provider`. So does a userinfo answer about another subject than
+    the ID token's.
     """
     try:
-        token = await google.authorize_access_token(request)
+        token = await provider.authorize_access_token(request)
     except OAuthError as error:
         LogLine.current().add(error=type(error).__name__)
-        return _redirect_to_frontend(config, error="google")
-    identity = _identity(token.get("userinfo") or {})
+        return _redirect_to_frontend(config, error="provider")
+    claims = await provider.userinfo(token=token)
+    if claims.get("sub") != token["userinfo"]["sub"]:
+        LogLine.current().add(error="UserinfoSubjectMismatch")
+        return _redirect_to_frontend(config, error="provider")
+    identity = _identity(claims)
     try:
         session_token = await auth.sign_in(identity)
     except SignInRefusedError as error:
@@ -88,7 +90,7 @@ async def logout() -> Response:
 
 
 def _identity(claims: dict[str, Any]) -> Identity:
-    """Read who Google says the person is from the ID token's claims."""
+    """Read who the provider says the person is from the ID token's claims."""
     picture_url = claims.get("picture")
     return Identity(
         email=str(claims.get("email", "")),

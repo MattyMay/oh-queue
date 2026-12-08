@@ -27,8 +27,8 @@ def create_app(config: Settings) -> FastAPI:
     """
     if config.DEV_AUTH and config.SECURE_COOKIES:
         msg = (
-            "DEV_AUTH signs anyone in without Google. Turn it off where the "
-            "site is served over HTTPS (SECURE_COOKIES=true)."
+            "DEV_AUTH signs anyone in without the provider. Turn it off where "
+            "the site is served over HTTPS (SECURE_COOKIES=true)."
         )
         raise RuntimeError(msg)
     if config.DEV_SUPERUSERS and config.SECURE_COOKIES:
@@ -55,8 +55,9 @@ def create_app(config: Settings) -> FastAPI:
         lifespan=_listen_for_queue_changes(config),
     )
 
-    # Holds the OAuth state and nonce between the redirect to Google and the
-    # callback. It is not the sign-in session; that is a signed cookie.
+    # Holds the OAuth state, nonce, and PKCE verifier between the redirect to
+    # the provider and the callback. It is not the sign-in session; that is a
+    # signed cookie.
     app.add_middleware(
         SessionMiddleware,
         secret_key=config.SECRET_KEY,

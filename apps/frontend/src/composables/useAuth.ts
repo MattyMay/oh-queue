@@ -20,7 +20,7 @@ export interface Auth {
   signOut: () => Promise<void>
 }
 
-const SIGN_IN_URL = '/api/v1/auth/login/google'
+const SIGN_IN_URL = '/api/v1/auth/login'
 
 /**
  * Read who holds the session cookie, through the backend.

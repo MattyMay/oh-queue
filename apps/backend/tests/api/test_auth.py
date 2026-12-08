@@ -1,4 +1,5 @@
 import re
+from urllib.parse import urlencode
 
 import httpx2
 import pytest
@@ -17,10 +18,10 @@ from app.main import app
 from app.models.user import User
 from tests.conftest import TEST_SETTINGS, FakeProvider
 
-CALLBACK_URL = "/api/v1/auth/callback/google"
+CALLBACK_URL = "/api/v1/auth/callback"
 ME_URL = "/api/v1/auth/me"
 PUBLIC_OPERATIONS = frozenset(
-    {"health", "health_db", "login_google", "callback_google", "logout"}
+    {"health", "health_db", "login", "callback", "logout"}
 )
 
 dev_auth = pytest.mark.parametrize(
@@ -35,14 +36,15 @@ def member(config: Settings, name: str = "tester") -> str:
     return f"{name}@{config.ALLOWED_EMAIL_DOMAIN}"
 
 
-async def test_google_login_hints_the_domain_that_may_sign_in(
+async def test_login_sends_the_browser_to_the_provider_with_the_callback(
     client: httpx2.AsyncClient, config: Settings
 ) -> None:
-    resp = await client.get("/api/v1/auth/login/google", follow_redirects=False)
+    resp = await client.get("/api/v1/auth/login", follow_redirects=False)
 
     assert resp.status_code == 302
     assert resp.headers["location"] == (
-        f"{config.BACKEND_URL}{CALLBACK_URL}?hd={config.ALLOWED_EMAIL_DOMAIN}"
+        f"{FakeProvider.SIGN_IN_URL}?"
+        + urlencode({"redirect_uri": f"{config.BACKEND_URL}{CALLBACK_URL}"})
     )
 
 
@@ -143,7 +145,27 @@ async def test_callback_sends_a_refused_exchange_back_with_an_error(
     resp = await client.get(CALLBACK_URL)
 
     assert resp.status_code == 303
-    assert resp.headers["location"] == f"{config.FRONTEND_URL}/?error=google"
+    assert resp.headers["location"] == f"{config.FRONTEND_URL}/?error=provider"
+    assert SESSION_COOKIE_NAME not in resp.cookies
+    assert (await db.execute(select(User))).first() is None
+
+
+async def test_callback_turns_away_userinfo_about_another_subject(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    provider: FakeProvider,
+    config: Settings,
+) -> None:
+    provider.claims = {
+        "sub": "someone-else",
+        "email": member(config),
+        "email_verified": True,
+    }
+
+    resp = await client.get(CALLBACK_URL)
+
+    assert resp.status_code == 303
+    assert resp.headers["location"] == f"{config.FRONTEND_URL}/?error=provider"
     assert SESSION_COOKIE_NAME not in resp.cookies
     assert (await db.execute(select(User))).first() is None
 

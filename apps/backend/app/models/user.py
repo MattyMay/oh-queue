@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
 
 class User(Base, TimestampMixin):
-    """A person who signed in with their university Google account."""
+    """A person who signed in through the identity provider."""
 
     __tablename__ = "user_account"
 

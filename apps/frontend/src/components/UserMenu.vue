@@ -1,8 +1,6 @@
 <template>
   <div class="user-menu" :aria-busy="loading">
-    <p v-if="wrongDomain" role="alert">
-      Sign in with your university Google account.
-    </p>
+    <p v-if="wrongDomain" role="alert">Sign in with your university account.</p>
 
     <LoadingSkeleton v-if="loading" label="Checking who is signed in">
       <SkeletonBar class="avatar" />
@@ -49,7 +47,7 @@
       </div>
     </div>
 
-    <button v-else type="button" @click="signIn">Sign in with Google</button>
+    <button v-else type="button" @click="signIn">Sign in</button>
   </div>
 </template>
 

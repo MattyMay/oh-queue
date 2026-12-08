@@ -634,8 +634,8 @@ export const getUpdateQueueScheduleResponseMock409 = (overrideResponse: Partial<
 export const getUpdateQueueScheduleResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
 
-export const getCallbackGoogleMockHandler = (overrideResponse?: unknown | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/auth/callback/google', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getCallbackMockHandler = (overrideResponse?: unknown | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/auth/callback', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -645,8 +645,8 @@ export const getCallbackGoogleMockHandler = (overrideResponse?: unknown | ((info
 }
 
 
-export const getCallbackGoogleMockHandler303 = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/auth/callback/google', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getCallbackMockHandler303 = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/auth/callback', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -655,8 +655,8 @@ export const getCallbackGoogleMockHandler303 = (overrideResponse?: void | ((info
   }, options)
 }
 
-export const getLoginGoogleMockHandler = (overrideResponse?: unknown | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/auth/login/google', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getLoginMockHandler = (overrideResponse?: unknown | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/auth/login', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -666,8 +666,8 @@ export const getLoginGoogleMockHandler = (overrideResponse?: unknown | ((info: P
 }
 
 
-export const getLoginGoogleMockHandler302 = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/auth/login/google', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getLoginMockHandler302 = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/auth/login', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -3351,8 +3351,8 @@ export const getUpdateQueueScheduleMockHandler422 = (overrideResponse?: HTTPVali
   }, options)
 }
 export const getOhQueueMock = () => [
-  getCallbackGoogleMockHandler(),
-  getLoginGoogleMockHandler(),
+  getCallbackMockHandler(),
+  getLoginMockHandler(),
   getLogoutMockHandler(),
   getReadMeMockHandler(),
   getListCoursesMockHandler(),

@@ -14,10 +14,10 @@ def add_member(*, course_id: int) -> LinkPublic:
     )
 
 
-def callback_google() -> LinkPublic:
-    """Link to `GET /api/v1/auth/callback/google`."""
+def callback() -> LinkPublic:
+    """Link to `GET /api/v1/auth/callback`."""
     return LinkPublic(
-        href="/api/v1/auth/callback/google",
+        href="/api/v1/auth/callback",
         method="GET",
     )
 
@@ -174,10 +174,10 @@ def list_queues(*, course_id: int) -> LinkPublic:
     )
 
 
-def login_google() -> LinkPublic:
-    """Link to `GET /api/v1/auth/login/google`."""
+def login() -> LinkPublic:
+    """Link to `GET /api/v1/auth/login`."""
     return LinkPublic(
-        href="/api/v1/auth/login/google",
+        href="/api/v1/auth/login",
         method="GET",
     )
 

@@ -46,12 +46,13 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-ohqueue}
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      OIDC_DISCOVERY_URL: ${OIDC_DISCOVERY_URL:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
       ALLOWED_EMAIL_DOMAIN: ${ALLOWED_EMAIL_DOMAIN:-umich.edu}
       # This compose file is for development, where a `dev_user=<email>`
-      # cookie stands in for signing in with Google. Set DEV_AUTH=false in
-      # .env to work against Google.
+      # cookie stands in for signing in through the provider. Set
+      # DEV_AUTH=false in .env to work against the provider.
       DEV_AUTH: ${DEV_AUTH:-true}
       # The `dev_user` cookie signs these addresses in as super users.
       DEV_SUPERUSERS: '${DEV_SUPERUSERS:-[]}'

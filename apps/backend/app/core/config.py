@@ -26,12 +26,16 @@ class Settings(BaseSettings):
     BACKEND_URL: str = "http://localhost:8000"
     FRONTEND_URL: str = "http://localhost:5173"
 
-    GOOGLE_CLIENT_ID: str = ""
-    GOOGLE_CLIENT_SECRET: str = ""
+    # The OpenID Connect provider that signs users in: its discovery URL,
+    # which ends in `/.well-known/openid-configuration`, and the app's
+    # client there.
+    OIDC_DISCOVERY_URL: str = ""
+    OIDC_CLIENT_ID: str = ""
+    OIDC_CLIENT_SECRET: str = ""
     ALLOWED_EMAIL_DOMAIN: str = "umich.edu"
 
     # Takes a `dev_user=<email address>` cookie as a signed-in user,
-    # without Google. Development only.
+    # without the provider. Development only.
     DEV_AUTH: bool = False
     # Addresses that the `dev_user` cookie signs in as super users, as a
     # JSON list. Development only.
