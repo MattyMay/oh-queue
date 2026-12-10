@@ -47,3 +47,12 @@ def test_the_app_starts_with_secure_cookies_and_a_real_key() -> None:
     )
 
     create_app(config)
+
+
+def test_the_app_refuses_a_photo_source_that_does_not_import() -> None:
+    config = TEST_SETTINGS.model_copy(
+        update={"PHOTO_SOURCE": "no_such_photo_module:build"}
+    )
+
+    with pytest.raises(ImportError):
+        create_app(config)

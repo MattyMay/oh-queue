@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     # JSON list. Development only.
     DEV_SUPERUSERS: list[str] = []
 
+    # The institution's photo source, as `module:callable`. The module is
+    # outside this repo. Empty names no source.
+    PHOTO_SOURCE: str = ""
+
     # Signs the session cookie. Set a real secret outside development.
     SECRET_KEY: str = DEFAULT_SECRET_KEY
     SESSION_EXPIRE_MINUTES: int = 60 * 24 * 7

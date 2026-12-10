@@ -38,6 +38,7 @@ TEST_SETTINGS = settings.model_copy(
         "BACKEND_URL": "http://backend.example",
         "FRONTEND_URL": "http://frontend.example",
         "DEV_AUTH": False,
+        "PHOTO_SOURCE": "",
     }
 )
 

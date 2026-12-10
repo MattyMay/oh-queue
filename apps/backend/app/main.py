@@ -10,6 +10,7 @@ from app.api.request_lines import RequestLines
 from app.api.router import api_router
 from app.core.config import DEFAULT_SECRET_KEY, Settings, settings
 from app.core.log_lines import configure_logging
+from app.core.photos import load_photo_source
 from app.db.changes import QueueChanges
 from app.db.queries import count_queries
 
@@ -24,6 +25,9 @@ def create_app(config: Settings) -> FastAPI:
         RuntimeError: If `DEV_AUTH` is on, `DEV_SUPERUSERS` names anyone,
             or `SECRET_KEY` has its development value, where cookies are
             secure.
+        ValueError, ImportError, AttributeError, TypeError: If
+            `PHOTO_SOURCE` does not name a photo source that builds. See
+            `load_photo_source`.
     """
     if config.DEV_AUTH and config.SECURE_COOKIES:
         msg = (
@@ -44,6 +48,8 @@ def create_app(config: Settings) -> FastAPI:
             "(SECURE_COOKIES=true)."
         )
         raise RuntimeError(msg)
+
+    photo_source = load_photo_source(config.PHOTO_SOURCE)
 
     app = FastAPI(
         title=config.PROJECT_NAME,
@@ -66,6 +72,7 @@ def create_app(config: Settings) -> FastAPI:
         https_only=config.SECURE_COOKIES,
     )
 
+    app.state.photo_source = photo_source
     app.add_middleware(RequestLines, version=config.APP_VERSION)
     add_error_handlers(app)
     app.include_router(api_router, prefix=config.API_V1_PREFIX)
