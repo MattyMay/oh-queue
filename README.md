@@ -1,5 +1,7 @@
 # oh-queue
 
+<!-- TODO: one or two sentences on what oh-queue is and who uses it. -->
+
 ## Requirements
 
 - [Node.js](https://nodejs.org/) 22.18 or newer
@@ -8,48 +10,54 @@
 
 ## Set up
 
-Once, after you clone:
+<!-- TODO: what setup does. -->
 
 ```bash
 npm run setup
 ```
 
-It checks the tools, writes the `.env` files, installs the dependencies, and
-builds the dev images. You can run it again at any time.
+## Run
 
-## Run the development stack
+<!-- TODO: what starts, and how to sign in. -->
 
 ```bash
 docker compose up
+docker compose down       # stop
+docker compose down -v    # stop, and delete the database
 ```
 
 - App: http://localhost:5173
 - API docs: http://localhost:5173/api/docs
 
-Source edits reload. To sign in without Google, set the cookie
-`dev_user=<email address>` on `localhost:5173`.
+## Sample data
+
+<!-- TODO: when to seed, and what a super user can do. -->
 
 ```bash
-docker compose down       # stop
-docker compose down -v    # stop, and delete the database
+docker compose exec backend python -m scripts.seed
+docker compose exec backend python -m scripts.superuser grant <email>
 ```
-
-After a dependency change, run `docker compose up --build` for the backend, or
-`docker compose restart frontend` for the frontend.
 
 ## Check
 
+<!-- TODO: when to run which check. -->
+
 ```bash
-npm run check-static    # lint, format, types, generated files; no stack needed
-npm run check           # every check, tests included; start the stack first
-npm run fix             # write generated files, fix lint, format
+npm run check-static
+npm run check
+npm run fix
+npm run generate
 ```
 
-After you change an API route, run `npm run generate` and commit the result.
+## Deploy
 
-## More
+<!-- TODO: where production runs, and how a release is tagged. -->
 
-Each package's conventions, commands, and layout are in its `AGENTS.md`:
-[repo](AGENTS.md), [backend](apps/backend/AGENTS.md),
-[frontend](apps/frontend/AGENTS.md), [e2e](e2e/AGENTS.md). The repo file also
-covers debugging and signing in.
+```bash
+cp .env.prod.example .env
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+## Contribute
+
+<!-- TODO: how to contribute, and links to the AGENTS.md files and docs/adr/. -->
