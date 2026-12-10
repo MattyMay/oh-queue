@@ -44,6 +44,9 @@ npm run check             # every check, in parallel
   not decide it from the role or the state. The backend decides, and the link
   says what it decided. Send the request with the generated composable, not with
   the link's `href`.
+- Load an image that a link names, such as a user's photo, with the link's
+  `href` as the `src` of an `<img>`. The browser loads it, and an image has no
+  JSON body for a composable to check.
 - Vue Query retries only a failure that can pass on another try. Do not set
   `retry` on a query unless a failure must show at once.
 
