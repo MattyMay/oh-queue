@@ -80,7 +80,7 @@ def get_photo_source(request: Request) -> PhotoSource:
     return request.app.state.photo_source
 
 
-_Photos = Annotated[PhotoSource, Depends(get_photo_source)]
+_Source = Annotated[PhotoSource, Depends(get_photo_source)]
 
 
 class PhotoRefresher:
@@ -125,11 +125,13 @@ class PhotoRefresher:
         """
         photo = await self._source.fetch(sign_in)
         async with self._factory() as session, transaction(session):
-            await PhotoService(session).replace(user, photo)
+            await PhotoService(session, AccessService(session)).replace(
+                user, photo
+            )
 
 
 def get_photo_refresher(
-    factory: _SessionFactory, source: _Photos, background: BackgroundTasks
+    factory: _SessionFactory, source: _Source, background: BackgroundTasks
 ) -> PhotoRefresher:
     """Return what stores the photo of a user who signed in."""
     return PhotoRefresher(factory, source, background)
@@ -188,6 +190,14 @@ def get_entry_service(db: _Db, access: Access, queues: Queues) -> EntryService:
 
 
 Entries = Annotated[EntryService, Depends(get_entry_service)]
+
+
+def get_photo_service(db: _Db, access: Access) -> PhotoService:
+    """Return the service that keeps users' photos."""
+    return PhotoService(db, access)
+
+
+Photos = Annotated[PhotoService, Depends(get_photo_service)]
 
 
 def get_calendar_feed() -> CalendarFeed:

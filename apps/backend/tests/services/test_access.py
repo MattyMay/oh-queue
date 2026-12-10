@@ -121,6 +121,57 @@ async def test_roles_gives_the_system_admin_in_every_course(
     assert await AccessService(db).roles(SYSTEM) == {course_id: Role.admin}
 
 
+async def test_role_beside_is_the_highest_role_in_a_shared_course(
+    db: AsyncSession,
+) -> None:
+    user = await add_user(db)
+    other = await add_user(db, "grace@school.example")
+    taken = await add_course(db, "EECS 280")
+    staffed = await add_course(db, "EECS 281")
+    not_shared = await add_course(db, "EECS 370")
+    db.add_all(
+        [
+            CourseMember(course_id=taken, user_id=user.id, role=Role.student),
+            CourseMember(course_id=taken, user_id=other.id, role=Role.student),
+            CourseMember(course_id=staffed, user_id=user.id, role=Role.staff),
+            CourseMember(
+                course_id=staffed, user_id=other.id, role=Role.student
+            ),
+            CourseMember(
+                course_id=not_shared, user_id=user.id, role=Role.admin
+            ),
+        ]
+    )
+    await db.commit()
+
+    assert await AccessService(db).role_beside(user, other.id) is Role.staff
+
+
+async def test_role_beside_is_none_without_a_shared_course(
+    db: AsyncSession,
+) -> None:
+    user = await add_user(db)
+    other = await add_user(db, "grace@school.example")
+    mine = await add_course(db, "EECS 280")
+    theirs = await add_course(db, "EECS 281")
+    db.add_all(
+        [
+            CourseMember(course_id=mine, user_id=user.id, role=Role.admin),
+            CourseMember(course_id=theirs, user_id=other.id, role=Role.student),
+        ]
+    )
+    await db.commit()
+
+    assert await AccessService(db).role_beside(user, other.id) is None
+
+
+async def test_role_beside_gives_a_super_user_admin(db: AsyncSession) -> None:
+    user = await add_user(db, is_superuser=True)
+    other = await add_user(db, "grace@school.example")
+
+    assert await AccessService(db).role_beside(user, other.id) is Role.admin
+
+
 async def test_a_super_user_passes_the_super_user_check(
     db: AsyncSession,
 ) -> None:

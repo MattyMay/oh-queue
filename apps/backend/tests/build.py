@@ -6,6 +6,7 @@ from app.services.access import AccessService
 from app.services.calendars import CalendarFeed, CalendarService
 from app.services.courses import CourseService
 from app.services.entries import EntryService
+from app.services.photos import PhotoService
 from app.services.queues import QueueService
 from app.services.schedules import ScheduleService
 
@@ -33,3 +34,8 @@ def calendar_service(db: AsyncSession, feed: CalendarFeed) -> CalendarService:
 def entry_service(db: AsyncSession) -> EntryService:
     """Return the entry service on a session."""
     return EntryService(db, AccessService(db), queue_service(db))
+
+
+def photo_service(db: AsyncSession) -> PhotoService:
+    """Return the photo service on a session."""
+    return PhotoService(db, AccessService(db))

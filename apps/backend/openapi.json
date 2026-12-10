@@ -765,6 +765,81 @@
         "title": "LinkPublic",
         "type": "object"
       },
+      "MeLinksPublic": {
+        "description": "The requests the signed-in user may send about themselves now.\n\nAn action's link is null when the user may not take it now.",
+        "properties": {
+          "photo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The user's photo from the institution's photo source. Null when the\napp has none."
+          },
+          "self": {
+            "$ref": "#/components/schemas/LinkPublic"
+          }
+        },
+        "required": [
+          "self",
+          "photo"
+        ],
+        "title": "MeLinksPublic",
+        "type": "object"
+      },
+      "MePublic": {
+        "description": "The signed-in user, with their links.",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "first_name": {
+            "title": "First Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_superuser": {
+            "title": "Is Superuser",
+            "type": "boolean"
+          },
+          "last_name": {
+            "title": "Last Name",
+            "type": "string"
+          },
+          "links": {
+            "$ref": "#/components/schemas/MeLinksPublic"
+          },
+          "picture_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picture Url"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "first_name",
+          "last_name",
+          "picture_url",
+          "is_superuser",
+          "links"
+        ],
+        "title": "MePublic",
+        "type": "object"
+      },
       "MemberCreate": {
         "description": "The body that gives a user a role in a course.",
         "properties": {
@@ -1571,7 +1646,7 @@
     },
     "/api/v1/auth/me": {
       "get": {
-        "description": "Return the signed-in user.",
+        "description": "Return the signed-in user, with the link to their photo.",
         "operationId": "read_me",
         "parameters": [
           {
@@ -1612,7 +1687,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserPublic"
+                  "$ref": "#/components/schemas/MePublic"
                 }
               }
             },
@@ -5278,6 +5353,107 @@
         "summary": "Update Queue Schedule",
         "tags": [
           "schedules"
+        ]
+      }
+    },
+    "/api/v1/users/{user_id}/photo": {
+      "get": {
+        "description": "Return a user's photo from the institution's photo source.\n\nThe user may read it, and so may staff of a course where the user is a\nmember.",
+        "operationId": "read_user_photo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "oh_queue_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Oh Queue Session"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "dev_user",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dev User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/*": {}
+            },
+            "description": "The photo: image/jpeg, image/png, image/webp"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Not signed in"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Signed in, without the role the route needs"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "No such resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read User Photo",
+        "tags": [
+          "users"
         ]
       }
     }

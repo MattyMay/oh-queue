@@ -40,6 +40,8 @@ export * from './healthPublic.zod';
 export * from './hoursSource.zod';
 export * from './joinQueueBody.zod';
 export * from './linkPublic.zod';
+export * from './meLinksPublic.zod';
+export * from './mePublic.zod';
 export * from './memberCreate.zod';
 export * from './memberLinksPublic.zod';
 export * from './memberPublic.zod';

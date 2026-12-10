@@ -35,6 +35,7 @@ import type {
   HTTPError,
   HTTPValidationError,
   HealthPublic,
+  MePublic,
   MemberPublic,
   QueueCalendarPublic,
   QueueForRolePublic,
@@ -43,18 +44,17 @@ import type {
   QueuePublic,
   QueuesPublic,
   SchedulePublic,
-  SchedulesPublic,
-  UserPublic
+  SchedulesPublic
 } from './schemas';
 
 
 
 
 
-export const getReadMeResponseMock = (overrideResponse: Partial<Extract<UserPublic, object>> = {}): UserPublic => ({email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,]), ...overrideResponse})
+export const getReadMeResponseMock = (overrideResponse: Partial<Extract<MePublic, object>> = {}): MePublic => ({email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), links: {photo: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,]), ...overrideResponse})
 
 
-export const getReadMeResponseMock200 = (overrideResponse: Partial<Extract<UserPublic, object>> = {}): UserPublic => ({email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,]), ...overrideResponse})
+export const getReadMeResponseMock200 = (overrideResponse: Partial<Extract<MePublic, object>> = {}): MePublic => ({email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), links: {photo: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,]), ...overrideResponse})
 
 
 export const getReadMeResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
@@ -633,6 +633,23 @@ export const getUpdateQueueScheduleResponseMock409 = (overrideResponse: Partial<
 
 export const getUpdateQueueScheduleResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
+export const getReadUserPhotoResponseMock = (): ArrayBuffer => (new ArrayBuffer(faker.number.int({ min: 1, max: 64 })))
+
+
+export const getReadUserPhotoResponseMock200 = (): ArrayBuffer => (new ArrayBuffer(faker.number.int({ min: 1, max: 64 })))
+
+
+export const getReadUserPhotoResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getReadUserPhotoResponseMock403 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getReadUserPhotoResponseMock404 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getReadUserPhotoResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
+
 
 export const getCallbackMockHandler = (overrideResponse?: unknown | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown), options?: RequestHandlerOptions) => {
   return http.get('*/api/v1/auth/callback', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
@@ -697,7 +714,7 @@ export const getLogoutMockHandler204 = (overrideResponse?: void | ((info: Parame
   }, options)
 }
 
-export const getReadMeMockHandler = (overrideResponse?: UserPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<UserPublic> | UserPublic), options?: RequestHandlerOptions) => {
+export const getReadMeMockHandler = (overrideResponse?: MePublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MePublic> | MePublic), options?: RequestHandlerOptions) => {
   return http.get('*/api/v1/auth/me', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
@@ -710,7 +727,7 @@ export const getReadMeMockHandler = (overrideResponse?: UserPublic | ((info: Par
 }
 
 
-export const getReadMeMockHandler200 = (overrideResponse?: UserPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<UserPublic> | UserPublic), options?: RequestHandlerOptions) => {
+export const getReadMeMockHandler200 = (overrideResponse?: MePublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MePublic> | MePublic), options?: RequestHandlerOptions) => {
   return http.get('*/api/v1/auth/me', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
@@ -3350,6 +3367,91 @@ export const getUpdateQueueScheduleMockHandler422 = (overrideResponse?: HTTPVali
       })
   }, options)
 }
+
+export const getReadUserPhotoMockHandler = (overrideResponse?: ArrayBuffer | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ArrayBuffer> | ArrayBuffer), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/users/:userId/photo', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+  const binaryBody = overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReadUserPhotoResponseMock();
+    return HttpResponse.arrayBuffer(
+      binaryBody instanceof ArrayBuffer
+        ? binaryBody
+        : new ArrayBuffer(0),
+      { status: 200,
+        headers: { 'Content-Type': 'image/*' }
+      })
+  }, options)
+}
+
+
+export const getReadUserPhotoMockHandler200 = (overrideResponse?: ArrayBuffer | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ArrayBuffer> | ArrayBuffer), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/users/:userId/photo', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+  const binaryBody = overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReadUserPhotoResponseMock200();
+    return HttpResponse.arrayBuffer(
+      binaryBody instanceof ArrayBuffer
+        ? binaryBody
+        : new ArrayBuffer(0),
+      { status: 200,
+        headers: { 'Content-Type': 'image/*' }
+      })
+  }, options)
+}
+
+
+export const getReadUserPhotoMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/users/:userId/photo', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReadUserPhotoResponseMock401(),
+      { status: 401
+      })
+  }, options)
+}
+
+
+export const getReadUserPhotoMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/users/:userId/photo', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReadUserPhotoResponseMock403(),
+      { status: 403
+      })
+  }, options)
+}
+
+
+export const getReadUserPhotoMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/users/:userId/photo', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReadUserPhotoResponseMock404(),
+      { status: 404
+      })
+  }, options)
+}
+
+
+export const getReadUserPhotoMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/users/:userId/photo', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReadUserPhotoResponseMock422(),
+      { status: 422
+      })
+  }, options)
+}
 export const getOhQueueMock = () => [
   getCallbackMockHandler(),
   getLoginMockHandler(),
@@ -3387,5 +3489,6 @@ export const getOhQueueMock = () => [
   getCreateQueueScheduleMockHandler(),
   getDeleteQueueScheduleMockHandler(),
   getReadQueueScheduleMockHandler(),
-  getUpdateQueueScheduleMockHandler()
+  getUpdateQueueScheduleMockHandler(),
+  getReadUserPhotoMockHandler()
 ]

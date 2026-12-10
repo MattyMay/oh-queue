@@ -37,14 +37,14 @@ import {
   EntryEventsPublic,
   EntryPublic,
   HealthPublic,
+  MePublic,
   MemberPublic,
   QueueCalendarPublic,
   QueueForRolePublic,
   QueuePublic,
   QueuesPublic,
   SchedulePublic,
-  SchedulesPublic,
-  UserPublic
+  SchedulesPublic
 } from './schemas';
 import type {
   ClosureCreate,
@@ -335,10 +335,10 @@ export const getReadMeUrl = () => {
 }
 
 /**
- * Return the signed-in user.
+ * Return the signed-in user, with the link to their photo.
  * @summary Read Me
  */
-export const useReadMeHook = (): ( options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<UserPublic> => {
+export const useReadMeHook = (): ( options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<MePublic> => {
 
       const customFetcher = useApiClient();
       return ( options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
@@ -349,7 +349,7 @@ export const useReadMeHook = (): ( options?: Parameters<ReturnType<typeof useApi
     method: 'GET'
 
     ,
-    schema: UserPublic
+    schema: MePublic
   }
 );
       }
@@ -3378,3 +3378,85 @@ export const useUpdateQueueSchedule = <TError = ErrorType<HTTPError | HTTPValida
       > => {
       return useMutation(useUpdateQueueScheduleMutationOptions(options), queryClient);
     }
+
+export const getReadUserPhotoUrl = (userId: number,) => {
+
+
+
+
+  return `/api/v1/users/${userId}/photo`
+}
+
+/**
+ * Return a user's photo from the institution's photo source.
+ *
+ * The user may read it, and so may staff of a course where the user is a
+ * member.
+ * @summary Read User Photo
+ */
+export const useReadUserPhotoHook = (): (userId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<Blob> => {
+
+      const customFetcher = useApiClient();
+      return (userId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getReadUserPhotoUrl(userId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getReadUserPhotoQueryKey = (userId: MaybeRefOrGetter<number>,) => {
+    return [
+    'api','v1','users',userId,'photo'
+    ] as const;
+    }
+
+
+export const useReadUserPhotoQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(userId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  getReadUserPhotoQueryKey(userId);
+
+  const readUserPhoto =  useReadUserPhotoHook();
+
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>> = ({ signal }) => readUserPhoto(toValue(userId), { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: computed(() => toValue(userId) !== null && toValue(userId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>, TError, TData>
+}
+
+export type ReadUserPhotoQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>>
+export type ReadUserPhotoQueryError = ErrorType<HTTPError | HTTPValidationError>
+
+
+/**
+ * @summary Read User Photo
+ */
+
+export function useReadUserPhoto<TData = Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
+ userId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useReadUserPhotoQueryOptions(userId,options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+
+  return query;
+}

@@ -266,6 +266,30 @@ async def test_me_returns_the_signed_in_user(
         "last_name": "Er",
         "picture_url": None,
         "is_superuser": False,
+        "links": {
+            "self": {"href": ME_URL, "method": "GET"},
+            "photo": None,
+        },
+    }
+
+
+async def test_me_links_to_the_users_photo_when_the_app_has_one(
+    client: httpx2.AsyncClient, db: AsyncSession, config: Settings
+) -> None:
+    user = User(email=member(config))
+    db.add(user)
+    await db.flush()
+    db.add(UserPhoto(user_id=user.id, data=b"photo", content_type="image/png"))
+    await db.commit()
+    client.cookies.set(
+        SESSION_COOKIE_NAME, create_session_token(user.id, TEST_SETTINGS)
+    )
+
+    resp = await client.get(ME_URL)
+
+    assert resp.json()["links"]["photo"] == {
+        "href": f"/api/v1/users/{user.id}/photo",
+        "method": "GET",
     }
 
 

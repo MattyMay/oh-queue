@@ -8,6 +8,7 @@ from app.api.routes import (
     health,
     queues,
     schedules,
+    users,
 )
 
 # Aggregate all route modules under a single router.
@@ -20,3 +21,4 @@ api_router.include_router(queues.router)
 api_router.include_router(entries.router)
 api_router.include_router(schedules.router)
 api_router.include_router(calendars.router)
+api_router.include_router(users.router)

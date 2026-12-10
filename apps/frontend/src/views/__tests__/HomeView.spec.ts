@@ -24,6 +24,7 @@ describe('HomeView', () => {
       last_name: 'Er',
       picture_url: null,
       is_superuser: false,
+      links: { self: { href: '/api/v1/auth/me', method: 'GET' }, photo: null },
     })
 
     const wrapper = await mountWithApi(HomeView, [signedIn, COURSES])

@@ -7,12 +7,12 @@ import {
   useLogout,
   useReadMe,
 } from '@/api/generated/endpoints'
-import type { UserPublic } from '@/api/generated/schemas'
+import type { MePublic } from '@/api/generated/schemas'
 
 /** Who is signed in, and how to sign in or out. */
 export interface Auth {
   /** The signed-in user, or `null` when nobody is signed in or the check failed. */
-  user: ComputedRef<UserPublic | null>
+  user: ComputedRef<MePublic | null>
   loading: ComputedRef<boolean>
   /** Why the app could not tell who is signed in, or `null` when it could. */
   error: ComputedRef<Error | null>

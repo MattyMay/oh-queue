@@ -18,13 +18,14 @@ from app.api.deps import (
     CurrentUser,
     OidcClient,
     PhotoRefresh,
+    Photos,
 )
 from app.api.responses import UNAUTHORIZED
 from app.core.config import Settings
 from app.core.log_lines import LogLine
 from app.core.photos import SignIn
 from app.core.security import SESSION_COOKIE_NAME
-from app.schemas.user import UserPublic
+from app.schemas.user import MePublic
 from app.services.auth import Identity
 from app.services.errors import SignInRefusedError
 
@@ -93,9 +94,10 @@ async def callback(
 
 
 @router.get("/me", responses=UNAUTHORIZED)
-async def read_me(current_user: CurrentUser) -> UserPublic:
-    """Return the signed-in user."""
-    return UserPublic.of(current_user)
+async def read_me(current_user: CurrentUser, photos: Photos) -> MePublic:
+    """Return the signed-in user, with the link to their photo."""
+    photo_actions = await photos.allowed_actions(current_user, current_user.id)
+    return MePublic.of_me(current_user, photo_actions)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

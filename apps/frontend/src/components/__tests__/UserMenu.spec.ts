@@ -9,21 +9,31 @@ import {
   getReadMeMockHandler200,
   getReadMeMockHandler401,
 } from '@/api/generated/endpoints.msw'
-import type { UserPublic } from '@/api/generated/schemas'
+import type { MePublic } from '@/api/generated/schemas'
 import { createTheme, type Theme } from '@/composables/useTheme'
 import { FakeSystemScheme } from '@/composables/__tests__/FakeSystemScheme'
 import { MemoryStorage } from '@/composables/__tests__/MemoryStorage'
 
-const TESTER: UserPublic = {
+const TESTER: MePublic = {
   id: 1,
   email: 'tester@example.test',
   first_name: 'Test',
   last_name: 'Er',
   picture_url: null,
   is_superuser: false,
+  links: { self: { href: '/api/v1/auth/me', method: 'GET' }, photo: null },
 }
 
 const PICTURE = 'https://pictures.example.test/tester.png'
+
+const PHOTO = '/api/v1/users/1/photo'
+
+/** The tester, with a photo from the institution and a provider picture. */
+const WITH_PHOTO: MePublic = {
+  ...TESTER,
+  picture_url: PICTURE,
+  links: { ...TESTER.links, photo: { href: PHOTO, method: 'GET' } },
+}
 
 const SIGNED_OUT = getReadMeMockHandler401({ detail: 'Not authenticated' })
 
@@ -82,6 +92,24 @@ describe('UserMenu', () => {
 
     expect(wrapper.get('img').attributes('src')).toBe(PICTURE)
     expect(wrapper.text()).not.toMatch(/sign in/i)
+  })
+
+  it('shows the photo from the institution before the provider picture', async () => {
+    const wrapper = await mountWithApi(UserMenu, [
+      getReadMeMockHandler200(WITH_PHOTO),
+    ])
+
+    expect(wrapper.get('img').attributes('src')).toBe(PHOTO)
+  })
+
+  it('shows the provider picture when the photo does not load', async () => {
+    const wrapper = await mountWithApi(UserMenu, [
+      getReadMeMockHandler200(WITH_PHOTO),
+    ])
+
+    await wrapper.get('img').trigger('error')
+
+    expect(wrapper.get('img').attributes('src')).toBe(PICTURE)
   })
 
   it('shows initials for a user with no picture', async () => {

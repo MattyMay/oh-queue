@@ -21,12 +21,13 @@
       >
         <!-- Google serves profile pictures only without a Referer header. -->
         <img
-          v-if="user.picture_url && !pictureFailed"
+          v-if="picture"
+          :key="picture"
           class="avatar"
-          :src="user.picture_url"
+          :src="picture"
           alt=""
           referrerpolicy="no-referrer"
-          @error="pictureFailed = true"
+          @error="failedPictures.push(picture)"
         />
         <span v-else class="avatar placeholder" aria-hidden="true">{{
           initials
@@ -69,7 +70,17 @@ const wrongDomain =
 
 const open = ref(false)
 
-const pictureFailed = ref(false)
+const failedPictures = ref<string[]>([])
+
+/**
+ * The first picture of the user that has not failed to load: their photo
+ * from the institution, then the provider's picture.
+ */
+const picture = computed(() =>
+  [user.value?.links.photo?.href, user.value?.picture_url].find(
+    (url): url is string => !!url && !failedPictures.value.includes(url),
+  ),
+)
 
 const root = useTemplateRef<HTMLElement>('root')
 

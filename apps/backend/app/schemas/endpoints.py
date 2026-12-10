@@ -254,6 +254,14 @@ def read_queue_schedule(*, schedule_id: int) -> LinkPublic:
     )
 
 
+def read_user_photo(*, user_id: int) -> LinkPublic:
+    """Link to `GET /api/v1/users/{user_id}/photo`."""
+    return LinkPublic(
+        href=f"/api/v1/users/{user_id}/photo",
+        method="GET",
+    )
+
+
 def start_help(*, entry_id: int) -> LinkPublic:
     """Link to `POST /api/v1/entries/{entry_id}/help`."""
     return LinkPublic(

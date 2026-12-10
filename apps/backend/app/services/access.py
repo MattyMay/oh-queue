@@ -1,5 +1,6 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app import models
 from app.core.roles import Role
@@ -56,6 +57,36 @@ class AccessService:
             )
         )
         return {member.course_id: member.role for member in members}
+
+    async def role_beside(self, actor: Actor, user_id: int) -> Role | None:
+        """Return the actor's highest role in the courses a user is in.
+
+        A super user, and the app itself, have the admin role.
+
+        Args:
+            actor: Who asks.
+            user_id: The user whose courses count.
+
+        Returns:
+            The highest role the actor has in a course where the user is a
+            member, or None when they share no course.
+        """
+        if isinstance(actor, System) or actor.is_superuser:
+            return Role.admin
+        theirs = aliased(models.CourseMember)
+        roles = await self._db.scalars(
+            select(models.CourseMember.role)
+            .join(theirs, theirs.course_id == models.CourseMember.course_id)
+            .where(
+                models.CourseMember.user_id == actor.id,
+                theirs.user_id == user_id,
+            )
+        )
+        highest: Role | None = None
+        for role in roles:
+            if highest is None or not highest.includes(role):
+                highest = role
+        return highest
 
     async def grant_superuser(self, actor: Actor, email: str) -> User:
         """Make the user with an address a super user.

@@ -1,17 +1,144 @@
-from sqlalchemy import delete, func
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import models
 from app.core.photos import PHOTO_TYPES, Photo, PhotoTypeError
+from app.core.roles import Role
+from app.services.access import AccessService, Actor
+from app.services.errors import NotFoundError, PermissionDeniedError
+from app.services.rules import Action, allowed_actions, check_action
+from app.services.system import System
 from app.services.users import User
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _State:
+    """What the rules of a user's photo decide from.
+
+    Attributes:
+        owner_id: The user whom the photo is of.
+        stored: Whether the app has a photo of the user.
+    """
+
+    owner_id: int
+    stored: bool
+
+
+def _is_owner_or_staff(actor: Actor, role: Role | None, state: _State) -> bool:
+    """Tell whether the actor is the photo's user, or staff in their course."""
+    is_owner = not isinstance(actor, System) and actor.id == state.owner_id
+    return is_owner or (role is not None and role.includes(Role.staff))
+
+
+@dataclass(frozen=True, slots=True, kw_only=True, eq=False)
+class _Rule:
+    """Who may take an action on a user's photo.
+
+    `who` decides from the actor, their highest role in a course where the
+    photo's user is a member, and the photo's state. The photo must be
+    stored.
+    """
+
+    who: Callable[[Actor, Role | None, _State], bool]
+
+    def allows(self, actor: Actor, role: Role | None, state: _State) -> bool:
+        """Tell whether the actor may take the action now."""
+        return self.who(actor, role, state) and state.stored
+
+    def check(
+        self, actor: Actor, role: Role | None, state: _State, action: str
+    ) -> None:
+        """Refuse an actor, or a photo that is not stored.
+
+        Args:
+            actor: Who asks.
+            role: The actor's highest role in a course where the photo's
+                user is a member, if any.
+            state: The photo's state.
+            action: The action's name, for the error's message.
+
+        Raises:
+            PermissionDeniedError: `who` refuses the actor.
+            NotFoundError: The app has no photo of the user.
+        """
+        if not self.who(actor, role, state):
+            msg = f"You may not {action} this photo"
+            raise PermissionDeniedError(msg)
+        if not state.stored:
+            msg = "The user has no photo"
+            raise NotFoundError(msg)
+
+
+class PhotoAction(Action):
+    """What a reader may do to a user's photo."""
+
+    read = _Rule(who=_is_owner_or_staff)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UserPhoto:
+    """A user's photo, as the institution's photo source gave it."""
+
+    user_id: int
+    data: bytes
+    content_type: str
 
 
 class PhotoService:
     """Keeps the photos that the institution's photo source gives."""
 
-    def __init__(self, db: AsyncSession) -> None:
+    def __init__(self, db: AsyncSession, access: AccessService) -> None:
         self._db = db
+        self._access = access
+
+    async def read(self, actor: Actor, user_id: int) -> UserPhoto:
+        """Return a user's photo.
+
+        Args:
+            actor: Who asks. The user may read their photo, and so may staff
+                of a course where the user is a member.
+            user_id: The user.
+
+        Returns:
+            The photo.
+
+        Raises:
+            PermissionDeniedError: The actor may not read the photo.
+            NotFoundError: The app has no photo of the user.
+        """
+        row = await self._db.get(models.UserPhoto, user_id)
+        role = await self._access.role_beside(actor, user_id)
+        state = _State(owner_id=user_id, stored=row is not None)
+        check_action(PhotoAction.read, actor, role, state)
+        # The rule refuses a photo that is not stored.
+        assert row is not None  # noqa: S101
+        return UserPhoto(
+            user_id=row.user_id, data=row.data, content_type=row.content_type
+        )
+
+    async def allowed_actions(
+        self, actor: Actor, user_id: int
+    ) -> frozenset[PhotoAction]:
+        """Return what the actor may do to a user's photo now.
+
+        Args:
+            actor: Who asks.
+            user_id: The user whom the photo is of.
+        """
+        stored = await self._db.scalar(
+            select(
+                select(models.UserPhoto.user_id)
+                .where(models.UserPhoto.user_id == user_id)
+                .exists()
+            )
+        )
+        role = await self._access.role_beside(actor, user_id)
+        state = _State(owner_id=user_id, stored=bool(stored))
+        return allowed_actions(PhotoAction, actor, role, state)
 
     async def replace(self, actor: User, photo: Photo | None) -> None:
         """Make a photo the actor's own photo, in place of the one stored.
