@@ -2,6 +2,7 @@
 name = "backend"
 version = "0.0.0"
 description = "oh-queue FastAPI backend"
+license = "Apache-2.0"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

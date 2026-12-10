@@ -2,6 +2,7 @@
   "name": "scripts",
   "version": "0.0.0",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "The repo's own tooling: the setup script and the checks that span the repo",
   "scripts": {

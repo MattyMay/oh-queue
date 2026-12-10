@@ -2,6 +2,7 @@
   "name": "oh-queue",
   "version": "0.0.0",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "FastAPI + Postgres + Vue monorepo",
   "scripts": {
