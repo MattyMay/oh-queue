@@ -1,4 +1,5 @@
 from collections.abc import AsyncGenerator
+from dataclasses import dataclass
 from typing import Any, NoReturn, override
 from urllib.parse import urlencode
 
@@ -11,15 +12,23 @@ from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
+    async_sessionmaker,
     create_async_engine,
 )
 from sqlalchemy.pool import NullPool
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 
-from app.api.deps import get_calendar_feed, get_db, get_oidc_client
+from app.api.deps import (
+    get_calendar_feed,
+    get_db,
+    get_oidc_client,
+    get_photo_source,
+    get_session_factory,
+)
 from app.core.config import Settings, get_settings, settings
 from app.core.oauth import OAuthClient
+from app.core.photos import Photo, PhotoSource, SignIn
 from app.db.base import Base
 from app.db.changes import QueueChanges
 from app.db.session import session_factory, transaction
@@ -57,6 +66,9 @@ class FakeProvider(OAuthClient):
     SUBJECT = "subject-1"
     """The subject of the ID token."""
 
+    ACCESS_TOKEN = "access-token-1"  # noqa: S105
+    """The access token that the exchange gives."""
+
     def __init__(self) -> None:
         self.claims: dict[str, Any] = {}
         self.refusal: OAuthError | None = None
@@ -78,7 +90,10 @@ class FakeProvider(OAuthClient):
         """
         if self.refusal is not None:
             raise self.refusal
-        return {"userinfo": {"sub": self.SUBJECT}}
+        return {
+            "access_token": self.ACCESS_TOKEN,
+            "userinfo": {"sub": self.SUBJECT},
+        }
 
     @override
     async def userinfo(self, *, token: dict[str, Any]) -> dict[str, Any]:
@@ -101,6 +116,44 @@ class FakeCalendarFeed:
             msg = "The calendar answered with status 404"
             raise CalendarSyncError(msg)
         return self.feeds[url]
+
+
+@dataclass(frozen=True)
+class FakePhoto:
+    """A photo that a test gives the fake photo source."""
+
+    data: bytes
+    content_type: str = "image/jpeg"
+
+
+class FakePhotoSource:
+    """Stands in for an institution's photo source.
+
+    It answers each fetch with the photo the test set, or raises the
+    failure the test set. It keeps each sign-in it was given.
+    """
+
+    def __init__(self) -> None:
+        self.photo: Photo | None = None
+        self.failure: Exception | None = None
+        self.sign_ins: list[SignIn] = []
+
+    async def fetch(self, sign_in: SignIn) -> Photo | None:
+        """Return the photo the test set.
+
+        Raises:
+            Exception: The failure the test set, if any.
+        """
+        self.sign_ins.append(sign_in)
+        if self.failure is not None:
+            raise self.failure
+        return self.photo
+
+
+@pytest.fixture
+def photo_source() -> FakePhotoSource:
+    """The institution's photo source that the app reads."""
+    return FakePhotoSource()
 
 
 @pytest.fixture
@@ -192,18 +245,22 @@ async def queue_changes(
 
 
 @pytest.fixture
-async def client(
+async def client(  # noqa: PLR0913
+    engine: AsyncEngine,
     db: AsyncSession,
     provider: FakeProvider,
     config: Settings,
     calendar_feed: FakeCalendarFeed,
+    photo_source: FakePhotoSource,
 ) -> AsyncGenerator[httpx2.AsyncClient, None]:
     """An HTTP client that talks to the app.
 
-    The app uses the test database, provider, settings, and calendar feeds.
-    Each request runs in a transaction on the `db` session. So a test cannot
-    see whether a request committed, and a request that rolls back also
-    undoes the work on `db` that is not committed yet.
+    The app uses the test database, provider, settings, calendar feeds, and
+    photo source. Each request runs in a transaction on the `db` session.
+    So a test cannot see whether a request committed, and a request that
+    rolls back also undoes the work on `db` that is not committed yet. Work
+    after a response, such as storing a photo, opens its own sessions on
+    the test database.
     """
 
     async def use_test_db() -> AsyncGenerator[AsyncSession, None]:
@@ -219,10 +276,18 @@ async def client(
     def use_fake_feed() -> CalendarFeed:
         return calendar_feed
 
+    def use_fake_photo_source() -> PhotoSource:
+        return photo_source
+
+    def use_test_session_factory() -> async_sessionmaker[AsyncSession]:
+        return session_factory(engine)
+
     app.dependency_overrides[get_db] = use_test_db
     app.dependency_overrides[get_oidc_client] = use_fake_provider
     app.dependency_overrides[get_settings] = use_test_settings
     app.dependency_overrides[get_calendar_feed] = use_fake_feed
+    app.dependency_overrides[get_photo_source] = use_fake_photo_source
+    app.dependency_overrides[get_session_factory] = use_test_session_factory
     transport = ASGITransport(app=app)
     async with httpx2.AsyncClient(
         transport=transport, base_url="http://test"

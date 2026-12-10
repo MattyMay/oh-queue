@@ -9,6 +9,9 @@ import importlib
 from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
 
+PHOTO_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
+"""The media types of the photos that the app stores and serves."""
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SignIn:
@@ -34,7 +37,7 @@ class Photo(Protocol):
 
     @property
     def content_type(self) -> str:
-        """The media type of the image, such as `image/jpeg`."""
+        """The media type of the image: one of `PHOTO_TYPES`."""
         ...
 
 
@@ -50,13 +53,18 @@ class PhotoSource(Protocol):
 
         Returns:
             The photo, or None when the institution has no photo of the
-            person that it may show.
+            person that it may show. The photo's media type is one of
+            `PHOTO_TYPES`.
 
         Raises:
             Exception: The source could not answer, such as when its
                 database is down. None means only that there is no photo.
         """
         ...
+
+
+class PhotoTypeError(Exception):
+    """A photo source returned a photo whose type is not in `PHOTO_TYPES`."""
 
 
 class NoPhotoSource:

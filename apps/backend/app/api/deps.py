@@ -7,12 +7,20 @@ sees the database session.
 from collections.abc import AsyncGenerator
 from typing import Annotated
 
-from fastapi import Cookie, Depends, HTTPException, Request, status
+from fastapi import (
+    BackgroundTasks,
+    Cookie,
+    Depends,
+    HTTPException,
+    Request,
+    status,
+)
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings, get_settings
 from app.core.log_lines import LogLine
 from app.core.oauth import OAuthClient, provider
+from app.core.photos import PhotoSource, SignIn
 from app.core.security import DEV_USER_COOKIE_NAME, SESSION_COOKIE_NAME
 from app.db.changes import QueueChanges
 from app.db.session import AsyncSessionLocal, transaction
@@ -26,6 +34,7 @@ from app.services.calendars import (
 from app.services.courses import CourseService
 from app.services.entries import EntryService
 from app.services.health import HealthService
+from app.services.photos import PhotoService
 from app.services.queues import QueueService
 from app.services.schedules import ScheduleService
 from app.services.users import User
@@ -64,6 +73,69 @@ def get_oidc_client() -> OAuthClient:
 
 
 OidcClient = Annotated[OAuthClient, Depends(get_oidc_client)]
+
+
+def get_photo_source(request: Request) -> PhotoSource:
+    """Return the institution's photo source, which the app built at start."""
+    return request.app.state.photo_source
+
+
+_Photos = Annotated[PhotoSource, Depends(get_photo_source)]
+
+
+class PhotoRefresher:
+    """Fetches the photo of a user who signed in, and stores it."""
+
+    def __init__(
+        self,
+        factory: async_sessionmaker[AsyncSession],
+        source: PhotoSource,
+        background: BackgroundTasks,
+    ) -> None:
+        self._factory = factory
+        self._source = source
+        self._background = background
+
+    def refresh_after_response(self, user: User, sign_in: SignIn) -> None:
+        """Refresh the user's photo after the response is sent.
+
+        A failure then does not change the response. It fails the request's
+        log line.
+
+        Args:
+            user: The user who signed in.
+            sign_in: What the provider gave the app at sign-in.
+        """
+        self._background.add_task(self.refresh, user, sign_in)
+
+    async def refresh(self, user: User, sign_in: SignIn) -> None:
+        """Fetch the user's photo from the source, then store it.
+
+        The fetch runs before the transaction opens, so a slow source holds
+        no connection to the database.
+
+        Args:
+            user: The user who signed in.
+            sign_in: What the provider gave the app at sign-in.
+
+        Raises:
+            Exception: The source could not answer. The stored photo stays.
+            PhotoTypeError: The source returned a photo of a type that the
+                app does not serve.
+        """
+        photo = await self._source.fetch(sign_in)
+        async with self._factory() as session, transaction(session):
+            await PhotoService(session).replace(user, photo)
+
+
+def get_photo_refresher(
+    factory: _SessionFactory, source: _Photos, background: BackgroundTasks
+) -> PhotoRefresher:
+    """Return what stores the photo of a user who signed in."""
+    return PhotoRefresher(factory, source, background)
+
+
+PhotoRefresh = Annotated[PhotoRefresher, Depends(get_photo_refresher)]
 
 
 def get_auth_service(db: _Db, config: AppSettings) -> AuthService:

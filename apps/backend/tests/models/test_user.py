@@ -11,6 +11,7 @@ from app.models.course import Course, CourseMember
 from app.models.entry import Entry, EntryEvent
 from app.models.queue import Queue
 from app.models.user import User
+from app.models.user_photo import UserPhoto
 
 type AddReference = Callable[[AsyncSession, Queue, User], Awaitable[None]]
 """Add a row that refers to a user."""
@@ -45,10 +46,15 @@ async def _add_event_by(db: AsyncSession, queue: Queue, user: User) -> None:
     )
 
 
+async def _add_photo(db: AsyncSession, _queue: Queue, user: User) -> None:
+    """Store a photo of the user."""
+    db.add(UserPhoto(user_id=user.id, data=b"photo", content_type="image/png"))
+
+
 @pytest.mark.parametrize(
     "add_reference",
-    [_add_membership, _add_entry, _add_event_by],
-    ids=["membership", "entry", "event"],
+    [_add_membership, _add_entry, _add_event_by, _add_photo],
+    ids=["membership", "entry", "event", "photo"],
 )
 async def test_the_database_refuses_to_delete_a_user_that_a_row_refers_to(
     db: AsyncSession, add_reference: AddReference

@@ -16,7 +16,13 @@ from app.core.security import (
 )
 from app.main import app
 from app.models.user import User
-from tests.conftest import TEST_SETTINGS, FakeProvider
+from app.models.user_photo import UserPhoto
+from tests.conftest import (
+    TEST_SETTINGS,
+    FakePhoto,
+    FakePhotoSource,
+    FakeProvider,
+)
 
 CALLBACK_URL = "/api/v1/auth/callback"
 ME_URL = "/api/v1/auth/me"
@@ -98,6 +104,59 @@ async def test_callback_updates_a_known_user(
     assert resp.status_code == 303
     user = (await db.execute(select(User))).scalar_one()
     assert user.first_name == "New"
+
+
+async def test_callback_stores_the_photo_from_the_photo_source(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    provider: FakeProvider,
+    photo_source: FakePhotoSource,
+    config: Settings,
+) -> None:
+    provider.claims = {"email": member(config), "email_verified": True}
+    photo_source.photo = FakePhoto(b"tester's photo", "image/png")
+
+    await client.get(CALLBACK_URL)
+
+    user = (await db.execute(select(User))).scalar_one()
+    photo = (await db.execute(select(UserPhoto))).scalar_one()
+    assert photo.user_id == user.id
+    assert photo.data == b"tester's photo"
+    assert photo.content_type == "image/png"
+
+
+async def test_callback_gives_the_photo_source_the_claims_and_access_token(
+    client: httpx2.AsyncClient,
+    provider: FakeProvider,
+    photo_source: FakePhotoSource,
+    config: Settings,
+) -> None:
+    provider.claims = {
+        "email": member(config),
+        "email_verified": True,
+        "preferred_username": "tester",
+    }
+
+    await client.get(CALLBACK_URL)
+
+    [sign_in] = photo_source.sign_ins
+    assert sign_in.claims["preferred_username"] == "tester"
+    assert sign_in.access_token == FakeProvider.ACCESS_TOKEN
+
+
+async def test_callback_fetches_no_photo_for_a_refused_sign_in(
+    client: httpx2.AsyncClient,
+    provider: FakeProvider,
+    photo_source: FakePhotoSource,
+) -> None:
+    provider.claims = {
+        "email": "outsider@elsewhere.example",
+        "email_verified": True,
+    }
+
+    await client.get(CALLBACK_URL)
+
+    assert photo_source.sign_ins == []
 
 
 async def test_callback_turns_away_another_domain(

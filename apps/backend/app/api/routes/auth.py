@@ -12,10 +12,17 @@ from authlib.integrations.starlette_client import OAuthError
 from fastapi import APIRouter, Request, Response, status
 from fastapi.responses import RedirectResponse
 
-from app.api.deps import AppSettings, Auth, CurrentUser, OidcClient
+from app.api.deps import (
+    AppSettings,
+    Auth,
+    CurrentUser,
+    OidcClient,
+    PhotoRefresh,
+)
 from app.api.responses import UNAUTHORIZED
 from app.core.config import Settings
 from app.core.log_lines import LogLine
+from app.core.photos import SignIn
 from app.core.security import SESSION_COOKIE_NAME
 from app.schemas.user import UserPublic
 from app.services.auth import Identity
@@ -43,16 +50,22 @@ async def login(
     response_class=RedirectResponse,
 )
 async def callback(
-    request: Request, provider: OidcClient, auth: Auth, config: AppSettings
+    request: Request,
+    provider: OidcClient,
+    auth: Auth,
+    config: AppSettings,
+    photos: PhotoRefresh,
 ) -> Response:
     """Complete the OpenID Connect exchange, then sign the user in.
 
     The claims come from the provider's userinfo endpoint, because an ID
-    token can leave claims out. When the provider does not complete the
-    exchange, such as when the user cancels or the sign-in started in
-    another tab, the browser goes back to the frontend with
-    `error=provider`. So does a userinfo answer about another subject than
-    the ID token's.
+    token can leave claims out. After the answer is sent, the user's photo
+    is fetched from the institution's photo source and stored.
+
+    When the provider does not complete the exchange, such as when the user
+    cancels or the sign-in started in another tab, the browser goes back to
+    the frontend with `error=provider`. So does a userinfo answer about
+    another subject than the ID token's.
     """
     try:
         token = await provider.authorize_access_token(request)
@@ -65,13 +78,17 @@ async def callback(
         return _redirect_to_frontend(config, error="provider")
     identity = _identity(claims)
     try:
-        session_token = await auth.sign_in(identity)
+        signed_in = await auth.sign_in(identity)
     except SignInRefusedError as error:
         LogLine.current().add(error=type(error).__name__)
         return _redirect_to_frontend(config, error="domain")
 
+    photos.refresh_after_response(
+        signed_in.user,
+        SignIn(claims=claims, access_token=token["access_token"]),
+    )
     response = _redirect_to_frontend(config)
-    _hold_session(response, session_token, config)
+    _hold_session(response, signed_in.session_token, config)
     return response
 
 

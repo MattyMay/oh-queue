@@ -1526,7 +1526,7 @@
   "paths": {
     "/api/v1/auth/callback": {
       "get": {
-        "description": "Complete the OpenID Connect exchange, then sign the user in.\n\nThe claims come from the provider's userinfo endpoint, because an ID\ntoken can leave claims out. When the provider does not complete the\nexchange, such as when the user cancels or the sign-in started in\nanother tab, the browser goes back to the frontend with\n`error=provider`. So does a userinfo answer about another subject than\nthe ID token's.",
+        "description": "Complete the OpenID Connect exchange, then sign the user in.\n\nThe claims come from the provider's userinfo endpoint, because an ID\ntoken can leave claims out. After the answer is sent, the user's photo\nis fetched from the institution's photo source and stored.\n\nWhen the provider does not complete the exchange, such as when the user\ncancels or the sign-in started in another tab, the browser goes back to\nthe frontend with `error=provider`. So does a userinfo answer about\nanother subject than the ID token's.",
         "operationId": "callback",
         "responses": {
           "303": {

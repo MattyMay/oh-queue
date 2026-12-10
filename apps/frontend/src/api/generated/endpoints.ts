@@ -79,11 +79,13 @@ export const getCallbackUrl = () => {
  * Complete the OpenID Connect exchange, then sign the user in.
  *
  * The claims come from the provider's userinfo endpoint, because an ID
- * token can leave claims out. When the provider does not complete the
- * exchange, such as when the user cancels or the sign-in started in
- * another tab, the browser goes back to the frontend with
- * `error=provider`. So does a userinfo answer about another subject than
- * the ID token's.
+ * token can leave claims out. After the answer is sent, the user's photo
+ * is fetched from the institution's photo source and stored.
+ *
+ * When the provider does not complete the exchange, such as when the user
+ * cancels or the sign-in started in another tab, the browser goes back to
+ * the frontend with `error=provider`. So does a userinfo answer about
+ * another subject than the ID token's.
  * @summary Callback
  */
 export const useCallbackHook = (): ( options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<unknown> => {

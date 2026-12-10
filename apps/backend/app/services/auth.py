@@ -20,6 +20,14 @@ class Identity:
     picture_url: str | None
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SignedIn:
+    """A user who signed in, and the token of their new session."""
+
+    user: User
+    session_token: str
+
+
 class AuthService:
     """Signs users in, and finds who signed in."""
 
@@ -27,7 +35,7 @@ class AuthService:
         self._db = db
         self._config = config
 
-    async def sign_in(self, identity: Identity) -> str:
+    async def sign_in(self, identity: Identity) -> SignedIn:
         """Store the user for an identity, and start a session for them.
 
         A new user is added. A known user takes the name and picture from
@@ -37,7 +45,7 @@ class AuthService:
             identity: Who the provider says the person is.
 
         Returns:
-            The session token.
+            The user, and the token of their session.
 
         Raises:
             SignInRefusedError: The provider did not verify the address, or
@@ -53,7 +61,10 @@ class AuthService:
         row.last_name = identity.last_name
         row.picture_url = identity.picture_url
         await self._db.flush()
-        return create_session_token(row.id, self._config)
+        return SignedIn(
+            user=to_user(row),
+            session_token=create_session_token(row.id, self._config),
+        )
 
     async def current_user(
         self, session_token: str | None, dev_email: str | None

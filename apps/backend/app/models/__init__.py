@@ -18,6 +18,7 @@ from app.models.queue_calendar import QueueCalendar
 from app.models.queue_schedule import QueueSchedule
 from app.models.time_interval import TimeInterval
 from app.models.user import USER_EMAIL_KEY, User
+from app.models.user_photo import UserPhoto
 
 __all__ = [
     "COURSE_MEMBER_KEY",
@@ -34,4 +35,5 @@ __all__ = [
     "QueueSchedule",
     "TimeInterval",
     "User",
+    "UserPhoto",
 ]
