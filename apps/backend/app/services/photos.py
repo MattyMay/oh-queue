@@ -12,7 +12,6 @@ from app.services.access import AccessService, Actor
 from app.services.errors import NotFoundError, PermissionDeniedError
 from app.services.rules import Action, allowed_actions, check_action
 from app.services.system import System
-from app.services.users import User
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -34,20 +33,28 @@ def _is_owner_or_staff(actor: Actor, role: Role | None, state: _State) -> bool:
     return is_owner or (role is not None and role.includes(Role.staff))
 
 
+def _is_owner(actor: Actor, _role: Role | None, state: _State) -> bool:
+    """Tell whether the actor is the photo's user, or the app itself."""
+    return isinstance(actor, System) or actor.id == state.owner_id
+
+
 @dataclass(frozen=True, slots=True, kw_only=True, eq=False)
 class _Rule:
     """Who may take an action on a user's photo.
 
     `who` decides from the actor, their highest role in a course where the
-    photo's user is a member, and the photo's state. The photo must be
-    stored.
+    photo's user is a member, and the photo's state. When `needs_photo` is
+    true, the photo must be stored.
     """
 
     who: Callable[[Actor, Role | None, _State], bool]
+    needs_photo: bool = True
 
     def allows(self, actor: Actor, role: Role | None, state: _State) -> bool:
         """Tell whether the actor may take the action now."""
-        return self.who(actor, role, state) and state.stored
+        return self.who(actor, role, state) and (
+            state.stored or not self.needs_photo
+        )
 
     def check(
         self, actor: Actor, role: Role | None, state: _State, action: str
@@ -63,20 +70,22 @@ class _Rule:
 
         Raises:
             PermissionDeniedError: `who` refuses the actor.
-            NotFoundError: The app has no photo of the user.
+            NotFoundError: The action needs a photo, and the app has no photo
+                of the user.
         """
         if not self.who(actor, role, state):
             msg = f"You may not {action} this photo"
             raise PermissionDeniedError(msg)
-        if not state.stored:
+        if self.needs_photo and not state.stored:
             msg = "The user has no photo"
             raise NotFoundError(msg)
 
 
 class PhotoAction(Action):
-    """What a reader may do to a user's photo."""
+    """What an actor may do to a user's photo."""
 
     read = _Rule(who=_is_owner_or_staff)
+    replace = _Rule(who=_is_owner, needs_photo=False)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -129,32 +138,32 @@ class PhotoService:
             actor: Who asks.
             user_id: The user whom the photo is of.
         """
-        stored = await self._db.scalar(
-            select(
-                select(models.UserPhoto.user_id)
-                .where(models.UserPhoto.user_id == user_id)
-                .exists()
-            )
-        )
         role = await self._access.role_beside(actor, user_id)
-        state = _State(owner_id=user_id, stored=bool(stored))
+        state = _State(owner_id=user_id, stored=await self._is_stored(user_id))
         return allowed_actions(PhotoAction, actor, role, state)
 
-    async def replace(self, actor: User, photo: Photo | None) -> None:
-        """Make a photo the actor's own photo, in place of the one stored.
+    async def replace(
+        self, actor: Actor, user_id: int, photo: Photo | None
+    ) -> None:
+        """Make a photo the user's photo, in place of the one stored.
 
         Args:
-            actor: The user who signed in. The photo is of them.
+            actor: Who asks. Only the user may replace their photo.
+            user_id: The user whom the photo is of.
             photo: The photo from the source, or None when the source has
-                no photo of the actor. None removes the stored photo.
+                no photo of the user. None removes the stored photo.
 
         Raises:
+            PermissionDeniedError: The actor may not replace the photo.
             PhotoTypeError: The photo's type is not in `PHOTO_TYPES`.
         """
+        role = await self._access.role_beside(actor, user_id)
+        state = _State(owner_id=user_id, stored=await self._is_stored(user_id))
+        check_action(PhotoAction.replace, actor, role, state)
         if photo is None:
             await self._db.execute(
                 delete(models.UserPhoto).where(
-                    models.UserPhoto.user_id == actor.id
+                    models.UserPhoto.user_id == user_id
                 )
             )
             return
@@ -164,7 +173,7 @@ class PhotoService:
             )
             raise PhotoTypeError(msg)
         statement = insert(models.UserPhoto).values(
-            user_id=actor.id, data=photo.data, content_type=photo.content_type
+            user_id=user_id, data=photo.data, content_type=photo.content_type
         )
         await self._db.execute(
             statement.on_conflict_do_update(
@@ -176,3 +185,14 @@ class PhotoService:
                 },
             )
         )
+
+    async def _is_stored(self, user_id: int) -> bool:
+        """Tell whether the app has a photo of the user."""
+        stored = await self._db.scalar(
+            select(
+                select(models.UserPhoto.user_id)
+                .where(models.UserPhoto.user_id == user_id)
+                .exists()
+            )
+        )
+        return bool(stored)

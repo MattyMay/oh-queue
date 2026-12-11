@@ -54,7 +54,9 @@ async def stored_photos(db: AsyncSession) -> list[UserPhoto]:
 async def test_replace_stores_the_photo(db: AsyncSession) -> None:
     user = await add_user(db)
 
-    await photo_service(db).replace(user, FakePhoto(b"ada", "image/png"))
+    await photo_service(db).replace(
+        user, user.id, FakePhoto(b"ada", "image/png")
+    )
 
     [photo] = await stored_photos(db)
     assert photo.user_id == user.id
@@ -66,9 +68,11 @@ async def test_replace_puts_the_new_photo_in_place_of_the_stored_one(
     db: AsyncSession,
 ) -> None:
     user = await add_user(db)
-    await photo_service(db).replace(user, FakePhoto(b"old"))
+    await photo_service(db).replace(user, user.id, FakePhoto(b"old"))
 
-    await photo_service(db).replace(user, FakePhoto(b"new", "image/webp"))
+    await photo_service(db).replace(
+        user, user.id, FakePhoto(b"new", "image/webp")
+    )
 
     [photo] = await stored_photos(db)
     assert photo.data == b"new"
@@ -79,9 +83,9 @@ async def test_replace_with_no_photo_removes_the_stored_one(
     db: AsyncSession,
 ) -> None:
     user = await add_user(db)
-    await photo_service(db).replace(user, FakePhoto(b"old"))
+    await photo_service(db).replace(user, user.id, FakePhoto(b"old"))
 
-    await photo_service(db).replace(user, None)
+    await photo_service(db).replace(user, user.id, None)
 
     assert await stored_photos(db) == []
 
@@ -93,8 +97,21 @@ async def test_replace_refuses_a_photo_of_a_type_the_app_does_not_serve(
 
     with pytest.raises(PhotoTypeError):
         await photo_service(db).replace(
-            user, FakePhoto(b"<svg/>", "image/svg+xml")
+            user, user.id, FakePhoto(b"<svg/>", "image/svg+xml")
         )
+
+    assert await stored_photos(db) == []
+
+
+async def test_another_user_may_not_replace_a_users_photo(
+    db: AsyncSession,
+) -> None:
+    student = await add_user(db)
+    staff = await add_user(db, "grace@school.example")
+    await add_course(db, (student, Role.student), (staff, Role.staff))
+
+    with pytest.raises(PermissionDeniedError):
+        await photo_service(db).replace(staff, student.id, FakePhoto(b"new"))
 
     assert await stored_photos(db) == []
 
@@ -173,7 +190,7 @@ async def test_a_user_may_read_their_stored_photo(db: AsyncSession) -> None:
 
     actions = await photo_service(db).allowed_actions(user, user.id)
 
-    assert actions == {PhotoAction.read}
+    assert PhotoAction.read in actions
 
 
 async def test_no_one_may_read_a_photo_the_app_does_not_have(
@@ -181,4 +198,6 @@ async def test_no_one_may_read_a_photo_the_app_does_not_have(
 ) -> None:
     user = await add_user(db)
 
-    assert await photo_service(db).allowed_actions(user, user.id) == set()
+    actions = await photo_service(db).allowed_actions(user, user.id)
+
+    assert PhotoAction.read not in actions

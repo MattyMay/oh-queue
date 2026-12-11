@@ -109,7 +109,7 @@ async def logout() -> Response:
 
 
 def _identity(claims: dict[str, Any]) -> Identity:
-    """Read who the provider says the person is from the ID token's claims."""
+    """Read who the provider says the person is from the userinfo claims."""
     picture_url = claims.get("picture")
     return Identity(
         email=str(claims.get("email", "")),

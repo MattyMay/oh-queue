@@ -126,7 +126,7 @@ class PhotoRefresher:
         photo = await self._source.fetch(sign_in)
         async with self._factory() as session, transaction(session):
             await PhotoService(session, AccessService(session)).replace(
-                user, photo
+                user, user.id, photo
             )
 
 
