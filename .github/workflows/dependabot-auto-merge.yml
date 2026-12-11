@@ -1,9 +1,10 @@
-# Turns on auto-merge for each Dependabot pull request that has only minor and
-# patch updates. GitHub merges it when the required checks pass. A major
-# update waits for a person to merge it.
+# Approves each Dependabot pull request that has only minor and patch updates,
+# and turns on auto-merge for it. GitHub merges it when the required checks
+# pass. A major update waits for a person to review and merge it.
 #
-# This needs "Allow auto-merge" in the repository settings, and required
-# status checks on main. Without required checks, GitHub merges at once.
+# This needs these repository settings: "Allow auto-merge", "Allow GitHub
+# Actions to create and approve pull requests", and required status checks on
+# main. Without required checks, GitHub merges at once.
 name: Dependabot auto-merge
 
 on: pull_request
@@ -25,7 +26,9 @@ jobs:
       - if: >-
           steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
           steps.metadata.outputs.update-type == 'version-update:semver-patch'
-        run: gh pr merge --auto --squash "$PR_URL"
+        run: |
+          gh pr review --approve "$PR_URL"
+          gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
