@@ -1,0 +1,42 @@
+# Opens an issue when a Node.js LTS version is newer than the major version of
+# the frontend image. Dependabot does not propose Node.js majors, because odd
+# majors never become LTS.
+name: Node.js LTS
+
+on:
+  schedule:
+    - cron: '0 13 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Open an issue for a new LTS version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          lts=$(curl -fsSL https://nodejs.org/dist/index.json \
+            | jq -r '[.[] | select(.lts != false)][0].version' \
+            | sed -E 's/^v([0-9]+)\..*/\1/')
+          used=$(sed -nE 's/^FROM node:([0-9]+).*/\1/p' apps/frontend/Dockerfile \
+            | head -n 1)
+          echo "Latest LTS: $lts. Frontend image: $used."
+          if [ "$lts" -le "$used" ]; then exit 0; fi
+
+          title="Move to Node.js $lts LTS"
+          open=$(gh issue list --state open --search "in:title \"$title\"" \
+            --json title --jq "[.[] | select(.title == \"$title\")] | length")
+          if [ "$open" -gt 0 ]; then exit 0; fi
+
+          body="Node.js $lts is the newest LTS version."
+          body+=" The frontend image uses Node.js $used."
+          body+=" Update the Dockerfile, and the Node.js version in CI."
+          body+=" See https://nodejs.org/en/about/previous-releases."
+          gh issue create --title "$title" --body "$body"
