@@ -101,7 +101,8 @@ your own setup, follow these steps, and fill in your own source.
 4. If your source does not read files, remove the `photos` mount from both of
    your compose files.
 5. Copy `.env.example` to `.env`, and set your settings there.
-6. Start the stack from the oh-queue checkout, with oh-queue's compose file
+6. Remove `check.config.json`. Only oh-queue's checks read it.
+7. Start the stack from the oh-queue checkout, with oh-queue's compose file
    first and yours second:
 
    ```bash
