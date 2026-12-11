@@ -69,33 +69,35 @@ a photo with it, so it works with the current oh-queue.
    [`settings.py`](../examples/photo-source/src/school_photos/settings.py) with
    your own, and replace the tests. Add your drivers to `pyproject.toml`. If
    your source needs system libraries, install them in the `Dockerfile`.
-4. If your source does not read files, remove the `photos` mount from
-   `compose.prod.yml` and `compose.dev.yml`.
+4. If your source does not read files, remove the `photos` mount from both of
+   your compose files.
 5. Copy `.env.example` to `.env`, and set your settings there.
 
 The [`Dockerfile`](../examples/photo-source/Dockerfile) installs your package on
-top of oh-queue's backend image. The
-[`compose.prod.yml`](../examples/photo-source/compose.prod.yml) and
-[`compose.dev.yml`](../examples/photo-source/compose.dev.yml) files build the
-backend from it, and give it `PHOTO_SOURCE` and your settings. Their comments
-say why each entry is there.
+top of oh-queue's backend image. Each compose file has the name of the oh-queue
+compose file that it changes:
+[`docker-compose.prod.yml`](../examples/photo-source/docker-compose.prod.yml)
+for the production stack, and
+[`docker-compose.yml`](../examples/photo-source/docker-compose.yml) for the
+development stack. Each builds the backend from your `Dockerfile`, and gives it
+`PHOTO_SOURCE` and your settings. Their comments say why each entry is there.
 
 ## Deploy your source
 
 Start the stack from the oh-queue checkout, with oh-queue's compose file first
-and yours second:
+and your file of the same name second:
 
 ```bash
-docker compose -f docker-compose.prod.yml -f ../school-photos/compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml -f ../school-photos/docker-compose.prod.yml up -d --build
 ```
 
 Compose merges your file onto oh-queue's. Give both files to every later
 command, such as `logs` and `exec`. To skip the flags, set
-`COMPOSE_FILE=docker-compose.prod.yml:../school-photos/compose.prod.yml` in
-oh-queue's `.env`.
+`COMPOSE_FILE=docker-compose.prod.yml:../school-photos/docker-compose.prod.yml`
+in oh-queue's `.env`.
 
-For oh-queue's development stack, use `docker-compose.yml` and your
-`compose.dev.yml` in the same way.
+For oh-queue's development stack, do the same with the two `docker-compose.yml`
+files.
 
 ## Test your source
 

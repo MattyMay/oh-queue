@@ -1,7 +1,7 @@
 # Adds this photo source to oh-queue's production stack. Run it from the
 # oh-queue checkout, with this repo next to it as ../school-photos:
 #
-#   docker compose -f docker-compose.prod.yml -f ../school-photos/compose.prod.yml up -d --build
+#   docker compose -f docker-compose.prod.yml -f ../school-photos/docker-compose.prod.yml up -d --build
 #
 # Give both files to every other command, such as `logs` and `exec`. Compose
 # merges this file onto oh-queue's, and resolves the paths in both from the

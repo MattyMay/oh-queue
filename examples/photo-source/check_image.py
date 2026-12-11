@@ -66,8 +66,11 @@ def main() -> None:
         root.chmod(0o755)
         settings = lay_out(root, oh_queue)
         base, source = root / "oh-queue", root / NAME
-        dev = (base / "docker-compose.yml", source / "compose.dev.yml")
-        prod = (base / "docker-compose.prod.yml", source / "compose.prod.yml")
+        dev = (base / "docker-compose.yml", source / "docker-compose.yml")
+        prod = (
+            base / "docker-compose.prod.yml",
+            source / "docker-compose.prod.yml",
+        )
         try:
             compose(settings, dev, "config", "--quiet")
             compose(settings, prod, "build", "backend")
