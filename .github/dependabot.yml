@@ -11,6 +11,13 @@ updates:
     schedule: { interval: weekly }
     cooldown: { default-days: 5, semver-major-days: 14 }
     groups:
+      # A new orval can change the generated client, or refuse the config.
+      # Its own pull request keeps that from blocking the other updates. This
+      # group comes first, because an update goes to the first group it
+      # matches.
+      codegen:
+        patterns: [orval]
+        update-types: [minor, patch]
       npm:
         update-types: [minor, patch]
     ignore:
