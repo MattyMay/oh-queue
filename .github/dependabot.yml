@@ -13,10 +13,18 @@ updates:
     groups:
       npm:
         update-types: [minor, patch]
+    ignore:
+      # These types describe the Node.js runtime. Move them to a new major
+      # version together with Node.js.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: uv
     directories: ['/apps/backend', '/examples/photo-source']
     schedule: { interval: weekly }
+    # Update only uv.lock, within the ranges in pyproject.toml. A change to a
+    # range has no update type, so it would not merge by itself.
+    versioning-strategy: lockfile-only
     cooldown: { default-days: 5, semver-major-days: 14 }
     groups:
       uv:
