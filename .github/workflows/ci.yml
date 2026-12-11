@@ -1,7 +1,9 @@
 name: CI
 
-# CI runs on pull requests only. Main changes only through a pull request
-# that is up to date with main, so its run checks the code that lands.
+# CI runs on pull requests only, because main changes only through a pull
+# request. A run checks the pull request merged with main as main was when
+# the run started. Two pull requests that pass alone can still fail together.
+# The next pull request's run then shows it.
 on:
   pull_request:
 
