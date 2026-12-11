@@ -1,0 +1,40 @@
+# Adds this photo source to oh-queue's production stack. Run it from the
+# oh-queue checkout, with this repo next to it as ../school-photos:
+#
+#   docker compose -f docker-compose.prod.yml -f ../school-photos/compose.prod.yml up -d --build
+#
+# Give both files to every other command, such as `logs` and `exec`. Compose
+# merges this file onto oh-queue's, and resolves the paths in both from the
+# oh-queue checkout, the directory of the first file.
+
+services:
+  # oh-queue's plain production image. oh-queue's migrate and calendar-sync
+  # services run it, and the backend builds on it. It never runs. Older
+  # versions of Compose cannot build on a service that a profile hides, so
+  # `scale: 0` keeps it from running.
+  backend-base:
+    image: oh-queue-backend:prod
+    build:
+      context: ./apps/backend
+      target: prod
+    scale: 0
+
+  # The image has a tag of its own. Without one, oh-queue's stack alone could
+  # run it.
+  backend:
+    image: oh-queue-backend:school
+    build:
+      context: ../school-photos
+      target: !reset null
+      additional_contexts:
+        base: service:backend-base
+      args:
+        BASE: base
+    environment:
+      PHOTO_SOURCE: school_photos:build
+    # `raw` keeps a `$` in a value, such as a password, as it is.
+    env_file:
+      - path: ../school-photos/.env
+        format: raw
+    volumes:
+      - ../school-photos/photos:/photos:ro

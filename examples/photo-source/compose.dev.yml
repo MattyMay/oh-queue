@@ -1,0 +1,43 @@
+# Adds this photo source to oh-queue's development stack. Run it from the
+# oh-queue checkout, with this repo next to it as ../school-photos:
+#
+#   docker compose -f docker-compose.yml -f ../school-photos/compose.dev.yml up --build
+#
+# Give both files to every other command, such as `logs` and `exec`. Compose
+# merges this file onto oh-queue's, and resolves the paths in both from the
+# oh-queue checkout, the directory of the first file.
+#
+# The backend fetches a photo only after a sign-in through the provider. The
+# `dev_user` cookie does not fetch one. Set DEV_AUTH=false in oh-queue's .env.
+
+services:
+  # oh-queue's plain development image. The backend builds on it. It never
+  # runs. Older versions of Compose cannot build on a service that a profile
+  # hides, so `scale: 0` keeps it from running.
+  backend-base:
+    build:
+      context: ./apps/backend
+      target: dev
+    scale: 0
+
+  # The image has a tag of its own. Without one, Compose gives it the tag of
+  # oh-queue's plain development image, and oh-queue's stack alone then runs
+  # it. The development image runs as root.
+  backend:
+    image: oh-queue-backend:school-dev
+    build:
+      context: ../school-photos
+      target: !reset null
+      additional_contexts:
+        base: service:backend-base
+      args:
+        BASE: base
+        APP_USER: root
+    environment:
+      PHOTO_SOURCE: school_photos:build
+    # `raw` keeps a `$` in a value, such as a password, as it is.
+    env_file:
+      - path: ../school-photos/.env
+        format: raw
+    volumes:
+      - ../school-photos/photos:/photos:ro

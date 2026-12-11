@@ -14,13 +14,15 @@
     "check:frontend": "check-runner --cwd apps/frontend",
     "check:e2e": "check-runner --cwd e2e",
     "check:scripts": "check-runner --cwd scripts",
+    "check:photo-source": "check-runner --cwd examples/photo-source",
     "migration": "cd apps/backend && uv run alembic revision --autogenerate -m",
     "generate": "cd apps/backend && uv run python -m scripts.openapi && npm --prefix ../frontend run generate:client",
     "fix": "npm run generate && node scripts/fix.ts",
     "fix:backend": "cd apps/backend && uv run ruff format . && uv run ruff check . --fix",
     "fix:frontend": "npm --prefix apps/frontend run format && npm --prefix apps/frontend run lint",
     "fix:e2e": "npm --prefix e2e run format && npm --prefix e2e run lint",
-    "fix:scripts": "npm --prefix scripts run format && npm --prefix scripts run lint"
+    "fix:scripts": "npm --prefix scripts run format && npm --prefix scripts run lint",
+    "fix:photo-source": "cd examples/photo-source && uv run ruff format . && uv run ruff check . --fix"
   },
   "engines": {
     "node": ">=22.18.0"

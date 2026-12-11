@@ -119,3 +119,29 @@ jobs:
           name: playwright-report
           path: e2e/playwright-report
           retention-days: 7
+
+  photo-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install the check runner
+        run: npm ci
+
+      # Sync once. The checks run in parallel and must not race to build the
+      # same virtual environment.
+      - name: Install dependencies
+        run: uv sync --frozen
+        working-directory: examples/photo-source
+
+      - run: npm run check:photo-source

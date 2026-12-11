@@ -29,6 +29,9 @@ function main() {
   step('Frontend dependencies', () => run('npm', ['ci'], 'apps/frontend'))
   step('End-to-end dependencies', () => run('npm', ['ci'], 'e2e'))
   step('Repo tooling dependencies', () => run('npm', ['ci'], 'scripts'))
+  step('Example photo source dependencies', () =>
+    run('uv', ['sync'], 'examples/photo-source'),
+  )
   step(
     'Playwright browsers (may ask for sudo, to install system libraries)',
     () => run('npm', ['run', 'install-browsers'], 'e2e'),

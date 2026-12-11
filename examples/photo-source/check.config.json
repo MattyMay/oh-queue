@@ -1,0 +1,10 @@
+{
+  "lint": "uv run ruff check .",
+  "format": "uv run ruff format --check .",
+  "types": "uv run ty check",
+  "test": "uv run pytest",
+  "image": {
+    "command": "uv run python check_image.py ../..",
+    "tags": ["runs-code"]
+  }
+}
