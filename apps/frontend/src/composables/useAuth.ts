@@ -26,9 +26,12 @@ const SIGN_IN_URL = '/api/v1/auth/login'
 const FIRST_PHOTO_POLL = 250
 
 /** The longest wait between two reads of a user with no photo, in milliseconds. */
-const LAST_PHOTO_POLL = 2_000
+const MAX_PHOTO_POLL_WAIT = 2_000
 
-/** How many times to read a user with no photo again, in each page load. */
+/**
+ * How many times to read a user with no photo again, in each page load. A
+ * read that fails counts too.
+ */
 const PHOTO_POLLS = 7
 
 /**
@@ -39,7 +42,7 @@ const PHOTO_POLLS = 7
  *
  * While the signed-in user has no photo, it reads them again, up to
  * `PHOTO_POLLS` times. The first wait is `FIRST_PHOTO_POLL`. Each wait
- * doubles, up to `LAST_PHOTO_POLL`.
+ * doubles, up to `MAX_PHOTO_POLL_WAIT`.
  */
 export function useAuth(): Auth {
   const queryClient = useQueryClient()
@@ -49,15 +52,16 @@ export function useAuth(): Auth {
   const me = useReadMe({
     query: {
       retry: false,
-      refetchInterval: ({ state }) =>
-        state.data !== undefined &&
-        state.data.links.photo === null &&
-        state.dataUpdateCount <= PHOTO_POLLS
-          ? Math.min(
-              FIRST_PHOTO_POLL * 2 ** (state.dataUpdateCount - 1),
-              LAST_PHOTO_POLL,
-            )
-          : false,
+      refetchInterval: ({ state }) => {
+        // TanStack counts a read that fails apart from one that succeeds.
+        const reads = state.dataUpdateCount + state.errorUpdateCount
+
+        return state.data !== undefined &&
+          state.data.links.photo === null &&
+          reads <= PHOTO_POLLS
+          ? Math.min(FIRST_PHOTO_POLL * 2 ** (reads - 1), MAX_PHOTO_POLL_WAIT)
+          : false
+      },
     },
   })
 

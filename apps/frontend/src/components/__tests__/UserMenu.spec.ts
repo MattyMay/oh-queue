@@ -61,18 +61,21 @@ async function openMenu(theme?: Theme): Promise<VueWrapper> {
 /**
  * A handler for `/auth/me` that counts its reads.
  *
- * @param answer The user to answer with, given the count of reads so far,
- *   this one included.
+ * @param answer The user or the response to answer with, given the count
+ *   of reads so far, this one included.
  * @returns The handler, and the count of reads so far.
  */
-function countedMe(answer: (reads: number) => MePublic) {
+function countedMe(answer: (reads: number) => MePublic | Response) {
   let reads = 0
 
   return {
     handler: http.get('*/api/v1/auth/me', () => {
       reads += 1
+      const answered = answer(reads)
 
-      return HttpResponse.json(answer(reads))
+      return answered instanceof Response
+        ? answered
+        : HttpResponse.json(answered)
     }),
     reads: () => reads,
   }
@@ -162,6 +165,38 @@ describe('UserMenu', () => {
 
     expect(reads).toBeGreaterThan(1)
     expect(me.reads()).toBe(reads)
+  })
+
+  it('stops reading a user with no photo again when the reads fail', async () => {
+    vi.useFakeTimers()
+
+    const me = countedMe((reads) =>
+      reads === 1
+        ? TESTER
+        : HttpResponse.json({ detail: 'Unavailable' }, { status: 503 }),
+    )
+
+    await mountWithApi(UserMenu, [me.handler])
+
+    await vi.advanceTimersByTimeAsync(60_000)
+    const reads = me.reads()
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(me.reads()).toBe(reads)
+  })
+
+  it('does not read a signed-out visitor again', async () => {
+    vi.useFakeTimers()
+
+    const me = countedMe(() =>
+      HttpResponse.json({ detail: 'Not authenticated' }, { status: 401 }),
+    )
+
+    await mountWithApi(UserMenu, [me.handler])
+
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(me.reads()).toBe(1)
   })
 
   it('does not read a user with a photo again', async () => {
