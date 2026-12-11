@@ -53,6 +53,9 @@ npm run check             # every check, in parallel
 ## Tests
 
 - To test a view, mount `App` at the view's path.
+- Find an element as a user does, with the queries of `@testing-library/dom`,
+  and act with `@testing-library/user-event`. Use a test ID only when nothing
+  else tells two elements apart. See ADR 0008.
 - Fake the backend with the generated MSW handlers. They are typed from the
   schema, so a fake that drifts from the backend fails the type check. Give them
   to the component through the injected `fetch`.
