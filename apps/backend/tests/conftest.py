@@ -245,7 +245,7 @@ async def queue_changes(
 
 
 @pytest.fixture
-async def client(  # noqa: PLR0913
+async def client(  # noqa: PLR0913, PLR0917
     engine: AsyncEngine,
     db: AsyncSession,
     provider: FakeProvider,
