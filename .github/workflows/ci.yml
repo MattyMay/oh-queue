@@ -1,16 +1,14 @@
 name: CI
 
+# CI runs on pull requests only. Main changes only through a pull request
+# that is up to date with main, so its run checks the code that lands.
 on:
-  push:
-    branches: [main]
   pull_request:
 
 # A new push to an open pull request cancels that pull request's older run.
-# Nothing else cancels: main gets its own group so every commit is checked,
-# and a newly opened pull request starts a group of its own.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   backend:
