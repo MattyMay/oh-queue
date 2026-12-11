@@ -6,11 +6,12 @@
  */
 import * as zod from 'zod';
 
+export const editEntryBodyDescriptionMin = 1;
 export const editEntryBodyDescriptionMax = 500;
 
 
 export const EditEntryBody = zod.object({
-  "description": zod.string().min(1).max(editEntryBodyDescriptionMax)
+  "description": zod.string().min(editEntryBodyDescriptionMin).max(editEntryBodyDescriptionMax)
 }).describe('The body that changes a waiting entry.')
 
 export type EditEntryBody = zod.input<typeof EditEntryBody>;

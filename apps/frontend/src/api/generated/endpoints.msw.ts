@@ -13,37 +13,42 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
-import {
-  EntryEventKind,
-  EntryStatus,
-  HoursSource,
-  Outcome,
-  Role
-} from './schemas';
 import type {
+  ClosureCreate,
+  CourseCreate,
   CoursePublic,
   CoursesWithRolePublic,
   DatabaseHealthPublic,
   EntriesForRolePublic,
   EntriesForStaffPublic,
   EntriesForStudentPublic,
+  EntryCreate,
   EntryEventsPublic,
   EntryPublic,
+  EntryUpdate,
   HTTPError,
   HTTPValidationError,
+  HandOffCreate,
   HealthPublic,
   MePublic,
+  MemberCreate,
   MemberPublic,
   QueueCalendarPublic,
+  QueueCalendarUpdate,
+  QueueCreate,
   QueueForRolePublic,
   QueueForStaffPublic,
   QueueForStudentPublic,
   QueuePublic,
   QueuesPublic,
+  ScheduleCreate,
   SchedulePublic,
+  ScheduleUpdate,
   SchedulesPublic
 } from './schemas';
 
@@ -62,10 +67,10 @@ export const getReadMeResponseMock401 = (overrideResponse: Partial<Extract<HTTPE
 
 export const getReadMeResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
-export const getListCoursesResponseMock = (overrideResponse: Partial<Extract<CoursesWithRolePublic, object>> = {}): CoursesWithRolePublic => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), links: {add_member: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), add_queue: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), delete: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queues: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, name: faker.string.alpha({length: {min: 10, max: 20}}), role: faker.helpers.arrayElement(Object.values(Role))})), links: {create_course: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, ...overrideResponse})
+export const getListCoursesResponseMock = (overrideResponse: Partial<Extract<CoursesWithRolePublic, object>> = {}): CoursesWithRolePublic => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), links: {add_member: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), add_queue: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), delete: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queues: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, name: faker.string.alpha({length: {min: 10, max: 20}}), role: faker.helpers.arrayElement(['Admin','Staff','Student'] as const)})), links: {create_course: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, ...overrideResponse})
 
 
-export const getListCoursesResponseMock200 = (overrideResponse: Partial<Extract<CoursesWithRolePublic, object>> = {}): CoursesWithRolePublic => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), links: {add_member: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), add_queue: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), delete: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queues: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, name: faker.string.alpha({length: {min: 10, max: 20}}), role: faker.helpers.arrayElement(Object.values(Role))})), links: {create_course: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, ...overrideResponse})
+export const getListCoursesResponseMock200 = (overrideResponse: Partial<Extract<CoursesWithRolePublic, object>> = {}): CoursesWithRolePublic => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), links: {add_member: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), add_queue: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), delete: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queues: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, name: faker.string.alpha({length: {min: 10, max: 20}}), role: faker.helpers.arrayElement(['Admin','Staff','Student'] as const)})), links: {create_course: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, ...overrideResponse})
 
 
 export const getListCoursesResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
@@ -120,10 +125,10 @@ export const getReadCourseResponseMock404 = (overrideResponse: Partial<Extract<H
 
 export const getReadCourseResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
-export const getAddMemberResponseMock = (overrideResponse: Partial<Extract<MemberPublic, object>> = {}): MemberPublic => ({course_id: faker.number.int(), links: {course: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, role: faker.helpers.arrayElement(Object.values(Role)), user: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getAddMemberResponseMock = (overrideResponse: Partial<Extract<MemberPublic, object>> = {}): MemberPublic => ({course_id: faker.number.int(), links: {course: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, role: faker.helpers.arrayElement(['Admin','Staff','Student'] as const), user: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
-export const getAddMemberResponseMock201 = (overrideResponse: Partial<Extract<MemberPublic, object>> = {}): MemberPublic => ({course_id: faker.number.int(), links: {course: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, role: faker.helpers.arrayElement(Object.values(Role)), user: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getAddMemberResponseMock201 = (overrideResponse: Partial<Extract<MemberPublic, object>> = {}): MemberPublic => ({course_id: faker.number.int(), links: {course: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, role: faker.helpers.arrayElement(['Admin','Staff','Student'] as const), user: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
 export const getAddMemberResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
@@ -140,10 +145,10 @@ export const getAddMemberResponseMock409 = (overrideResponse: Partial<Extract<HT
 
 export const getAddMemberResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
-export const getReadMemberResponseMock = (overrideResponse: Partial<Extract<MemberPublic, object>> = {}): MemberPublic => ({course_id: faker.number.int(), links: {course: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, role: faker.helpers.arrayElement(Object.values(Role)), user: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getReadMemberResponseMock = (overrideResponse: Partial<Extract<MemberPublic, object>> = {}): MemberPublic => ({course_id: faker.number.int(), links: {course: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, role: faker.helpers.arrayElement(['Admin','Staff','Student'] as const), user: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
-export const getReadMemberResponseMock200 = (overrideResponse: Partial<Extract<MemberPublic, object>> = {}): MemberPublic => ({course_id: faker.number.int(), links: {course: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, role: faker.helpers.arrayElement(Object.values(Role)), user: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getReadMemberResponseMock200 = (overrideResponse: Partial<Extract<MemberPublic, object>> = {}): MemberPublic => ({course_id: faker.number.int(), links: {course: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, role: faker.helpers.arrayElement(['Admin','Staff','Student'] as const), user: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
 export const getReadMemberResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
@@ -194,10 +199,10 @@ export const getCreateQueueResponseMock409 = (overrideResponse: Partial<Extract<
 
 export const getCreateQueueResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
-export const getReadEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getReadEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
-export const getReadEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getReadEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
 export const getReadEntryResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
@@ -211,10 +216,10 @@ export const getReadEntryResponseMock404 = (overrideResponse: Partial<Extract<HT
 
 export const getReadEntryResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
-export const getEditEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getEditEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
-export const getEditEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getEditEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
 export const getEditEntryResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
@@ -231,10 +236,10 @@ export const getEditEntryResponseMock409 = (overrideResponse: Partial<Extract<HT
 
 export const getEditEntryResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
-export const getCloseEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getCloseEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
-export const getCloseEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getCloseEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
 export const getCloseEntryResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
@@ -251,10 +256,10 @@ export const getCloseEntryResponseMock409 = (overrideResponse: Partial<Extract<H
 
 export const getCloseEntryResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
-export const getListEntryEventsResponseMock = (overrideResponse: Partial<Extract<EntryEventsPublic, object>> = {}): EntryEventsPublic => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({actor: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), at: faker.date.past().toISOString().slice(0, 19) + 'Z', helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), kind: faker.helpers.arrayElement(Object.values(EntryEventKind)), outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,])})), links: {entry: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, ...overrideResponse})
+export const getListEntryEventsResponseMock = (overrideResponse: Partial<Extract<EntryEventsPublic, object>> = {}): EntryEventsPublic => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({actor: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), at: faker.date.past().toISOString().slice(0, 19) + 'Z', helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), kind: faker.helpers.arrayElement(['joined','edited','help_started','help_stopped','handed_off','pinned','unpinned','closed'] as const), outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,])})), links: {entry: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, ...overrideResponse})
 
 
-export const getListEntryEventsResponseMock200 = (overrideResponse: Partial<Extract<EntryEventsPublic, object>> = {}): EntryEventsPublic => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({actor: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), at: faker.date.past().toISOString().slice(0, 19) + 'Z', helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), kind: faker.helpers.arrayElement(Object.values(EntryEventKind)), outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,])})), links: {entry: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, ...overrideResponse})
+export const getListEntryEventsResponseMock200 = (overrideResponse: Partial<Extract<EntryEventsPublic, object>> = {}): EntryEventsPublic => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({actor: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), at: faker.date.past().toISOString().slice(0, 19) + 'Z', helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), kind: faker.helpers.arrayElement(['joined','edited','help_started','help_stopped','handed_off','pinned','unpinned','closed'] as const), outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,])})), links: {entry: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, ...overrideResponse})
 
 
 export const getListEntryEventsResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
@@ -268,10 +273,10 @@ export const getListEntryEventsResponseMock404 = (overrideResponse: Partial<Extr
 
 export const getListEntryEventsResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
-export const getHandOffEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getHandOffEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
-export const getHandOffEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getHandOffEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
 export const getHandOffEntryResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
@@ -288,10 +293,10 @@ export const getHandOffEntryResponseMock409 = (overrideResponse: Partial<Extract
 
 export const getHandOffEntryResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
-export const getStopHelpResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getStopHelpResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
-export const getStopHelpResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getStopHelpResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
 export const getStopHelpResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
@@ -308,10 +313,10 @@ export const getStopHelpResponseMock409 = (overrideResponse: Partial<Extract<HTT
 
 export const getStopHelpResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
-export const getStartHelpResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getStartHelpResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
-export const getStartHelpResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getStartHelpResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
 export const getStartHelpResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
@@ -328,10 +333,10 @@ export const getStartHelpResponseMock409 = (overrideResponse: Partial<Extract<HT
 
 export const getStartHelpResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
-export const getLeaveEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getLeaveEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
-export const getLeaveEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getLeaveEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
 export const getLeaveEntryResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
@@ -348,10 +353,10 @@ export const getLeaveEntryResponseMock409 = (overrideResponse: Partial<Extract<H
 
 export const getLeaveEntryResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
-export const getUnpinEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getUnpinEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
-export const getUnpinEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getUnpinEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
 export const getUnpinEntryResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
@@ -368,10 +373,10 @@ export const getUnpinEntryResponseMock409 = (overrideResponse: Partial<Extract<H
 
 export const getUnpinEntryResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
-export const getPinEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getPinEntryResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
-export const getPinEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getPinEntryResponseMock200 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
 export const getPinEntryResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
@@ -413,7 +418,7 @@ export const getDeleteQueueResponseMock422 = (overrideResponse: Partial<Extract<
 
 export const getReadQueueResponseQueueForStudentPublicMock = (overrideResponse: Partial<QueueForStudentPublic> = {}): QueueForStudentPublic => ({...{course_id: faker.number.int(), id: faker.number.int(), links: {add_schedule: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), changes: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, course: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, delete: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), delete_calendar: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), entries: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, join: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), read_calendar: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), schedules: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, set_calendar: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), sync_calendar: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, name: faker.string.alpha({length: {min: 10, max: 20}}), role: faker.helpers.arrayElement(['Student'] as const)}, ...overrideResponse});
 
-export const getReadQueueResponseQueueForStaffPublicMock = (overrideResponse: Partial<QueueForStaffPublic> = {}): QueueForStaffPublic => ({...{course_id: faker.number.int(), hours_source: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(HoursSource)),null,]), id: faker.number.int(), links: {add_schedule: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), changes: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, course: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, delete: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), delete_calendar: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), entries: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, join: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), read_calendar: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), schedules: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, set_calendar: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), sync_calendar: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, name: faker.string.alpha({length: {min: 10, max: 20}}), role: faker.helpers.arrayElement(['Admin','Staff'] as const)}, ...overrideResponse});
+export const getReadQueueResponseQueueForStaffPublicMock = (overrideResponse: Partial<QueueForStaffPublic> = {}): QueueForStaffPublic => ({...{course_id: faker.number.int(), hours_source: faker.helpers.arrayElement([faker.helpers.arrayElement(['schedules','calendar'] as const),null,]), id: faker.number.int(), links: {add_schedule: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), changes: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, course: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, delete: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), delete_calendar: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), entries: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, join: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), read_calendar: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), schedules: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, set_calendar: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), sync_calendar: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, name: faker.string.alpha({length: {min: 10, max: 20}}), role: faker.helpers.arrayElement(['Admin','Staff'] as const)}, ...overrideResponse});
 
 export const getReadQueueResponseMock = (): QueueForRolePublic => (faker.helpers.arrayElement([{...getReadQueueResponseQueueForStudentPublicMock()},{...getReadQueueResponseQueueForStaffPublicMock()},]))
 
@@ -505,9 +510,9 @@ export const getSyncQueueCalendarResponseMock422 = (overrideResponse: Partial<Ex
 
 export const getSyncQueueCalendarResponseMock502 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
 
-export const getListEntriesResponseEntriesForStudentPublicMock = (overrideResponse: Partial<EntriesForStudentPublic> = {}): EntriesForStudentPublic => ({...{being_helped: faker.number.int(), entry: faker.helpers.arrayElement([{description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}},null,]), links: {queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, position: faker.helpers.arrayElement([faker.number.int(),null,]), role: faker.helpers.arrayElement(['Student'] as const), waiting: faker.number.int()}, ...overrideResponse});
+export const getListEntriesResponseEntriesForStudentPublicMock = (overrideResponse: Partial<EntriesForStudentPublic> = {}): EntriesForStudentPublic => ({...{being_helped: faker.number.int(), entry: faker.helpers.arrayElement([{description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}},null,]), links: {queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, position: faker.helpers.arrayElement([faker.number.int(),null,]), role: faker.helpers.arrayElement(['Student'] as const), waiting: faker.number.int()}, ...overrideResponse});
 
-export const getListEntriesResponseEntriesForStaffPublicMock = (overrideResponse: Partial<EntriesForStaffPublic> = {}): EntriesForStaffPublic => ({...{data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}})), links: {queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, role: faker.helpers.arrayElement(['Admin','Staff'] as const)}, ...overrideResponse});
+export const getListEntriesResponseEntriesForStaffPublicMock = (overrideResponse: Partial<EntriesForStaffPublic> = {}): EntriesForStaffPublic => ({...{data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}})), links: {queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, role: faker.helpers.arrayElement(['Admin','Staff'] as const)}, ...overrideResponse});
 
 export const getListEntriesResponseMock = (): EntriesForRolePublic => (faker.helpers.arrayElement([{...getListEntriesResponseEntriesForStudentPublicMock()},{...getListEntriesResponseEntriesForStaffPublicMock()},]))
 
@@ -526,10 +531,10 @@ export const getListEntriesResponseMock404 = (overrideResponse: Partial<Extract<
 
 export const getListEntriesResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
-export const getJoinQueueResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getJoinQueueResponseMock = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
-export const getJoinQueueResponseMock201 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(Outcome)),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(Object.values(EntryStatus)), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
+export const getJoinQueueResponseMock201 = (overrideResponse: Partial<Extract<EntryPublic, object>> = {}): EntryPublic => ({description: faker.string.alpha({length: {min: 10, max: 20}}), helper: faker.helpers.arrayElement([{email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])},null,]), id: faker.number.int(), joined_at: faker.date.past().toISOString().slice(0, 19) + 'Z', links: {close: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), edit: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), hand_off: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), leave: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), pin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), queue: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, read_events: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}, start_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), stop_help: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), unpin: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,])}, outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['helped','not_found','removed','left'] as const),null,]), pinned: faker.datatype.boolean(), priority: faker.number.int(), queue_id: faker.number.int(), status: faker.helpers.arrayElement(['waiting','being_helped','closed'] as const), student: {email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,])}, ...overrideResponse})
 
 
 export const getJoinQueueResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
@@ -633,10 +638,10 @@ export const getUpdateQueueScheduleResponseMock409 = (overrideResponse: Partial<
 
 export const getUpdateQueueScheduleResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
-export const getReadUserPhotoResponseMock = (): ArrayBuffer => (new ArrayBuffer(faker.number.int({ min: 1, max: 64 })))
+export const getReadUserPhotoResponseMock = (): Blob => (new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]))
 
 
-export const getReadUserPhotoResponseMock200 = (): ArrayBuffer => (new ArrayBuffer(faker.number.int({ min: 1, max: 64 })))
+export const getReadUserPhotoResponseMock200 = (): Blob => (new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]))
 
 
 export const getReadUserPhotoResponseMock401 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
@@ -651,8 +656,8 @@ export const getReadUserPhotoResponseMock404 = (overrideResponse: Partial<Extrac
 export const getReadUserPhotoResponseMock422 = (overrideResponse: Partial<Extract<HTTPValidationError, object>> = {}): HTTPValidationError => ({detail: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ctx: faker.helpers.arrayElement([{}, undefined]), input: faker.helpers.arrayElement([{}, undefined]), loc: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),faker.number.int(),]))), msg: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}})})), undefined]), ...overrideResponse})
 
 
-export const getCallbackMockHandler = (overrideResponse?: unknown | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/auth/callback', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getCallbackMockHandler = (overrideResponse?: unknown | ((info: Parameters<HttpResponseResolver>[0]) => Promise<unknown> | unknown), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/auth/callback', async (info: Parameters<HttpResponseResolver>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -662,8 +667,8 @@ export const getCallbackMockHandler = (overrideResponse?: unknown | ((info: Para
 }
 
 
-export const getCallbackMockHandler303 = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/auth/callback', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getCallbackMockHandler303 = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/auth/callback', async (info: Parameters<HttpResponseResolver>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -672,8 +677,8 @@ export const getCallbackMockHandler303 = (overrideResponse?: void | ((info: Para
   }, options)
 }
 
-export const getLoginMockHandler = (overrideResponse?: unknown | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/auth/login', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getLoginMockHandler = (overrideResponse?: unknown | ((info: Parameters<HttpResponseResolver>[0]) => Promise<unknown> | unknown), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/auth/login', async (info: Parameters<HttpResponseResolver>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -683,8 +688,8 @@ export const getLoginMockHandler = (overrideResponse?: unknown | ((info: Paramet
 }
 
 
-export const getLoginMockHandler302 = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/auth/login', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getLoginMockHandler302 = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/auth/login', async (info: Parameters<HttpResponseResolver>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -693,8 +698,8 @@ export const getLoginMockHandler302 = (overrideResponse?: void | ((info: Paramet
   }, options)
 }
 
-export const getLogoutMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/logout', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLogoutMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/auth/logout', async (info: Parameters<HttpResponseResolver>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -704,8 +709,8 @@ export const getLogoutMockHandler = (overrideResponse?: void | ((info: Parameter
 }
 
 
-export const getLogoutMockHandler204 = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/logout', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLogoutMockHandler204 = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/auth/logout', async (info: Parameters<HttpResponseResolver>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -714,8 +719,8 @@ export const getLogoutMockHandler204 = (overrideResponse?: void | ((info: Parame
   }, options)
 }
 
-export const getReadMeMockHandler = (overrideResponse?: MePublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MePublic> | MePublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/auth/me', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadMeMockHandler = (overrideResponse?: MePublic | ((info: Parameters<HttpResponseResolver>[0]) => Promise<MePublic> | MePublic), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/auth/me', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -727,8 +732,8 @@ export const getReadMeMockHandler = (overrideResponse?: MePublic | ((info: Param
 }
 
 
-export const getReadMeMockHandler200 = (overrideResponse?: MePublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MePublic> | MePublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/auth/me', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadMeMockHandler200 = (overrideResponse?: MePublic | ((info: Parameters<HttpResponseResolver>[0]) => Promise<MePublic> | MePublic), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/auth/me', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -740,8 +745,8 @@ export const getReadMeMockHandler200 = (overrideResponse?: MePublic | ((info: Pa
 }
 
 
-export const getReadMeMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/auth/me', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadMeMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/auth/me', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -753,8 +758,8 @@ export const getReadMeMockHandler401 = (overrideResponse?: HTTPError | ((info: P
 }
 
 
-export const getReadMeMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/auth/me', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadMeMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/auth/me', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -765,8 +770,8 @@ export const getReadMeMockHandler422 = (overrideResponse?: HTTPValidationError |
   }, options)
 }
 
-export const getListCoursesMockHandler = (overrideResponse?: CoursesWithRolePublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<CoursesWithRolePublic> | CoursesWithRolePublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListCoursesMockHandler = (overrideResponse?: CoursesWithRolePublic | ((info: Parameters<HttpResponseResolver>[0]) => Promise<CoursesWithRolePublic> | CoursesWithRolePublic), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/courses', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -778,8 +783,8 @@ export const getListCoursesMockHandler = (overrideResponse?: CoursesWithRolePubl
 }
 
 
-export const getListCoursesMockHandler200 = (overrideResponse?: CoursesWithRolePublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<CoursesWithRolePublic> | CoursesWithRolePublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListCoursesMockHandler200 = (overrideResponse?: CoursesWithRolePublic | ((info: Parameters<HttpResponseResolver>[0]) => Promise<CoursesWithRolePublic> | CoursesWithRolePublic), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/courses', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -791,8 +796,8 @@ export const getListCoursesMockHandler200 = (overrideResponse?: CoursesWithRoleP
 }
 
 
-export const getListCoursesMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListCoursesMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/courses', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -804,8 +809,8 @@ export const getListCoursesMockHandler401 = (overrideResponse?: HTTPError | ((in
 }
 
 
-export const getListCoursesMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListCoursesMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/courses', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -816,8 +821,8 @@ export const getListCoursesMockHandler422 = (overrideResponse?: HTTPValidationEr
   }, options)
 }
 
-export const getCreateCourseMockHandler = (overrideResponse?: CoursePublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<CoursePublic> | CoursePublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateCourseMockHandler = (overrideResponse?: CoursePublic | ((info: Parameters<HttpResponseResolver<PathParams, CourseCreate>>[0]) => Promise<CoursePublic> | CoursePublic), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CourseCreate>('*/api/v1/courses', async (info: Parameters<HttpResponseResolver<PathParams, CourseCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -829,8 +834,8 @@ export const getCreateCourseMockHandler = (overrideResponse?: CoursePublic | ((i
 }
 
 
-export const getCreateCourseMockHandler201 = (overrideResponse?: CoursePublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<CoursePublic> | CoursePublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateCourseMockHandler201 = (overrideResponse?: CoursePublic | ((info: Parameters<HttpResponseResolver<PathParams, CourseCreate>>[0]) => Promise<CoursePublic> | CoursePublic), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CourseCreate>('*/api/v1/courses', async (info: Parameters<HttpResponseResolver<PathParams, CourseCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -842,8 +847,8 @@ export const getCreateCourseMockHandler201 = (overrideResponse?: CoursePublic | 
 }
 
 
-export const getCreateCourseMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateCourseMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<PathParams, CourseCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CourseCreate>('*/api/v1/courses', async (info: Parameters<HttpResponseResolver<PathParams, CourseCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -855,8 +860,8 @@ export const getCreateCourseMockHandler401 = (overrideResponse?: HTTPError | ((i
 }
 
 
-export const getCreateCourseMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateCourseMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<PathParams, CourseCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CourseCreate>('*/api/v1/courses', async (info: Parameters<HttpResponseResolver<PathParams, CourseCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -868,8 +873,8 @@ export const getCreateCourseMockHandler403 = (overrideResponse?: HTTPError | ((i
 }
 
 
-export const getCreateCourseMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateCourseMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<PathParams, CourseCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CourseCreate>('*/api/v1/courses', async (info: Parameters<HttpResponseResolver<PathParams, CourseCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -881,8 +886,8 @@ export const getCreateCourseMockHandler409 = (overrideResponse?: HTTPError | ((i
 }
 
 
-export const getCreateCourseMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateCourseMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<PathParams, CourseCreate>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CourseCreate>('*/api/v1/courses', async (info: Parameters<HttpResponseResolver<PathParams, CourseCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -893,8 +898,8 @@ export const getCreateCourseMockHandler422 = (overrideResponse?: HTTPValidationE
   }, options)
 }
 
-export const getDeleteCourseMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/courses/:courseId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteCourseMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ courseId: string }>('*/api/v1/courses/:courseId', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -904,8 +909,8 @@ export const getDeleteCourseMockHandler = (overrideResponse?: void | ((info: Par
 }
 
 
-export const getDeleteCourseMockHandler204 = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/courses/:courseId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteCourseMockHandler204 = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ courseId: string }>('*/api/v1/courses/:courseId', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -915,8 +920,8 @@ export const getDeleteCourseMockHandler204 = (overrideResponse?: void | ((info: 
 }
 
 
-export const getDeleteCourseMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/courses/:courseId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteCourseMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ courseId: string }>('*/api/v1/courses/:courseId', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -928,8 +933,8 @@ export const getDeleteCourseMockHandler401 = (overrideResponse?: HTTPError | ((i
 }
 
 
-export const getDeleteCourseMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/courses/:courseId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteCourseMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ courseId: string }>('*/api/v1/courses/:courseId', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -941,8 +946,8 @@ export const getDeleteCourseMockHandler403 = (overrideResponse?: HTTPError | ((i
 }
 
 
-export const getDeleteCourseMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/courses/:courseId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteCourseMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ courseId: string }>('*/api/v1/courses/:courseId', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -954,8 +959,8 @@ export const getDeleteCourseMockHandler404 = (overrideResponse?: HTTPError | ((i
 }
 
 
-export const getDeleteCourseMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/courses/:courseId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteCourseMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.delete<{ courseId: string }>('*/api/v1/courses/:courseId', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -966,8 +971,8 @@ export const getDeleteCourseMockHandler422 = (overrideResponse?: HTTPValidationE
   }, options)
 }
 
-export const getReadCourseMockHandler = (overrideResponse?: CoursePublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<CoursePublic> | CoursePublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadCourseMockHandler = (overrideResponse?: CoursePublic | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<CoursePublic> | CoursePublic), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string }>('*/api/v1/courses/:courseId', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -979,8 +984,8 @@ export const getReadCourseMockHandler = (overrideResponse?: CoursePublic | ((inf
 }
 
 
-export const getReadCourseMockHandler200 = (overrideResponse?: CoursePublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<CoursePublic> | CoursePublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadCourseMockHandler200 = (overrideResponse?: CoursePublic | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<CoursePublic> | CoursePublic), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string }>('*/api/v1/courses/:courseId', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -992,8 +997,8 @@ export const getReadCourseMockHandler200 = (overrideResponse?: CoursePublic | ((
 }
 
 
-export const getReadCourseMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadCourseMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string }>('*/api/v1/courses/:courseId', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1005,8 +1010,8 @@ export const getReadCourseMockHandler401 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getReadCourseMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadCourseMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string }>('*/api/v1/courses/:courseId', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1018,8 +1023,8 @@ export const getReadCourseMockHandler403 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getReadCourseMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadCourseMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string }>('*/api/v1/courses/:courseId', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1031,8 +1036,8 @@ export const getReadCourseMockHandler404 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getReadCourseMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadCourseMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string }>('*/api/v1/courses/:courseId', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1043,8 +1048,8 @@ export const getReadCourseMockHandler422 = (overrideResponse?: HTTPValidationErr
   }, options)
 }
 
-export const getAddMemberMockHandler = (overrideResponse?: MemberPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<MemberPublic> | MemberPublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses/:courseId/members', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAddMemberMockHandler = (overrideResponse?: MemberPublic | ((info: Parameters<HttpResponseResolver<{ courseId: string }, MemberCreate>>[0]) => Promise<MemberPublic> | MemberPublic), options?: RequestHandlerOptions) => {
+  return http.post<{ courseId: string }, MemberCreate>('*/api/v1/courses/:courseId/members', async (info: Parameters<HttpResponseResolver<{ courseId: string }, MemberCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1056,8 +1061,8 @@ export const getAddMemberMockHandler = (overrideResponse?: MemberPublic | ((info
 }
 
 
-export const getAddMemberMockHandler201 = (overrideResponse?: MemberPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<MemberPublic> | MemberPublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses/:courseId/members', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAddMemberMockHandler201 = (overrideResponse?: MemberPublic | ((info: Parameters<HttpResponseResolver<{ courseId: string }, MemberCreate>>[0]) => Promise<MemberPublic> | MemberPublic), options?: RequestHandlerOptions) => {
+  return http.post<{ courseId: string }, MemberCreate>('*/api/v1/courses/:courseId/members', async (info: Parameters<HttpResponseResolver<{ courseId: string }, MemberCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1069,8 +1074,8 @@ export const getAddMemberMockHandler201 = (overrideResponse?: MemberPublic | ((i
 }
 
 
-export const getAddMemberMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses/:courseId/members', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAddMemberMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }, MemberCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ courseId: string }, MemberCreate>('*/api/v1/courses/:courseId/members', async (info: Parameters<HttpResponseResolver<{ courseId: string }, MemberCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1082,8 +1087,8 @@ export const getAddMemberMockHandler401 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getAddMemberMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses/:courseId/members', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAddMemberMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }, MemberCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ courseId: string }, MemberCreate>('*/api/v1/courses/:courseId/members', async (info: Parameters<HttpResponseResolver<{ courseId: string }, MemberCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1095,8 +1100,8 @@ export const getAddMemberMockHandler403 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getAddMemberMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses/:courseId/members', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAddMemberMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }, MemberCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ courseId: string }, MemberCreate>('*/api/v1/courses/:courseId/members', async (info: Parameters<HttpResponseResolver<{ courseId: string }, MemberCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1108,8 +1113,8 @@ export const getAddMemberMockHandler404 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getAddMemberMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses/:courseId/members', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAddMemberMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }, MemberCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ courseId: string }, MemberCreate>('*/api/v1/courses/:courseId/members', async (info: Parameters<HttpResponseResolver<{ courseId: string }, MemberCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1121,8 +1126,8 @@ export const getAddMemberMockHandler409 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getAddMemberMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses/:courseId/members', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAddMemberMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ courseId: string }, MemberCreate>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.post<{ courseId: string }, MemberCreate>('*/api/v1/courses/:courseId/members', async (info: Parameters<HttpResponseResolver<{ courseId: string }, MemberCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1133,8 +1138,8 @@ export const getAddMemberMockHandler422 = (overrideResponse?: HTTPValidationErro
   }, options)
 }
 
-export const getReadMemberMockHandler = (overrideResponse?: MemberPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MemberPublic> | MemberPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadMemberMockHandler = (overrideResponse?: MemberPublic | ((info: Parameters<HttpResponseResolver<{ courseId: string; memberId: string }>>[0]) => Promise<MemberPublic> | MemberPublic), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string; memberId: string }>('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<HttpResponseResolver<{ courseId: string; memberId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1146,8 +1151,8 @@ export const getReadMemberMockHandler = (overrideResponse?: MemberPublic | ((inf
 }
 
 
-export const getReadMemberMockHandler200 = (overrideResponse?: MemberPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MemberPublic> | MemberPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadMemberMockHandler200 = (overrideResponse?: MemberPublic | ((info: Parameters<HttpResponseResolver<{ courseId: string; memberId: string }>>[0]) => Promise<MemberPublic> | MemberPublic), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string; memberId: string }>('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<HttpResponseResolver<{ courseId: string; memberId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1159,8 +1164,8 @@ export const getReadMemberMockHandler200 = (overrideResponse?: MemberPublic | ((
 }
 
 
-export const getReadMemberMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadMemberMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string; memberId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string; memberId: string }>('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<HttpResponseResolver<{ courseId: string; memberId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1172,8 +1177,8 @@ export const getReadMemberMockHandler401 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getReadMemberMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadMemberMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string; memberId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string; memberId: string }>('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<HttpResponseResolver<{ courseId: string; memberId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1185,8 +1190,8 @@ export const getReadMemberMockHandler403 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getReadMemberMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadMemberMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string; memberId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string; memberId: string }>('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<HttpResponseResolver<{ courseId: string; memberId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1198,8 +1203,8 @@ export const getReadMemberMockHandler404 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getReadMemberMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadMemberMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ courseId: string; memberId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string; memberId: string }>('*/api/v1/courses/:courseId/members/:memberId', async (info: Parameters<HttpResponseResolver<{ courseId: string; memberId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1210,8 +1215,8 @@ export const getReadMemberMockHandler422 = (overrideResponse?: HTTPValidationErr
   }, options)
 }
 
-export const getListQueuesMockHandler = (overrideResponse?: QueuesPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<QueuesPublic> | QueuesPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/queues', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListQueuesMockHandler = (overrideResponse?: QueuesPublic | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<QueuesPublic> | QueuesPublic), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string }>('*/api/v1/courses/:courseId/queues', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1223,8 +1228,8 @@ export const getListQueuesMockHandler = (overrideResponse?: QueuesPublic | ((inf
 }
 
 
-export const getListQueuesMockHandler200 = (overrideResponse?: QueuesPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<QueuesPublic> | QueuesPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/queues', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListQueuesMockHandler200 = (overrideResponse?: QueuesPublic | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<QueuesPublic> | QueuesPublic), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string }>('*/api/v1/courses/:courseId/queues', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1236,8 +1241,8 @@ export const getListQueuesMockHandler200 = (overrideResponse?: QueuesPublic | ((
 }
 
 
-export const getListQueuesMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/queues', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListQueuesMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string }>('*/api/v1/courses/:courseId/queues', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1249,8 +1254,8 @@ export const getListQueuesMockHandler401 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getListQueuesMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/queues', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListQueuesMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string }>('*/api/v1/courses/:courseId/queues', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1262,8 +1267,8 @@ export const getListQueuesMockHandler403 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getListQueuesMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/queues', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListQueuesMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string }>('*/api/v1/courses/:courseId/queues', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1275,8 +1280,8 @@ export const getListQueuesMockHandler404 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getListQueuesMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/courses/:courseId/queues', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListQueuesMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.get<{ courseId: string }>('*/api/v1/courses/:courseId/queues', async (info: Parameters<HttpResponseResolver<{ courseId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1287,8 +1292,8 @@ export const getListQueuesMockHandler422 = (overrideResponse?: HTTPValidationErr
   }, options)
 }
 
-export const getCreateQueueMockHandler = (overrideResponse?: QueuePublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<QueuePublic> | QueuePublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses/:courseId/queues', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateQueueMockHandler = (overrideResponse?: QueuePublic | ((info: Parameters<HttpResponseResolver<{ courseId: string }, QueueCreate>>[0]) => Promise<QueuePublic> | QueuePublic), options?: RequestHandlerOptions) => {
+  return http.post<{ courseId: string }, QueueCreate>('*/api/v1/courses/:courseId/queues', async (info: Parameters<HttpResponseResolver<{ courseId: string }, QueueCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1300,8 +1305,8 @@ export const getCreateQueueMockHandler = (overrideResponse?: QueuePublic | ((inf
 }
 
 
-export const getCreateQueueMockHandler201 = (overrideResponse?: QueuePublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<QueuePublic> | QueuePublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses/:courseId/queues', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateQueueMockHandler201 = (overrideResponse?: QueuePublic | ((info: Parameters<HttpResponseResolver<{ courseId: string }, QueueCreate>>[0]) => Promise<QueuePublic> | QueuePublic), options?: RequestHandlerOptions) => {
+  return http.post<{ courseId: string }, QueueCreate>('*/api/v1/courses/:courseId/queues', async (info: Parameters<HttpResponseResolver<{ courseId: string }, QueueCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1313,8 +1318,8 @@ export const getCreateQueueMockHandler201 = (overrideResponse?: QueuePublic | ((
 }
 
 
-export const getCreateQueueMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses/:courseId/queues', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateQueueMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }, QueueCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ courseId: string }, QueueCreate>('*/api/v1/courses/:courseId/queues', async (info: Parameters<HttpResponseResolver<{ courseId: string }, QueueCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1326,8 +1331,8 @@ export const getCreateQueueMockHandler401 = (overrideResponse?: HTTPError | ((in
 }
 
 
-export const getCreateQueueMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses/:courseId/queues', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateQueueMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }, QueueCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ courseId: string }, QueueCreate>('*/api/v1/courses/:courseId/queues', async (info: Parameters<HttpResponseResolver<{ courseId: string }, QueueCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1339,8 +1344,8 @@ export const getCreateQueueMockHandler403 = (overrideResponse?: HTTPError | ((in
 }
 
 
-export const getCreateQueueMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses/:courseId/queues', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateQueueMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }, QueueCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ courseId: string }, QueueCreate>('*/api/v1/courses/:courseId/queues', async (info: Parameters<HttpResponseResolver<{ courseId: string }, QueueCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1352,8 +1357,8 @@ export const getCreateQueueMockHandler404 = (overrideResponse?: HTTPError | ((in
 }
 
 
-export const getCreateQueueMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses/:courseId/queues', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateQueueMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ courseId: string }, QueueCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ courseId: string }, QueueCreate>('*/api/v1/courses/:courseId/queues', async (info: Parameters<HttpResponseResolver<{ courseId: string }, QueueCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1365,8 +1370,8 @@ export const getCreateQueueMockHandler409 = (overrideResponse?: HTTPError | ((in
 }
 
 
-export const getCreateQueueMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/courses/:courseId/queues', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateQueueMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ courseId: string }, QueueCreate>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.post<{ courseId: string }, QueueCreate>('*/api/v1/courses/:courseId/queues', async (info: Parameters<HttpResponseResolver<{ courseId: string }, QueueCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1377,8 +1382,8 @@ export const getCreateQueueMockHandler422 = (overrideResponse?: HTTPValidationEr
   }, options)
 }
 
-export const getReadEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.get<{ entryId: string }>('*/api/v1/entries/:entryId', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1390,8 +1395,8 @@ export const getReadEntryMockHandler = (overrideResponse?: EntryPublic | ((info:
 }
 
 
-export const getReadEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.get<{ entryId: string }>('*/api/v1/entries/:entryId', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1403,8 +1408,8 @@ export const getReadEntryMockHandler200 = (overrideResponse?: EntryPublic | ((in
 }
 
 
-export const getReadEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ entryId: string }>('*/api/v1/entries/:entryId', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1416,8 +1421,8 @@ export const getReadEntryMockHandler401 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getReadEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ entryId: string }>('*/api/v1/entries/:entryId', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1429,8 +1434,8 @@ export const getReadEntryMockHandler403 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getReadEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ entryId: string }>('*/api/v1/entries/:entryId', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1442,8 +1447,8 @@ export const getReadEntryMockHandler404 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getReadEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.get<{ entryId: string }>('*/api/v1/entries/:entryId', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1454,8 +1459,8 @@ export const getReadEntryMockHandler422 = (overrideResponse?: HTTPValidationErro
   }, options)
 }
 
-export const getEditEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getEditEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }, EntryUpdate>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.patch<{ entryId: string }, EntryUpdate>('*/api/v1/entries/:entryId', async (info: Parameters<HttpResponseResolver<{ entryId: string }, EntryUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1467,8 +1472,8 @@ export const getEditEntryMockHandler = (overrideResponse?: EntryPublic | ((info:
 }
 
 
-export const getEditEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getEditEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }, EntryUpdate>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.patch<{ entryId: string }, EntryUpdate>('*/api/v1/entries/:entryId', async (info: Parameters<HttpResponseResolver<{ entryId: string }, EntryUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1480,8 +1485,8 @@ export const getEditEntryMockHandler200 = (overrideResponse?: EntryPublic | ((in
 }
 
 
-export const getEditEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getEditEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }, EntryUpdate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.patch<{ entryId: string }, EntryUpdate>('*/api/v1/entries/:entryId', async (info: Parameters<HttpResponseResolver<{ entryId: string }, EntryUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1493,8 +1498,8 @@ export const getEditEntryMockHandler401 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getEditEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getEditEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }, EntryUpdate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.patch<{ entryId: string }, EntryUpdate>('*/api/v1/entries/:entryId', async (info: Parameters<HttpResponseResolver<{ entryId: string }, EntryUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1506,8 +1511,8 @@ export const getEditEntryMockHandler403 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getEditEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getEditEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }, EntryUpdate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.patch<{ entryId: string }, EntryUpdate>('*/api/v1/entries/:entryId', async (info: Parameters<HttpResponseResolver<{ entryId: string }, EntryUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1519,8 +1524,8 @@ export const getEditEntryMockHandler404 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getEditEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getEditEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }, EntryUpdate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.patch<{ entryId: string }, EntryUpdate>('*/api/v1/entries/:entryId', async (info: Parameters<HttpResponseResolver<{ entryId: string }, EntryUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1532,8 +1537,8 @@ export const getEditEntryMockHandler409 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getEditEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/entries/:entryId', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getEditEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ entryId: string }, EntryUpdate>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.patch<{ entryId: string }, EntryUpdate>('*/api/v1/entries/:entryId', async (info: Parameters<HttpResponseResolver<{ entryId: string }, EntryUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1544,8 +1549,8 @@ export const getEditEntryMockHandler422 = (overrideResponse?: HTTPValidationErro
   }, options)
 }
 
-export const getCloseEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/close', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCloseEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }, ClosureCreate>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }, ClosureCreate>('*/api/v1/entries/:entryId/close', async (info: Parameters<HttpResponseResolver<{ entryId: string }, ClosureCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1557,8 +1562,8 @@ export const getCloseEntryMockHandler = (overrideResponse?: EntryPublic | ((info
 }
 
 
-export const getCloseEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/close', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCloseEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }, ClosureCreate>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }, ClosureCreate>('*/api/v1/entries/:entryId/close', async (info: Parameters<HttpResponseResolver<{ entryId: string }, ClosureCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1570,8 +1575,8 @@ export const getCloseEntryMockHandler200 = (overrideResponse?: EntryPublic | ((i
 }
 
 
-export const getCloseEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/close', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCloseEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }, ClosureCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }, ClosureCreate>('*/api/v1/entries/:entryId/close', async (info: Parameters<HttpResponseResolver<{ entryId: string }, ClosureCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1583,8 +1588,8 @@ export const getCloseEntryMockHandler401 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getCloseEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/close', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCloseEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }, ClosureCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }, ClosureCreate>('*/api/v1/entries/:entryId/close', async (info: Parameters<HttpResponseResolver<{ entryId: string }, ClosureCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1596,8 +1601,8 @@ export const getCloseEntryMockHandler403 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getCloseEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/close', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCloseEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }, ClosureCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }, ClosureCreate>('*/api/v1/entries/:entryId/close', async (info: Parameters<HttpResponseResolver<{ entryId: string }, ClosureCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1609,8 +1614,8 @@ export const getCloseEntryMockHandler404 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getCloseEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/close', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCloseEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }, ClosureCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }, ClosureCreate>('*/api/v1/entries/:entryId/close', async (info: Parameters<HttpResponseResolver<{ entryId: string }, ClosureCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1622,8 +1627,8 @@ export const getCloseEntryMockHandler409 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getCloseEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/close', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCloseEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ entryId: string }, ClosureCreate>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }, ClosureCreate>('*/api/v1/entries/:entryId/close', async (info: Parameters<HttpResponseResolver<{ entryId: string }, ClosureCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1634,8 +1639,8 @@ export const getCloseEntryMockHandler422 = (overrideResponse?: HTTPValidationErr
   }, options)
 }
 
-export const getListEntryEventsMockHandler = (overrideResponse?: EntryEventsPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<EntryEventsPublic> | EntryEventsPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/entries/:entryId/events', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListEntryEventsMockHandler = (overrideResponse?: EntryEventsPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<EntryEventsPublic> | EntryEventsPublic), options?: RequestHandlerOptions) => {
+  return http.get<{ entryId: string }>('*/api/v1/entries/:entryId/events', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1647,8 +1652,8 @@ export const getListEntryEventsMockHandler = (overrideResponse?: EntryEventsPubl
 }
 
 
-export const getListEntryEventsMockHandler200 = (overrideResponse?: EntryEventsPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<EntryEventsPublic> | EntryEventsPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/entries/:entryId/events', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListEntryEventsMockHandler200 = (overrideResponse?: EntryEventsPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<EntryEventsPublic> | EntryEventsPublic), options?: RequestHandlerOptions) => {
+  return http.get<{ entryId: string }>('*/api/v1/entries/:entryId/events', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1660,8 +1665,8 @@ export const getListEntryEventsMockHandler200 = (overrideResponse?: EntryEventsP
 }
 
 
-export const getListEntryEventsMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/entries/:entryId/events', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListEntryEventsMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ entryId: string }>('*/api/v1/entries/:entryId/events', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1673,8 +1678,8 @@ export const getListEntryEventsMockHandler401 = (overrideResponse?: HTTPError | 
 }
 
 
-export const getListEntryEventsMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/entries/:entryId/events', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListEntryEventsMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ entryId: string }>('*/api/v1/entries/:entryId/events', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1686,8 +1691,8 @@ export const getListEntryEventsMockHandler403 = (overrideResponse?: HTTPError | 
 }
 
 
-export const getListEntryEventsMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/entries/:entryId/events', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListEntryEventsMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ entryId: string }>('*/api/v1/entries/:entryId/events', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1699,8 +1704,8 @@ export const getListEntryEventsMockHandler404 = (overrideResponse?: HTTPError | 
 }
 
 
-export const getListEntryEventsMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/entries/:entryId/events', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListEntryEventsMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.get<{ entryId: string }>('*/api/v1/entries/:entryId/events', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1711,8 +1716,8 @@ export const getListEntryEventsMockHandler422 = (overrideResponse?: HTTPValidati
   }, options)
 }
 
-export const getHandOffEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getHandOffEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }, HandOffCreate>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }, HandOffCreate>('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<HttpResponseResolver<{ entryId: string }, HandOffCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1724,8 +1729,8 @@ export const getHandOffEntryMockHandler = (overrideResponse?: EntryPublic | ((in
 }
 
 
-export const getHandOffEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getHandOffEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }, HandOffCreate>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }, HandOffCreate>('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<HttpResponseResolver<{ entryId: string }, HandOffCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1737,8 +1742,8 @@ export const getHandOffEntryMockHandler200 = (overrideResponse?: EntryPublic | (
 }
 
 
-export const getHandOffEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getHandOffEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }, HandOffCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }, HandOffCreate>('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<HttpResponseResolver<{ entryId: string }, HandOffCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1750,8 +1755,8 @@ export const getHandOffEntryMockHandler401 = (overrideResponse?: HTTPError | ((i
 }
 
 
-export const getHandOffEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getHandOffEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }, HandOffCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }, HandOffCreate>('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<HttpResponseResolver<{ entryId: string }, HandOffCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1763,8 +1768,8 @@ export const getHandOffEntryMockHandler403 = (overrideResponse?: HTTPError | ((i
 }
 
 
-export const getHandOffEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getHandOffEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }, HandOffCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }, HandOffCreate>('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<HttpResponseResolver<{ entryId: string }, HandOffCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1776,8 +1781,8 @@ export const getHandOffEntryMockHandler404 = (overrideResponse?: HTTPError | ((i
 }
 
 
-export const getHandOffEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getHandOffEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }, HandOffCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }, HandOffCreate>('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<HttpResponseResolver<{ entryId: string }, HandOffCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1789,8 +1794,8 @@ export const getHandOffEntryMockHandler409 = (overrideResponse?: HTTPError | ((i
 }
 
 
-export const getHandOffEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getHandOffEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ entryId: string }, HandOffCreate>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }, HandOffCreate>('*/api/v1/entries/:entryId/hand-off', async (info: Parameters<HttpResponseResolver<{ entryId: string }, HandOffCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1801,8 +1806,8 @@ export const getHandOffEntryMockHandler422 = (overrideResponse?: HTTPValidationE
   }, options)
 }
 
-export const getStopHelpMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getStopHelpMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.delete<{ entryId: string }>('*/api/v1/entries/:entryId/help', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1814,8 +1819,8 @@ export const getStopHelpMockHandler = (overrideResponse?: EntryPublic | ((info: 
 }
 
 
-export const getStopHelpMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getStopHelpMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.delete<{ entryId: string }>('*/api/v1/entries/:entryId/help', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1827,8 +1832,8 @@ export const getStopHelpMockHandler200 = (overrideResponse?: EntryPublic | ((inf
 }
 
 
-export const getStopHelpMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getStopHelpMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ entryId: string }>('*/api/v1/entries/:entryId/help', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1840,8 +1845,8 @@ export const getStopHelpMockHandler401 = (overrideResponse?: HTTPError | ((info:
 }
 
 
-export const getStopHelpMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getStopHelpMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ entryId: string }>('*/api/v1/entries/:entryId/help', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1853,8 +1858,8 @@ export const getStopHelpMockHandler403 = (overrideResponse?: HTTPError | ((info:
 }
 
 
-export const getStopHelpMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getStopHelpMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ entryId: string }>('*/api/v1/entries/:entryId/help', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1866,8 +1871,8 @@ export const getStopHelpMockHandler404 = (overrideResponse?: HTTPError | ((info:
 }
 
 
-export const getStopHelpMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getStopHelpMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ entryId: string }>('*/api/v1/entries/:entryId/help', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1879,8 +1884,8 @@ export const getStopHelpMockHandler409 = (overrideResponse?: HTTPError | ((info:
 }
 
 
-export const getStopHelpMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getStopHelpMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.delete<{ entryId: string }>('*/api/v1/entries/:entryId/help', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1891,8 +1896,8 @@ export const getStopHelpMockHandler422 = (overrideResponse?: HTTPValidationError
   }, options)
 }
 
-export const getStartHelpMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getStartHelpMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }>('*/api/v1/entries/:entryId/help', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1904,8 +1909,8 @@ export const getStartHelpMockHandler = (overrideResponse?: EntryPublic | ((info:
 }
 
 
-export const getStartHelpMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getStartHelpMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }>('*/api/v1/entries/:entryId/help', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1917,8 +1922,8 @@ export const getStartHelpMockHandler200 = (overrideResponse?: EntryPublic | ((in
 }
 
 
-export const getStartHelpMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getStartHelpMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }>('*/api/v1/entries/:entryId/help', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1930,8 +1935,8 @@ export const getStartHelpMockHandler401 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getStartHelpMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getStartHelpMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }>('*/api/v1/entries/:entryId/help', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1943,8 +1948,8 @@ export const getStartHelpMockHandler403 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getStartHelpMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getStartHelpMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }>('*/api/v1/entries/:entryId/help', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1956,8 +1961,8 @@ export const getStartHelpMockHandler404 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getStartHelpMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getStartHelpMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }>('*/api/v1/entries/:entryId/help', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1969,8 +1974,8 @@ export const getStartHelpMockHandler409 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getStartHelpMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/help', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getStartHelpMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }>('*/api/v1/entries/:entryId/help', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1981,8 +1986,8 @@ export const getStartHelpMockHandler422 = (overrideResponse?: HTTPValidationErro
   }, options)
 }
 
-export const getLeaveEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/leave', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLeaveEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }>('*/api/v1/entries/:entryId/leave', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -1994,8 +1999,8 @@ export const getLeaveEntryMockHandler = (overrideResponse?: EntryPublic | ((info
 }
 
 
-export const getLeaveEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/leave', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLeaveEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }>('*/api/v1/entries/:entryId/leave', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2007,8 +2012,8 @@ export const getLeaveEntryMockHandler200 = (overrideResponse?: EntryPublic | ((i
 }
 
 
-export const getLeaveEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/leave', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLeaveEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }>('*/api/v1/entries/:entryId/leave', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2020,8 +2025,8 @@ export const getLeaveEntryMockHandler401 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getLeaveEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/leave', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLeaveEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }>('*/api/v1/entries/:entryId/leave', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2033,8 +2038,8 @@ export const getLeaveEntryMockHandler403 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getLeaveEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/leave', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLeaveEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }>('*/api/v1/entries/:entryId/leave', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2046,8 +2051,8 @@ export const getLeaveEntryMockHandler404 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getLeaveEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/leave', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLeaveEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }>('*/api/v1/entries/:entryId/leave', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2059,8 +2064,8 @@ export const getLeaveEntryMockHandler409 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getLeaveEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/entries/:entryId/leave', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLeaveEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.post<{ entryId: string }>('*/api/v1/entries/:entryId/leave', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2071,8 +2076,8 @@ export const getLeaveEntryMockHandler422 = (overrideResponse?: HTTPValidationErr
   }, options)
 }
 
-export const getUnpinEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getUnpinEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.delete<{ entryId: string }>('*/api/v1/entries/:entryId/pin', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2084,8 +2089,8 @@ export const getUnpinEntryMockHandler = (overrideResponse?: EntryPublic | ((info
 }
 
 
-export const getUnpinEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getUnpinEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.delete<{ entryId: string }>('*/api/v1/entries/:entryId/pin', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2097,8 +2102,8 @@ export const getUnpinEntryMockHandler200 = (overrideResponse?: EntryPublic | ((i
 }
 
 
-export const getUnpinEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getUnpinEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ entryId: string }>('*/api/v1/entries/:entryId/pin', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2110,8 +2115,8 @@ export const getUnpinEntryMockHandler401 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getUnpinEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getUnpinEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ entryId: string }>('*/api/v1/entries/:entryId/pin', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2123,8 +2128,8 @@ export const getUnpinEntryMockHandler403 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getUnpinEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getUnpinEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ entryId: string }>('*/api/v1/entries/:entryId/pin', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2136,8 +2141,8 @@ export const getUnpinEntryMockHandler404 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getUnpinEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getUnpinEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ entryId: string }>('*/api/v1/entries/:entryId/pin', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2149,8 +2154,8 @@ export const getUnpinEntryMockHandler409 = (overrideResponse?: HTTPError | ((inf
 }
 
 
-export const getUnpinEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getUnpinEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.delete<{ entryId: string }>('*/api/v1/entries/:entryId/pin', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2161,8 +2166,8 @@ export const getUnpinEntryMockHandler422 = (overrideResponse?: HTTPValidationErr
   }, options)
 }
 
-export const getPinEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getPinEntryMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.put<{ entryId: string }>('*/api/v1/entries/:entryId/pin', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2174,8 +2179,8 @@ export const getPinEntryMockHandler = (overrideResponse?: EntryPublic | ((info: 
 }
 
 
-export const getPinEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getPinEntryMockHandler200 = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.put<{ entryId: string }>('*/api/v1/entries/:entryId/pin', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2187,8 +2192,8 @@ export const getPinEntryMockHandler200 = (overrideResponse?: EntryPublic | ((inf
 }
 
 
-export const getPinEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getPinEntryMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put<{ entryId: string }>('*/api/v1/entries/:entryId/pin', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2200,8 +2205,8 @@ export const getPinEntryMockHandler401 = (overrideResponse?: HTTPError | ((info:
 }
 
 
-export const getPinEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getPinEntryMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put<{ entryId: string }>('*/api/v1/entries/:entryId/pin', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2213,8 +2218,8 @@ export const getPinEntryMockHandler403 = (overrideResponse?: HTTPError | ((info:
 }
 
 
-export const getPinEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getPinEntryMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put<{ entryId: string }>('*/api/v1/entries/:entryId/pin', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2226,8 +2231,8 @@ export const getPinEntryMockHandler404 = (overrideResponse?: HTTPError | ((info:
 }
 
 
-export const getPinEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getPinEntryMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put<{ entryId: string }>('*/api/v1/entries/:entryId/pin', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2239,8 +2244,8 @@ export const getPinEntryMockHandler409 = (overrideResponse?: HTTPError | ((info:
 }
 
 
-export const getPinEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/entries/:entryId/pin', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getPinEntryMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.put<{ entryId: string }>('*/api/v1/entries/:entryId/pin', async (info: Parameters<HttpResponseResolver<{ entryId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2251,8 +2256,8 @@ export const getPinEntryMockHandler422 = (overrideResponse?: HTTPValidationError
   }, options)
 }
 
-export const getHealthMockHandler = (overrideResponse?: HealthPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HealthPublic> | HealthPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/health', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getHealthMockHandler = (overrideResponse?: HealthPublic | ((info: Parameters<HttpResponseResolver>[0]) => Promise<HealthPublic> | HealthPublic), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/health', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2264,8 +2269,8 @@ export const getHealthMockHandler = (overrideResponse?: HealthPublic | ((info: P
 }
 
 
-export const getHealthMockHandler200 = (overrideResponse?: HealthPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HealthPublic> | HealthPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/health', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getHealthMockHandler200 = (overrideResponse?: HealthPublic | ((info: Parameters<HttpResponseResolver>[0]) => Promise<HealthPublic> | HealthPublic), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/health', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2276,8 +2281,8 @@ export const getHealthMockHandler200 = (overrideResponse?: HealthPublic | ((info
   }, options)
 }
 
-export const getHealthDbMockHandler = (overrideResponse?: DatabaseHealthPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<DatabaseHealthPublic> | DatabaseHealthPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/health/db', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getHealthDbMockHandler = (overrideResponse?: DatabaseHealthPublic | ((info: Parameters<HttpResponseResolver>[0]) => Promise<DatabaseHealthPublic> | DatabaseHealthPublic), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/health/db', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2289,8 +2294,8 @@ export const getHealthDbMockHandler = (overrideResponse?: DatabaseHealthPublic |
 }
 
 
-export const getHealthDbMockHandler200 = (overrideResponse?: DatabaseHealthPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<DatabaseHealthPublic> | DatabaseHealthPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/health/db', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getHealthDbMockHandler200 = (overrideResponse?: DatabaseHealthPublic | ((info: Parameters<HttpResponseResolver>[0]) => Promise<DatabaseHealthPublic> | DatabaseHealthPublic), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/health/db', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2301,8 +2306,8 @@ export const getHealthDbMockHandler200 = (overrideResponse?: DatabaseHealthPubli
   }, options)
 }
 
-export const getDeleteQueueMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/queues/:queueId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ queueId: string }>('*/api/v1/queues/:queueId', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -2312,8 +2317,8 @@ export const getDeleteQueueMockHandler = (overrideResponse?: void | ((info: Para
 }
 
 
-export const getDeleteQueueMockHandler204 = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/queues/:queueId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueMockHandler204 = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ queueId: string }>('*/api/v1/queues/:queueId', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -2323,8 +2328,8 @@ export const getDeleteQueueMockHandler204 = (overrideResponse?: void | ((info: P
 }
 
 
-export const getDeleteQueueMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/queues/:queueId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ queueId: string }>('*/api/v1/queues/:queueId', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2336,8 +2341,8 @@ export const getDeleteQueueMockHandler401 = (overrideResponse?: HTTPError | ((in
 }
 
 
-export const getDeleteQueueMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/queues/:queueId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ queueId: string }>('*/api/v1/queues/:queueId', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2349,8 +2354,8 @@ export const getDeleteQueueMockHandler403 = (overrideResponse?: HTTPError | ((in
 }
 
 
-export const getDeleteQueueMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/queues/:queueId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ queueId: string }>('*/api/v1/queues/:queueId', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2362,8 +2367,8 @@ export const getDeleteQueueMockHandler404 = (overrideResponse?: HTTPError | ((in
 }
 
 
-export const getDeleteQueueMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/queues/:queueId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.delete<{ queueId: string }>('*/api/v1/queues/:queueId', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2374,8 +2379,8 @@ export const getDeleteQueueMockHandler422 = (overrideResponse?: HTTPValidationEr
   }, options)
 }
 
-export const getReadQueueMockHandler = (overrideResponse?: QueueForRolePublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<QueueForRolePublic> | QueueForRolePublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueMockHandler = (overrideResponse?: QueueForRolePublic | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<QueueForRolePublic> | QueueForRolePublic), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2387,8 +2392,8 @@ export const getReadQueueMockHandler = (overrideResponse?: QueueForRolePublic | 
 }
 
 
-export const getReadQueueMockHandler200 = (overrideResponse?: QueueForRolePublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<QueueForRolePublic> | QueueForRolePublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueMockHandler200 = (overrideResponse?: QueueForRolePublic | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<QueueForRolePublic> | QueueForRolePublic), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2400,8 +2405,8 @@ export const getReadQueueMockHandler200 = (overrideResponse?: QueueForRolePublic
 }
 
 
-export const getReadQueueMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2413,8 +2418,8 @@ export const getReadQueueMockHandler401 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getReadQueueMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2426,8 +2431,8 @@ export const getReadQueueMockHandler403 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getReadQueueMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2439,8 +2444,8 @@ export const getReadQueueMockHandler404 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getReadQueueMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2451,8 +2456,8 @@ export const getReadQueueMockHandler422 = (overrideResponse?: HTTPValidationErro
   }, options)
 }
 
-export const getDeleteQueueCalendarMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueCalendarMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ queueId: string }>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -2462,8 +2467,8 @@ export const getDeleteQueueCalendarMockHandler = (overrideResponse?: void | ((in
 }
 
 
-export const getDeleteQueueCalendarMockHandler204 = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueCalendarMockHandler204 = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ queueId: string }>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -2473,8 +2478,8 @@ export const getDeleteQueueCalendarMockHandler204 = (overrideResponse?: void | (
 }
 
 
-export const getDeleteQueueCalendarMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueCalendarMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ queueId: string }>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2486,8 +2491,8 @@ export const getDeleteQueueCalendarMockHandler401 = (overrideResponse?: HTTPErro
 }
 
 
-export const getDeleteQueueCalendarMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueCalendarMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ queueId: string }>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2499,8 +2504,8 @@ export const getDeleteQueueCalendarMockHandler403 = (overrideResponse?: HTTPErro
 }
 
 
-export const getDeleteQueueCalendarMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueCalendarMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ queueId: string }>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2512,8 +2517,8 @@ export const getDeleteQueueCalendarMockHandler404 = (overrideResponse?: HTTPErro
 }
 
 
-export const getDeleteQueueCalendarMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueCalendarMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.delete<{ queueId: string }>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2524,8 +2529,8 @@ export const getDeleteQueueCalendarMockHandler422 = (overrideResponse?: HTTPVali
   }, options)
 }
 
-export const getReadQueueCalendarMockHandler = (overrideResponse?: QueueCalendarPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<QueueCalendarPublic> | QueueCalendarPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueCalendarMockHandler = (overrideResponse?: QueueCalendarPublic | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<QueueCalendarPublic> | QueueCalendarPublic), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2537,8 +2542,8 @@ export const getReadQueueCalendarMockHandler = (overrideResponse?: QueueCalendar
 }
 
 
-export const getReadQueueCalendarMockHandler200 = (overrideResponse?: QueueCalendarPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<QueueCalendarPublic> | QueueCalendarPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueCalendarMockHandler200 = (overrideResponse?: QueueCalendarPublic | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<QueueCalendarPublic> | QueueCalendarPublic), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2550,8 +2555,8 @@ export const getReadQueueCalendarMockHandler200 = (overrideResponse?: QueueCalen
 }
 
 
-export const getReadQueueCalendarMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueCalendarMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2563,8 +2568,8 @@ export const getReadQueueCalendarMockHandler401 = (overrideResponse?: HTTPError 
 }
 
 
-export const getReadQueueCalendarMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueCalendarMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2576,8 +2581,8 @@ export const getReadQueueCalendarMockHandler403 = (overrideResponse?: HTTPError 
 }
 
 
-export const getReadQueueCalendarMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueCalendarMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2589,8 +2594,8 @@ export const getReadQueueCalendarMockHandler404 = (overrideResponse?: HTTPError 
 }
 
 
-export const getReadQueueCalendarMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueCalendarMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2601,8 +2606,8 @@ export const getReadQueueCalendarMockHandler422 = (overrideResponse?: HTTPValida
   }, options)
 }
 
-export const getUpdateQueueCalendarMockHandler = (overrideResponse?: QueueCalendarPublic | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<QueueCalendarPublic> | QueueCalendarPublic), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getUpdateQueueCalendarMockHandler = (overrideResponse?: QueueCalendarPublic | ((info: Parameters<HttpResponseResolver<{ queueId: string }, QueueCalendarUpdate>>[0]) => Promise<QueueCalendarPublic> | QueueCalendarPublic), options?: RequestHandlerOptions) => {
+  return http.put<{ queueId: string }, QueueCalendarUpdate>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }, QueueCalendarUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2614,8 +2619,8 @@ export const getUpdateQueueCalendarMockHandler = (overrideResponse?: QueueCalend
 }
 
 
-export const getUpdateQueueCalendarMockHandler200 = (overrideResponse?: QueueCalendarPublic | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<QueueCalendarPublic> | QueueCalendarPublic), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getUpdateQueueCalendarMockHandler200 = (overrideResponse?: QueueCalendarPublic | ((info: Parameters<HttpResponseResolver<{ queueId: string }, QueueCalendarUpdate>>[0]) => Promise<QueueCalendarPublic> | QueueCalendarPublic), options?: RequestHandlerOptions) => {
+  return http.put<{ queueId: string }, QueueCalendarUpdate>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }, QueueCalendarUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2627,8 +2632,8 @@ export const getUpdateQueueCalendarMockHandler200 = (overrideResponse?: QueueCal
 }
 
 
-export const getUpdateQueueCalendarMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getUpdateQueueCalendarMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }, QueueCalendarUpdate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put<{ queueId: string }, QueueCalendarUpdate>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }, QueueCalendarUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2640,8 +2645,8 @@ export const getUpdateQueueCalendarMockHandler401 = (overrideResponse?: HTTPErro
 }
 
 
-export const getUpdateQueueCalendarMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getUpdateQueueCalendarMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }, QueueCalendarUpdate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put<{ queueId: string }, QueueCalendarUpdate>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }, QueueCalendarUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2653,8 +2658,8 @@ export const getUpdateQueueCalendarMockHandler403 = (overrideResponse?: HTTPErro
 }
 
 
-export const getUpdateQueueCalendarMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getUpdateQueueCalendarMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }, QueueCalendarUpdate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put<{ queueId: string }, QueueCalendarUpdate>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }, QueueCalendarUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2666,8 +2671,8 @@ export const getUpdateQueueCalendarMockHandler404 = (overrideResponse?: HTTPErro
 }
 
 
-export const getUpdateQueueCalendarMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getUpdateQueueCalendarMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }, QueueCalendarUpdate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put<{ queueId: string }, QueueCalendarUpdate>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }, QueueCalendarUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2679,8 +2684,8 @@ export const getUpdateQueueCalendarMockHandler409 = (overrideResponse?: HTTPErro
 }
 
 
-export const getUpdateQueueCalendarMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getUpdateQueueCalendarMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ queueId: string }, QueueCalendarUpdate>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.put<{ queueId: string }, QueueCalendarUpdate>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }, QueueCalendarUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2692,8 +2697,8 @@ export const getUpdateQueueCalendarMockHandler422 = (overrideResponse?: HTTPVali
 }
 
 
-export const getUpdateQueueCalendarMockHandler502 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/queues/:queueId/calendar', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getUpdateQueueCalendarMockHandler502 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }, QueueCalendarUpdate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put<{ queueId: string }, QueueCalendarUpdate>('*/api/v1/queues/:queueId/calendar', async (info: Parameters<HttpResponseResolver<{ queueId: string }, QueueCalendarUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2704,8 +2709,8 @@ export const getUpdateQueueCalendarMockHandler502 = (overrideResponse?: HTTPErro
   }, options)
 }
 
-export const getSyncQueueCalendarMockHandler = (overrideResponse?: QueueCalendarPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<QueueCalendarPublic> | QueueCalendarPublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/calendar/sync', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getSyncQueueCalendarMockHandler = (overrideResponse?: QueueCalendarPublic | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<QueueCalendarPublic> | QueueCalendarPublic), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }>('*/api/v1/queues/:queueId/calendar/sync', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2717,8 +2722,8 @@ export const getSyncQueueCalendarMockHandler = (overrideResponse?: QueueCalendar
 }
 
 
-export const getSyncQueueCalendarMockHandler200 = (overrideResponse?: QueueCalendarPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<QueueCalendarPublic> | QueueCalendarPublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/calendar/sync', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getSyncQueueCalendarMockHandler200 = (overrideResponse?: QueueCalendarPublic | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<QueueCalendarPublic> | QueueCalendarPublic), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }>('*/api/v1/queues/:queueId/calendar/sync', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2730,8 +2735,8 @@ export const getSyncQueueCalendarMockHandler200 = (overrideResponse?: QueueCalen
 }
 
 
-export const getSyncQueueCalendarMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/calendar/sync', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getSyncQueueCalendarMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }>('*/api/v1/queues/:queueId/calendar/sync', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2743,8 +2748,8 @@ export const getSyncQueueCalendarMockHandler401 = (overrideResponse?: HTTPError 
 }
 
 
-export const getSyncQueueCalendarMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/calendar/sync', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getSyncQueueCalendarMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }>('*/api/v1/queues/:queueId/calendar/sync', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2756,8 +2761,8 @@ export const getSyncQueueCalendarMockHandler403 = (overrideResponse?: HTTPError 
 }
 
 
-export const getSyncQueueCalendarMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/calendar/sync', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getSyncQueueCalendarMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }>('*/api/v1/queues/:queueId/calendar/sync', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2769,8 +2774,8 @@ export const getSyncQueueCalendarMockHandler404 = (overrideResponse?: HTTPError 
 }
 
 
-export const getSyncQueueCalendarMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/calendar/sync', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getSyncQueueCalendarMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }>('*/api/v1/queues/:queueId/calendar/sync', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2782,8 +2787,8 @@ export const getSyncQueueCalendarMockHandler422 = (overrideResponse?: HTTPValida
 }
 
 
-export const getSyncQueueCalendarMockHandler502 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/calendar/sync', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getSyncQueueCalendarMockHandler502 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }>('*/api/v1/queues/:queueId/calendar/sync', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2794,8 +2799,8 @@ export const getSyncQueueCalendarMockHandler502 = (overrideResponse?: HTTPError 
   }, options)
 }
 
-export const getListEntriesMockHandler = (overrideResponse?: EntriesForRolePublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<EntriesForRolePublic> | EntriesForRolePublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListEntriesMockHandler = (overrideResponse?: EntriesForRolePublic | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<EntriesForRolePublic> | EntriesForRolePublic), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/entries', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2807,8 +2812,8 @@ export const getListEntriesMockHandler = (overrideResponse?: EntriesForRolePubli
 }
 
 
-export const getListEntriesMockHandler200 = (overrideResponse?: EntriesForRolePublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<EntriesForRolePublic> | EntriesForRolePublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListEntriesMockHandler200 = (overrideResponse?: EntriesForRolePublic | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<EntriesForRolePublic> | EntriesForRolePublic), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/entries', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2820,8 +2825,8 @@ export const getListEntriesMockHandler200 = (overrideResponse?: EntriesForRolePu
 }
 
 
-export const getListEntriesMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListEntriesMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/entries', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2833,8 +2838,8 @@ export const getListEntriesMockHandler401 = (overrideResponse?: HTTPError | ((in
 }
 
 
-export const getListEntriesMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListEntriesMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/entries', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2846,8 +2851,8 @@ export const getListEntriesMockHandler403 = (overrideResponse?: HTTPError | ((in
 }
 
 
-export const getListEntriesMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListEntriesMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/entries', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2859,8 +2864,8 @@ export const getListEntriesMockHandler404 = (overrideResponse?: HTTPError | ((in
 }
 
 
-export const getListEntriesMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListEntriesMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/entries', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2871,8 +2876,8 @@ export const getListEntriesMockHandler422 = (overrideResponse?: HTTPValidationEr
   }, options)
 }
 
-export const getJoinQueueMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getJoinQueueMockHandler = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ queueId: string }, EntryCreate>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }, EntryCreate>('*/api/v1/queues/:queueId/entries', async (info: Parameters<HttpResponseResolver<{ queueId: string }, EntryCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2884,8 +2889,8 @@ export const getJoinQueueMockHandler = (overrideResponse?: EntryPublic | ((info:
 }
 
 
-export const getJoinQueueMockHandler201 = (overrideResponse?: EntryPublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getJoinQueueMockHandler201 = (overrideResponse?: EntryPublic | ((info: Parameters<HttpResponseResolver<{ queueId: string }, EntryCreate>>[0]) => Promise<EntryPublic> | EntryPublic), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }, EntryCreate>('*/api/v1/queues/:queueId/entries', async (info: Parameters<HttpResponseResolver<{ queueId: string }, EntryCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2897,8 +2902,8 @@ export const getJoinQueueMockHandler201 = (overrideResponse?: EntryPublic | ((in
 }
 
 
-export const getJoinQueueMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getJoinQueueMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }, EntryCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }, EntryCreate>('*/api/v1/queues/:queueId/entries', async (info: Parameters<HttpResponseResolver<{ queueId: string }, EntryCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2910,8 +2915,8 @@ export const getJoinQueueMockHandler401 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getJoinQueueMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getJoinQueueMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }, EntryCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }, EntryCreate>('*/api/v1/queues/:queueId/entries', async (info: Parameters<HttpResponseResolver<{ queueId: string }, EntryCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2923,8 +2928,8 @@ export const getJoinQueueMockHandler403 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getJoinQueueMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getJoinQueueMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }, EntryCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }, EntryCreate>('*/api/v1/queues/:queueId/entries', async (info: Parameters<HttpResponseResolver<{ queueId: string }, EntryCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2936,8 +2941,8 @@ export const getJoinQueueMockHandler404 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getJoinQueueMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getJoinQueueMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }, EntryCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }, EntryCreate>('*/api/v1/queues/:queueId/entries', async (info: Parameters<HttpResponseResolver<{ queueId: string }, EntryCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2949,8 +2954,8 @@ export const getJoinQueueMockHandler409 = (overrideResponse?: HTTPError | ((info
 }
 
 
-export const getJoinQueueMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/entries', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getJoinQueueMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ queueId: string }, EntryCreate>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }, EntryCreate>('*/api/v1/queues/:queueId/entries', async (info: Parameters<HttpResponseResolver<{ queueId: string }, EntryCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2961,8 +2966,8 @@ export const getJoinQueueMockHandler422 = (overrideResponse?: HTTPValidationErro
   }, options)
 }
 
-export const getListQueueSchedulesMockHandler = (overrideResponse?: SchedulesPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<SchedulesPublic> | SchedulesPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/schedules', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListQueueSchedulesMockHandler = (overrideResponse?: SchedulesPublic | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<SchedulesPublic> | SchedulesPublic), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/schedules', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2974,8 +2979,8 @@ export const getListQueueSchedulesMockHandler = (overrideResponse?: SchedulesPub
 }
 
 
-export const getListQueueSchedulesMockHandler200 = (overrideResponse?: SchedulesPublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<SchedulesPublic> | SchedulesPublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/schedules', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListQueueSchedulesMockHandler200 = (overrideResponse?: SchedulesPublic | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<SchedulesPublic> | SchedulesPublic), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/schedules', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -2987,8 +2992,8 @@ export const getListQueueSchedulesMockHandler200 = (overrideResponse?: Schedules
 }
 
 
-export const getListQueueSchedulesMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/schedules', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListQueueSchedulesMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/schedules', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3000,8 +3005,8 @@ export const getListQueueSchedulesMockHandler401 = (overrideResponse?: HTTPError
 }
 
 
-export const getListQueueSchedulesMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/schedules', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListQueueSchedulesMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/schedules', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3013,8 +3018,8 @@ export const getListQueueSchedulesMockHandler403 = (overrideResponse?: HTTPError
 }
 
 
-export const getListQueueSchedulesMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/schedules', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListQueueSchedulesMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/schedules', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3026,8 +3031,8 @@ export const getListQueueSchedulesMockHandler404 = (overrideResponse?: HTTPError
 }
 
 
-export const getListQueueSchedulesMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/queues/:queueId/schedules', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListQueueSchedulesMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.get<{ queueId: string }>('*/api/v1/queues/:queueId/schedules', async (info: Parameters<HttpResponseResolver<{ queueId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3038,8 +3043,8 @@ export const getListQueueSchedulesMockHandler422 = (overrideResponse?: HTTPValid
   }, options)
 }
 
-export const getCreateQueueScheduleMockHandler = (overrideResponse?: SchedulePublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<SchedulePublic> | SchedulePublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/schedules', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateQueueScheduleMockHandler = (overrideResponse?: SchedulePublic | ((info: Parameters<HttpResponseResolver<{ queueId: string }, ScheduleCreate>>[0]) => Promise<SchedulePublic> | SchedulePublic), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }, ScheduleCreate>('*/api/v1/queues/:queueId/schedules', async (info: Parameters<HttpResponseResolver<{ queueId: string }, ScheduleCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3051,8 +3056,8 @@ export const getCreateQueueScheduleMockHandler = (overrideResponse?: SchedulePub
 }
 
 
-export const getCreateQueueScheduleMockHandler201 = (overrideResponse?: SchedulePublic | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<SchedulePublic> | SchedulePublic), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/schedules', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateQueueScheduleMockHandler201 = (overrideResponse?: SchedulePublic | ((info: Parameters<HttpResponseResolver<{ queueId: string }, ScheduleCreate>>[0]) => Promise<SchedulePublic> | SchedulePublic), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }, ScheduleCreate>('*/api/v1/queues/:queueId/schedules', async (info: Parameters<HttpResponseResolver<{ queueId: string }, ScheduleCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3064,8 +3069,8 @@ export const getCreateQueueScheduleMockHandler201 = (overrideResponse?: Schedule
 }
 
 
-export const getCreateQueueScheduleMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/schedules', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateQueueScheduleMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }, ScheduleCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }, ScheduleCreate>('*/api/v1/queues/:queueId/schedules', async (info: Parameters<HttpResponseResolver<{ queueId: string }, ScheduleCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3077,8 +3082,8 @@ export const getCreateQueueScheduleMockHandler401 = (overrideResponse?: HTTPErro
 }
 
 
-export const getCreateQueueScheduleMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/schedules', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateQueueScheduleMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }, ScheduleCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }, ScheduleCreate>('*/api/v1/queues/:queueId/schedules', async (info: Parameters<HttpResponseResolver<{ queueId: string }, ScheduleCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3090,8 +3095,8 @@ export const getCreateQueueScheduleMockHandler403 = (overrideResponse?: HTTPErro
 }
 
 
-export const getCreateQueueScheduleMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/schedules', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateQueueScheduleMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }, ScheduleCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }, ScheduleCreate>('*/api/v1/queues/:queueId/schedules', async (info: Parameters<HttpResponseResolver<{ queueId: string }, ScheduleCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3103,8 +3108,8 @@ export const getCreateQueueScheduleMockHandler404 = (overrideResponse?: HTTPErro
 }
 
 
-export const getCreateQueueScheduleMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/schedules', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateQueueScheduleMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ queueId: string }, ScheduleCreate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }, ScheduleCreate>('*/api/v1/queues/:queueId/schedules', async (info: Parameters<HttpResponseResolver<{ queueId: string }, ScheduleCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3116,8 +3121,8 @@ export const getCreateQueueScheduleMockHandler409 = (overrideResponse?: HTTPErro
 }
 
 
-export const getCreateQueueScheduleMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/queues/:queueId/schedules', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateQueueScheduleMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ queueId: string }, ScheduleCreate>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.post<{ queueId: string }, ScheduleCreate>('*/api/v1/queues/:queueId/schedules', async (info: Parameters<HttpResponseResolver<{ queueId: string }, ScheduleCreate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3128,8 +3133,8 @@ export const getCreateQueueScheduleMockHandler422 = (overrideResponse?: HTTPVali
   }, options)
 }
 
-export const getDeleteQueueScheduleMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueScheduleMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ scheduleId: string }>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -3139,8 +3144,8 @@ export const getDeleteQueueScheduleMockHandler = (overrideResponse?: void | ((in
 }
 
 
-export const getDeleteQueueScheduleMockHandler204 = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueScheduleMockHandler204 = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ scheduleId: string }>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -3150,8 +3155,8 @@ export const getDeleteQueueScheduleMockHandler204 = (overrideResponse?: void | (
 }
 
 
-export const getDeleteQueueScheduleMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueScheduleMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ scheduleId: string }>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3163,8 +3168,8 @@ export const getDeleteQueueScheduleMockHandler401 = (overrideResponse?: HTTPErro
 }
 
 
-export const getDeleteQueueScheduleMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueScheduleMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ scheduleId: string }>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3176,8 +3181,8 @@ export const getDeleteQueueScheduleMockHandler403 = (overrideResponse?: HTTPErro
 }
 
 
-export const getDeleteQueueScheduleMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueScheduleMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.delete<{ scheduleId: string }>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3189,8 +3194,8 @@ export const getDeleteQueueScheduleMockHandler404 = (overrideResponse?: HTTPErro
 }
 
 
-export const getDeleteQueueScheduleMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteQueueScheduleMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.delete<{ scheduleId: string }>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3201,8 +3206,8 @@ export const getDeleteQueueScheduleMockHandler422 = (overrideResponse?: HTTPVali
   }, options)
 }
 
-export const getReadQueueScheduleMockHandler = (overrideResponse?: SchedulePublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<SchedulePublic> | SchedulePublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueScheduleMockHandler = (overrideResponse?: SchedulePublic | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => Promise<SchedulePublic> | SchedulePublic), options?: RequestHandlerOptions) => {
+  return http.get<{ scheduleId: string }>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3214,8 +3219,8 @@ export const getReadQueueScheduleMockHandler = (overrideResponse?: SchedulePubli
 }
 
 
-export const getReadQueueScheduleMockHandler200 = (overrideResponse?: SchedulePublic | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<SchedulePublic> | SchedulePublic), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueScheduleMockHandler200 = (overrideResponse?: SchedulePublic | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => Promise<SchedulePublic> | SchedulePublic), options?: RequestHandlerOptions) => {
+  return http.get<{ scheduleId: string }>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3227,8 +3232,8 @@ export const getReadQueueScheduleMockHandler200 = (overrideResponse?: SchedulePu
 }
 
 
-export const getReadQueueScheduleMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueScheduleMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ scheduleId: string }>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3240,8 +3245,8 @@ export const getReadQueueScheduleMockHandler401 = (overrideResponse?: HTTPError 
 }
 
 
-export const getReadQueueScheduleMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueScheduleMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ scheduleId: string }>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3253,8 +3258,8 @@ export const getReadQueueScheduleMockHandler403 = (overrideResponse?: HTTPError 
 }
 
 
-export const getReadQueueScheduleMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueScheduleMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ scheduleId: string }>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3266,8 +3271,8 @@ export const getReadQueueScheduleMockHandler404 = (overrideResponse?: HTTPError 
 }
 
 
-export const getReadQueueScheduleMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadQueueScheduleMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.get<{ scheduleId: string }>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3278,8 +3283,8 @@ export const getReadQueueScheduleMockHandler422 = (overrideResponse?: HTTPValida
   }, options)
 }
 
-export const getUpdateQueueScheduleMockHandler = (overrideResponse?: SchedulePublic | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<SchedulePublic> | SchedulePublic), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getUpdateQueueScheduleMockHandler = (overrideResponse?: SchedulePublic | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }, ScheduleUpdate>>[0]) => Promise<SchedulePublic> | SchedulePublic), options?: RequestHandlerOptions) => {
+  return http.put<{ scheduleId: string }, ScheduleUpdate>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }, ScheduleUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3291,8 +3296,8 @@ export const getUpdateQueueScheduleMockHandler = (overrideResponse?: SchedulePub
 }
 
 
-export const getUpdateQueueScheduleMockHandler200 = (overrideResponse?: SchedulePublic | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<SchedulePublic> | SchedulePublic), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getUpdateQueueScheduleMockHandler200 = (overrideResponse?: SchedulePublic | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }, ScheduleUpdate>>[0]) => Promise<SchedulePublic> | SchedulePublic), options?: RequestHandlerOptions) => {
+  return http.put<{ scheduleId: string }, ScheduleUpdate>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }, ScheduleUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3304,8 +3309,8 @@ export const getUpdateQueueScheduleMockHandler200 = (overrideResponse?: Schedule
 }
 
 
-export const getUpdateQueueScheduleMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getUpdateQueueScheduleMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }, ScheduleUpdate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put<{ scheduleId: string }, ScheduleUpdate>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }, ScheduleUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3317,8 +3322,8 @@ export const getUpdateQueueScheduleMockHandler401 = (overrideResponse?: HTTPErro
 }
 
 
-export const getUpdateQueueScheduleMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getUpdateQueueScheduleMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }, ScheduleUpdate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put<{ scheduleId: string }, ScheduleUpdate>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }, ScheduleUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3330,8 +3335,8 @@ export const getUpdateQueueScheduleMockHandler403 = (overrideResponse?: HTTPErro
 }
 
 
-export const getUpdateQueueScheduleMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getUpdateQueueScheduleMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }, ScheduleUpdate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put<{ scheduleId: string }, ScheduleUpdate>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }, ScheduleUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3343,8 +3348,8 @@ export const getUpdateQueueScheduleMockHandler404 = (overrideResponse?: HTTPErro
 }
 
 
-export const getUpdateQueueScheduleMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getUpdateQueueScheduleMockHandler409 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }, ScheduleUpdate>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.put<{ scheduleId: string }, ScheduleUpdate>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }, ScheduleUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3356,8 +3361,8 @@ export const getUpdateQueueScheduleMockHandler409 = (overrideResponse?: HTTPErro
 }
 
 
-export const getUpdateQueueScheduleMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/schedules/:scheduleId', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getUpdateQueueScheduleMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ scheduleId: string }, ScheduleUpdate>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.put<{ scheduleId: string }, ScheduleUpdate>('*/api/v1/schedules/:scheduleId', async (info: Parameters<HttpResponseResolver<{ scheduleId: string }, ScheduleUpdate>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3368,16 +3373,13 @@ export const getUpdateQueueScheduleMockHandler422 = (overrideResponse?: HTTPVali
   }, options)
 }
 
-export const getReadUserPhotoMockHandler = (overrideResponse?: ArrayBuffer | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ArrayBuffer> | ArrayBuffer), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/users/:userId/photo', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadUserPhotoMockHandler = (overrideResponse?: Blob | ((info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => Promise<Blob> | Blob), options?: RequestHandlerOptions) => {
+  return http.get<{ userId: string }>('*/api/v1/users/:userId/photo', async (info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => {
 
   const binaryBody = overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getReadUserPhotoResponseMock();
-    return HttpResponse.arrayBuffer(
-      binaryBody instanceof ArrayBuffer
-        ? binaryBody
-        : new ArrayBuffer(0),
+    return new HttpResponse(binaryBody,
       { status: 200,
         headers: { 'Content-Type': 'image/*' }
       })
@@ -3385,16 +3387,13 @@ export const getReadUserPhotoMockHandler = (overrideResponse?: ArrayBuffer | ((i
 }
 
 
-export const getReadUserPhotoMockHandler200 = (overrideResponse?: ArrayBuffer | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ArrayBuffer> | ArrayBuffer), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/users/:userId/photo', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadUserPhotoMockHandler200 = (overrideResponse?: Blob | ((info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => Promise<Blob> | Blob), options?: RequestHandlerOptions) => {
+  return http.get<{ userId: string }>('*/api/v1/users/:userId/photo', async (info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => {
 
   const binaryBody = overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getReadUserPhotoResponseMock200();
-    return HttpResponse.arrayBuffer(
-      binaryBody instanceof ArrayBuffer
-        ? binaryBody
-        : new ArrayBuffer(0),
+    return new HttpResponse(binaryBody,
       { status: 200,
         headers: { 'Content-Type': 'image/*' }
       })
@@ -3402,8 +3401,8 @@ export const getReadUserPhotoMockHandler200 = (overrideResponse?: ArrayBuffer | 
 }
 
 
-export const getReadUserPhotoMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/users/:userId/photo', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadUserPhotoMockHandler401 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ userId: string }>('*/api/v1/users/:userId/photo', async (info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3415,8 +3414,8 @@ export const getReadUserPhotoMockHandler401 = (overrideResponse?: HTTPError | ((
 }
 
 
-export const getReadUserPhotoMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/users/:userId/photo', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadUserPhotoMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ userId: string }>('*/api/v1/users/:userId/photo', async (info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3428,8 +3427,8 @@ export const getReadUserPhotoMockHandler403 = (overrideResponse?: HTTPError | ((
 }
 
 
-export const getReadUserPhotoMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/users/:userId/photo', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadUserPhotoMockHandler404 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.get<{ userId: string }>('*/api/v1/users/:userId/photo', async (info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -3441,8 +3440,8 @@ export const getReadUserPhotoMockHandler404 = (overrideResponse?: HTTPError | ((
 }
 
 
-export const getReadUserPhotoMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/users/:userId/photo', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getReadUserPhotoMockHandler422 = (overrideResponse?: HTTPValidationError | ((info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => Promise<HTTPValidationError> | HTTPValidationError), options?: RequestHandlerOptions) => {
+  return http.get<{ userId: string }>('*/api/v1/users/:userId/photo', async (info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

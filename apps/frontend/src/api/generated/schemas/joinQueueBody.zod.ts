@@ -6,11 +6,12 @@
  */
 import * as zod from 'zod';
 
+export const joinQueueBodyDescriptionMin = 1;
 export const joinQueueBodyDescriptionMax = 500;
 
 
 export const JoinQueueBody = zod.object({
-  "description": zod.string().min(1).max(joinQueueBodyDescriptionMax)
+  "description": zod.string().min(joinQueueBodyDescriptionMin).max(joinQueueBodyDescriptionMax)
 }).describe('The body that adds an entry to a queue.')
 
 export type JoinQueueBody = zod.input<typeof JoinQueueBody>;

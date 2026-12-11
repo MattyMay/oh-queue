@@ -6,11 +6,12 @@
  */
 import * as zod from 'zod';
 
+export const createCourseBodyNameMin = 1;
 export const createCourseBodyNameMax = 200;
 
 
 export const CreateCourseBody = zod.object({
-  "name": zod.string().min(1).max(createCourseBodyNameMax),
+  "name": zod.string().min(createCourseBodyNameMin).max(createCourseBodyNameMax),
   "timezone": zod.string()
 }).describe('The body that creates a course.')
 
