@@ -226,7 +226,24 @@ async def test_a_student_reads_their_place_in_the_queue(
     assert "data" not in body
 
 
-async def test_a_student_without_an_entry_reads_only_the_count(
+async def test_a_student_reads_how_many_entries_are_being_helped(
+    client: httpx2.AsyncClient, db: AsyncSession, setup: Setup
+) -> None:
+    carol = await _add_student(db, setup, "carol")
+    first = await _join(client, setup, setup.bob)
+    second = await _join(client, setup, carol)
+    await _join(client, setup, setup.alice)
+    _sign_in(client, setup.staff)
+    for entry_id in (first, second):
+        await client.post(f"/api/v1/entries/{entry_id}/help")
+    _sign_in(client, setup.alice)
+
+    resp = await client.get(f"/api/v1/queues/{setup.queue_id}/entries")
+
+    assert resp.json()["being_helped"] == 2
+
+
+async def test_a_student_without_an_entry_reads_only_the_counts(
     client: httpx2.AsyncClient, setup: Setup
 ) -> None:
     await _join(client, setup, setup.bob)
@@ -237,6 +254,7 @@ async def test_a_student_without_an_entry_reads_only_the_count(
     assert without_links(resp.json()) == {
         "role": "Student",
         "waiting": 1,
+        "being_helped": 0,
         "entry": None,
         "position": None,
     }

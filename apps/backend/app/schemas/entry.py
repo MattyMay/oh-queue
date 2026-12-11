@@ -239,6 +239,8 @@ class EntriesForStudentPublic(ResponseSchema):
     """The reader's role in the course."""
     waiting: int
     """How many entries wait."""
+    being_helped: int
+    """How many entries are being helped."""
     entry: EntryPublic | None
     """The reader's own open entry, if any."""
     position: int | None
@@ -253,6 +255,7 @@ class EntriesForStudentPublic(ResponseSchema):
         return cls(
             role=entries.role,
             waiting=entries.waiting,
+            being_helped=entries.being_helped,
             links=EntriesLinksPublic.of(queue_id),
             entry=EntryPublic.of(own) if own else None,
             position=entries.position,

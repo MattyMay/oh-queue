@@ -173,13 +173,15 @@ class EntryEvent:
 class EntriesForStudent:
     """The open entries of a queue, as a student of its course sees them.
 
-    `waiting` counts every waiting entry. `entry` is the student's own open
-    entry, if any. `position` is its place among the waiting entries,
-    from 1, and is set only while it waits.
+    `waiting` counts every waiting entry, and `being_helped` every entry
+    being helped. `entry` is the student's own open entry, if any.
+    `position` is its place among the waiting entries, from 1, and is set
+    only while it waits.
     """
 
     role: Literal[Role.student]
     waiting: int
+    being_helped: int
     entry: Entry | None
     position: int | None
 
@@ -260,7 +262,8 @@ class EntryService:
 
         Returns:
             Every open entry for staff and admins. For a student, how many
-            entries wait, and their own open entry with its place.
+            entries wait and how many are being helped, and their own open
+            entry with its place.
 
         Raises:
             NotFoundError: The queue does not exist.
@@ -301,6 +304,9 @@ class EntryService:
         return EntriesForStudent(
             role=Role.student,
             waiting=len(waiting),
+            being_helped=sum(
+                entry.status is EntryStatus.being_helped for entry in entries
+            ),
             entry=(
                 _to_entry(
                     own,

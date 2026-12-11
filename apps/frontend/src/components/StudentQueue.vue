@@ -4,6 +4,7 @@
 
     <div aria-live="polite">
       <p data-testid="waiting">{{ entries.waiting }} waiting</p>
+      <p data-testid="being-helped">{{ entries.being_helped }} being helped</p>
 
       <p v-if="entry?.status === 'waiting'" data-testid="place">
         You are number {{ entries.position }} of {{ entries.waiting }}.

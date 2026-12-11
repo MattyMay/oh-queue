@@ -7,6 +7,7 @@
 import * as zod from 'zod';
 
 export const EntriesForStudentPublic = zod.object({
+  "being_helped": zod.int().describe('How many entries are being helped.'),
   "entry": zod.union([zod.object({
   "description": zod.string(),
   "helper": zod.union([zod.object({

@@ -108,10 +108,12 @@ function queueFor(
 function forStudent(
   own: EntryPublic | null,
   waiting = 1,
+  beingHelped = 0,
 ): EntriesForRolePublic {
   return {
     role: 'Student',
     waiting,
+    being_helped: beingHelped,
     entry: own,
     position: own?.status === 'waiting' ? waiting : null,
     links: entriesLinks(QUEUE_ID),
@@ -158,6 +160,7 @@ describe('the queue page for a student', () => {
       getListEntriesMockHandler200({
         role: 'Student',
         waiting: 3,
+        being_helped: 0,
         entry: entry(),
         position: 2,
         links: entriesLinks(QUEUE_ID),
@@ -165,6 +168,15 @@ describe('the queue page for a student', () => {
     ])
 
     expect(wrapper.get('[data-testid="place"]').text()).toMatch(/\b2\b.*\b3\b/)
+  })
+
+  it('shows how many entries are being helped', async () => {
+    const wrapper = await mountQueue([
+      queueFor('Student'),
+      getListEntriesMockHandler200(forStudent(null, 3, 2)),
+    ])
+
+    expect(wrapper.get('[data-testid="being-helped"]').text()).toMatch(/\b2\b/)
   })
 
   it('names who helps them', async () => {

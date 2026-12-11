@@ -264,6 +264,11 @@
       "EntriesForStudentPublic": {
         "description": "The open entries of a queue, as a student of its course sees them.",
         "properties": {
+          "being_helped": {
+            "description": "How many entries are being helped.",
+            "title": "Being Helped",
+            "type": "integer"
+          },
           "entry": {
             "anyOf": [
               {
@@ -305,6 +310,7 @@
         "required": [
           "role",
           "waiting",
+          "being_helped",
           "entry",
           "position",
           "links"
