@@ -10,10 +10,10 @@
 # To roll back, check out the previous deployment and run `up` again. The
 # migrate service leaves a database that is ahead of the code as it is.
 #
-# An institution's photo source is outside this repo (docs/adr/0005). Its
-# deployment adds a compose file of its own, which builds the backend on the
-# image that this file builds, and sets PHOTO_SOURCE and the source's
-# settings. Give both files to each command:
+# An institution's photo source is outside this repo. Its deployment adds a
+# compose file of its own, which builds the backend on the image that this
+# file builds, and sets PHOTO_SOURCE and the source's settings. Give both
+# files to each command. docs/photo-sources.md says how:
 #
 #   docker compose -f docker-compose.prod.yml -f <its file> up -d --build
 #
