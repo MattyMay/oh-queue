@@ -5,9 +5,9 @@ institution copies the example photo source in `examples/photo-source/`. The
 example is a complete package with a deployment: a source that reads photos from
 files, its tests, a `Dockerfile`, and compose files for the production and the
 development stack. A check of this repo builds the example on the backend image
-of this repo, starts the app with the example as its source, and fetches a
-photo. The guide to photo sources links to the example's files, and does not
-copy them.
+of this repo, loads the app with the example as its source, and fetches a photo
+through the source that the app loaded. The guide to photo sources links to the
+example's files, and does not copy them.
 
 An institution's source depends on the interface of a source, on the backend
 image, and on the compose files of this repo. A change to any of these can break
