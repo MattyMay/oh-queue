@@ -6,13 +6,14 @@
  */
 import * as zod from 'zod';
 
+export const queueCalendarUpdatePatternMin = 1;
 export const queueCalendarUpdatePatternMax = 200;
 
 export const queueCalendarUpdateUrlMax = 2000;
 
 
 export const QueueCalendarUpdate = zod.object({
-  "pattern": zod.string().min(1).max(queueCalendarUpdatePatternMax).describe('A regular expression that finds the titles of the events when the\nqueue is open, in any letter case, such as "in-person".'),
+  "pattern": zod.string().min(queueCalendarUpdatePatternMin).max(queueCalendarUpdatePatternMax).describe('A regular expression that finds the titles of the events when the\nqueue is open, in any letter case, such as "in-person".'),
   "url": zod.string().max(queueCalendarUpdateUrlMax).describe('The calendar\'s secret address in iCal format.\n\nGoogle Calendar shows it in the calendar\'s settings, under "Integrate\ncalendar". A response does not hold it, except a 422 response, which\nrepeats the input to its sender.')
 }).describe('The body that takes a queue\'s open times from a calendar.')
 

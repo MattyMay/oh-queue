@@ -6,11 +6,12 @@
  */
 import * as zod from 'zod';
 
+export const memberCreateEmailMin = 1;
 export const memberCreateEmailMax = 320;
 
 
 export const MemberCreate = zod.object({
-  "email": zod.string().min(1).max(memberCreateEmailMax),
+  "email": zod.string().min(memberCreateEmailMin).max(memberCreateEmailMax),
   "role": zod.enum(['Admin', 'Staff', 'Student']).describe('What a course member may do in a course.')
 }).describe('The body that gives a user a role in a course.')
 

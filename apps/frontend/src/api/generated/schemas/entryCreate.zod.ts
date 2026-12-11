@@ -6,11 +6,12 @@
  */
 import * as zod from 'zod';
 
+export const entryCreateDescriptionMin = 1;
 export const entryCreateDescriptionMax = 500;
 
 
 export const EntryCreate = zod.object({
-  "description": zod.string().min(1).max(entryCreateDescriptionMax)
+  "description": zod.string().min(entryCreateDescriptionMin).max(entryCreateDescriptionMax)
 }).describe('The body that adds an entry to a queue.')
 
 export type EntryCreate = zod.input<typeof EntryCreate>;

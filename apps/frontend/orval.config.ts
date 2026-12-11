@@ -29,9 +29,15 @@ const withoutStreams = defineTransformer((spec) => {
     }
 
     for (const method of METHODS) {
-      const responses = Object.values(path[method]?.responses ?? {})
+      const responses = path[method]?.responses ?? {}
 
-      if (responses.some((response) => STREAM in (response.content ?? {}))) {
+      const streams = Object.keys(responses).some((code) => {
+        const response = responses[code]
+
+        return !('$ref' in response) && STREAM in (response.content ?? {})
+      })
+
+      if (streams) {
         Reflect.deleteProperty(path, method)
       }
     }
@@ -64,7 +70,7 @@ export default defineConfig({
           runtimeValidation: true,
           includeHttpResponseReturnType: false,
         },
-        includeZodSchemaInArguments: true,
+        includeSchemaInArguments: true,
       },
     },
   },

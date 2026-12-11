@@ -6,11 +6,12 @@
  */
 import * as zod from 'zod';
 
+export const createQueueBodyNameMin = 1;
 export const createQueueBodyNameMax = 200;
 
 
 export const CreateQueueBody = zod.object({
-  "name": zod.string().min(1).max(createQueueBodyNameMax)
+  "name": zod.string().min(createQueueBodyNameMin).max(createQueueBodyNameMax)
 }).describe('The body that adds a queue to a course.')
 
 export type CreateQueueBody = zod.input<typeof CreateQueueBody>;
