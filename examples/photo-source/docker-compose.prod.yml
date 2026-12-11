@@ -8,10 +8,12 @@
 # oh-queue checkout, the directory of the first file.
 
 services:
-  # oh-queue's plain production image. oh-queue's migrate and calendar-sync
-  # services run it, and the backend builds on it. It never runs. Older
-  # versions of Compose cannot build on a service that a profile hides, so
-  # `scale: 0` keeps it from running.
+  # Builds oh-queue's plain production image. In oh-queue's file, the backend
+  # service builds it. This file makes the backend build another image, so
+  # this service builds the plain one instead. The backend builds on it, and
+  # oh-queue's migrate and calendar-sync services run it. This service itself
+  # never runs. Older versions of Compose cannot build on a service that a
+  # profile hides, so `scale: 0` keeps it from running.
   backend-base:
     image: oh-queue-backend:prod
     build:
@@ -19,10 +21,16 @@ services:
       target: prod
     scale: 0
 
-  # The image has a tag of its own. Without one, oh-queue's stack alone could
-  # run it.
+  # The image has a tag of its own. Without one, Compose gives it the tag of
+  # oh-queue's plain production image, and oh-queue's stack alone then runs
+  # it.
   backend:
     image: oh-queue-backend:school
+    # Builds this repo's Dockerfile on top of the image that backend-base
+    # builds: `service:backend-base` names that image as the build context
+    # `base`, and the Dockerfile starts `FROM ${BASE}`. oh-queue's backend
+    # builds the `prod` stage of its own Dockerfile. This repo's Dockerfile
+    # has no stages, so `!reset` removes that target.
     build:
       context: ../school-photos
       target: !reset null
@@ -36,5 +44,7 @@ services:
     env_file:
       - path: ../school-photos/.env
         format: raw
+    # The photos that the source reads. SCHOOL_PHOTOS_DIR in .env names
+    # /photos. A source that does not read files does not need this mount.
     volumes:
       - ../school-photos/photos:/photos:ro

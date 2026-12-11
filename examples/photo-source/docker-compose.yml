@@ -10,11 +10,16 @@
 # The backend fetches a photo only after a sign-in through the provider, with
 # the sign-in button. The `dev_user` cookie skips the provider, so it fetches
 # no photo.
+#
+# oh-queue's code reloads when it changes, but this source is installed in the
+# image. After a change to the source, run `up --build` again.
 
 services:
-  # oh-queue's plain development image. The backend builds on it. It never
-  # runs. Older versions of Compose cannot build on a service that a profile
-  # hides, so `scale: 0` keeps it from running.
+  # Builds oh-queue's plain development image. In oh-queue's file, the backend
+  # service builds it. This file makes the backend build another image, so
+  # this service builds the plain one instead, and the backend builds on it.
+  # This service itself never runs. Older versions of Compose cannot build on
+  # a service that a profile hides, so `scale: 0` keeps it from running.
   backend-base:
     build:
       context: ./apps/backend
@@ -23,9 +28,14 @@ services:
 
   # The image has a tag of its own. Without one, Compose gives it the tag of
   # oh-queue's plain development image, and oh-queue's stack alone then runs
-  # it. The development image runs as root.
+  # it.
   backend:
     image: oh-queue-backend:school-dev
+    # Builds this repo's Dockerfile on top of the image that backend-base
+    # builds: `service:backend-base` names that image as the build context
+    # `base`, and the Dockerfile starts `FROM ${BASE}`. oh-queue's backend
+    # builds the `dev` stage of its own Dockerfile. This repo's Dockerfile
+    # has no stages, so `!reset` removes that target.
     build:
       context: ../school-photos
       target: !reset null
@@ -33,6 +43,7 @@ services:
         base: service:backend-base
       args:
         BASE: base
+        # The development image runs as root.
         APP_USER: root
     environment:
       PHOTO_SOURCE: school_photos:build
@@ -40,5 +51,7 @@ services:
     env_file:
       - path: ../school-photos/.env
         format: raw
+    # The photos that the source reads. SCHOOL_PHOTOS_DIR in .env names
+    # /photos. A source that does not read files does not need this mount.
     volumes:
       - ../school-photos/photos:/photos:ro
