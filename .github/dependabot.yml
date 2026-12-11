@@ -34,6 +34,10 @@ updates:
       # and the type checker. Make that change by hand.
       - dependency-name: python
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # An odd major version of Node.js never becomes LTS. The Node.js LTS
+      # workflow opens an issue when a new LTS version comes out.
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: docker-compose
     directories: ['/', '/e2e', '/apps/backend', '/examples/photo-source']
