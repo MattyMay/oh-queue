@@ -3,7 +3,7 @@
     <h2 id="student-queue-heading" class="visually-hidden">Your entry</h2>
 
     <div aria-live="polite">
-      <p data-testid="waiting">{{ entries.waiting }} waiting</p>
+      <p>{{ entries.waiting }} waiting</p>
       <p data-testid="being-helped">{{ entries.being_helped }} being helped</p>
 
       <p v-if="entry?.status === 'waiting'" data-testid="place">
@@ -11,8 +11,7 @@
       </p>
 
       <p v-else-if="entry?.status === 'being_helped' && entry.helper">
-        <span data-testid="helper">{{ personName(entry.helper) }}</span> is
-        helping you.
+        {{ personName(entry.helper) }} is helping you.
       </p>
     </div>
 
@@ -39,7 +38,7 @@
         <button type="submit" :disabled="busy">Save</button>
       </form>
 
-      <p v-else data-testid="description">{{ entry.description }}</p>
+      <p v-else>{{ entry.description }}</p>
 
       <button
         v-if="entry.links.leave"

@@ -298,7 +298,8 @@ describe('UserMenu', () => {
   it('keeps the menu open on a click inside it', async () => {
     const wrapper = await openMenu()
 
-    await wrapper.get('.email').trigger('click')
+    const toggle = wrapper.get('[aria-expanded]')
+    await wrapper.get(`#${toggle.attributes('aria-controls')}`).trigger('click')
 
     expect(wrapper.get('[aria-expanded]').attributes('aria-expanded')).toBe(
       'true',

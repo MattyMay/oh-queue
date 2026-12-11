@@ -1,5 +1,11 @@
-import { describe, it, expect } from 'vitest'
-import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import { afterEach, describe, it, expect } from 'vitest'
+import {
+  enableAutoUnmount,
+  flushPromises,
+  type VueWrapper,
+} from '@vue/test-utils'
+import { screen, within } from '@testing-library/dom'
+import userEvent from '@testing-library/user-event'
 import { http, HttpResponse, type RequestHandler } from 'msw'
 import App from '@/App.vue'
 import { FakeStreams } from '@/api/__tests__/FakeStreams'
@@ -120,11 +126,54 @@ function forStudent(
   }
 }
 
+enableAutoUnmount(afterEach)
+
+/** Mount the queue page in the document, so that its forms submit. */
 async function mountQueue(
   handlers: RequestHandler[],
   streams?: FakeStreams,
 ): Promise<VueWrapper> {
-  return mountWithApi(App, handlers, { path: PATH, streams })
+  return mountWithApi(App, handlers, {
+    path: PATH,
+    streams,
+    attachTo: document.body,
+  })
+}
+
+/** The main region of the page, where the queue is. */
+function page() {
+  return within(screen.getByRole('main'))
+}
+
+/** The list item of the entry of a student, in the staff's list. */
+function itemOf(student: UserPublic): HTMLElement {
+  const name = `${student.first_name} ${student.last_name}`
+
+  const item = page()
+    .getAllByRole('listitem')
+    .find((li) => li.textContent.includes(name))
+
+  if (item === undefined) {
+    throw new Error(`No entry of ${name}.`)
+  }
+
+  return item
+}
+
+/** Fill a field, found by a key word of its label, and click a button. */
+async function submit(label: RegExp, value: string, button: RegExp) {
+  const user = userEvent.setup()
+  const field = page().getByLabelText(label)
+  await user.clear(field)
+  await user.type(field, value)
+  await user.click(page().getByRole('button', { name: button }))
+  await flushPromises()
+}
+
+/** Click a button, found by a key word of its name. */
+async function click(button: RegExp, within_ = page()) {
+  await userEvent.setup().click(within_.getByRole('button', { name: button }))
+  await flushPromises()
 }
 
 describe('the queue page for a student', () => {
@@ -132,7 +181,7 @@ describe('the queue page for a student', () => {
     let own: EntryPublic | null = null
     let sent: string | undefined
 
-    const wrapper = await mountQueue([
+    await mountQueue([
       queueFor('Student', () =>
         own ? queueLinks(QUEUE_ID, 7) : queueLinks(QUEUE_ID, 7, 'join'),
       ),
@@ -145,17 +194,15 @@ describe('the queue page for a student', () => {
       }),
     ])
 
-    await wrapper.get('#join-description').setValue('Segfault in P2')
-    await wrapper.get('form').trigger('submit')
-    await flushPromises()
+    await submit(/need help/i, 'Segfault in P2', /join/i)
 
     expect(sent).toBe('Segfault in P2')
-    expect(wrapper.find('#join-description').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="place"]').exists()).toBe(true)
+    expect(page().queryByRole('button', { name: /join/i })).toBeNull()
+    expect(page().queryByTestId('place')).not.toBeNull()
   })
 
   it('shows their place among the waiting entries', async () => {
-    const wrapper = await mountQueue([
+    await mountQueue([
       queueFor('Student'),
       getListEntriesMockHandler200({
         role: 'Student',
@@ -167,48 +214,44 @@ describe('the queue page for a student', () => {
       }),
     ])
 
-    expect(wrapper.get('[data-testid="place"]').text()).toMatch(/\b2\b.*\b3\b/)
+    expect(page().getByTestId('place').textContent).toMatch(/\b2\b.*\b3\b/)
   })
 
   it('shows how many entries are being helped', async () => {
-    const wrapper = await mountQueue([
+    await mountQueue([
       queueFor('Student'),
       getListEntriesMockHandler200(forStudent(null, 3, 2)),
     ])
 
-    expect(wrapper.get('[data-testid="being-helped"]').text()).toMatch(/\b2\b/)
+    expect(page().getByTestId('being-helped').textContent).toMatch(/\b2\b/)
   })
 
   it('names who helps them', async () => {
-    const wrapper = await mountQueue([
+    await mountQueue([
       queueFor('Student'),
       getListEntriesMockHandler200(
         forStudent(entry({ status: 'being_helped', helper: GRACE })),
       ),
     ])
 
-    expect(wrapper.get('[data-testid="helper"]').text()).toBe('Grace Hopper')
+    expect(screen.getByRole('main').textContent).toContain('Grace Hopper')
   })
 
   it('offers only the changes its entry links to', async () => {
-    const wrapper = await mountQueue([
+    await mountQueue([
       queueFor('Student'),
       getListEntriesMockHandler200(forStudent(entry({ links: links() }))),
     ])
 
-    expect(wrapper.find('#edit-description').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="description"]').text()).toBe(
-      'Segfault in P2',
-    )
-    expect(
-      wrapper.findAll('[aria-labelledby="student-queue-heading"] button'),
-    ).toEqual([])
+    expect(page().queryByRole('textbox')).toBeNull()
+    expect(page().getByText('Segfault in P2')).not.toBeNull()
+    expect(page().queryAllByRole('button')).toEqual([])
   })
 
   it('saves a new description of a waiting entry', async () => {
     let sent: string | undefined
 
-    const wrapper = await mountQueue([
+    await mountQueue([
       queueFor('Student'),
       getListEntriesMockHandler200(
         forStudent(entry({ links: links('edit', 'leave') })),
@@ -221,9 +264,7 @@ describe('the queue page for a student', () => {
       }),
     ])
 
-    await wrapper.get('#edit-description').setValue('A linker error')
-    await wrapper.get('form').trigger('submit')
-    await flushPromises()
+    await submit(/need help/i, 'A linker error', /save/i)
 
     expect(sent).toBe('A linker error')
   })
@@ -234,7 +275,7 @@ describe('the queue page for a student', () => {
   ] as const)('leaves the queue while %s', async (status, helper) => {
     let left: string | undefined
 
-    const wrapper = await mountQueue([
+    await mountQueue([
       queueFor('Student'),
       getListEntriesMockHandler200(
         forStudent(entry({ status, helper, links: links('leave') })),
@@ -246,39 +287,36 @@ describe('the queue page for a student', () => {
       }),
     ])
 
-    await findButton(wrapper, /leave/i).trigger('click')
-    await flushPromises()
+    await click(/leave/i)
 
     expect(left).toBe('10')
   })
 
   it('offers to join only when the queue links to it', async () => {
-    const wrapper = await mountQueue([
+    await mountQueue([
       queueFor('Student'),
       getListEntriesMockHandler200(forStudent(null, 0)),
     ])
 
-    expect(wrapper.find('#join-description').exists()).toBe(false)
+    expect(page().queryByRole('button', { name: /join/i })).toBeNull()
   })
 
   it('explains a join that the backend refuses', async () => {
-    const wrapper = await mountQueue([
+    await mountQueue([
       queueFor('Student', () => queueLinks(QUEUE_ID, 7, 'join')),
       getListEntriesMockHandler200(forStudent(null, 0)),
       getJoinQueueMockHandler409({ detail: 'refused' }),
     ])
 
-    await wrapper.get('#join-description').setValue('Help')
-    await wrapper.get('form').trigger('submit')
-    await flushPromises()
+    await submit(/need help/i, 'Help', /join/i)
 
-    expect(wrapper.get('main [role="alert"]').text()).toMatch(/changed/i)
+    expect(page().getByRole('alert').textContent).toMatch(/changed/i)
   })
 })
 
 describe('the queue page for staff', () => {
   it('lists the open entries in the order the backend gives', async () => {
-    const wrapper = await mountQueue([
+    await mountQueue([
       queueFor('Staff'),
       getListEntriesMockHandler200({
         role: 'Staff',
@@ -290,14 +328,13 @@ describe('the queue page for staff', () => {
       }),
     ])
 
-    const names = wrapper.findAll('li.entry strong').map((n) => n.text())
-    expect(names).toEqual(['Alan Turing', 'Ada Lovelace'])
+    expect(page().getAllByRole('listitem')).toEqual([itemOf(ALAN), itemOf(ADA)])
   })
 
   it('starts to help a waiting entry', async () => {
     let helped: string | undefined
 
-    const wrapper = await mountQueue([
+    await mountQueue([
       queueFor('Staff'),
       getListEntriesMockHandler200({
         role: 'Staff',
@@ -311,8 +348,7 @@ describe('the queue page for staff', () => {
       }),
     ])
 
-    await wrapper.get('[data-action="help"]').trigger('click')
-    await flushPromises()
+    await click(/^help\b/i)
 
     expect(helped).toBe('10')
   })
@@ -320,7 +356,7 @@ describe('the queue page for staff', () => {
   it('puts an entry being helped back to waiting', async () => {
     let stopped: string | undefined
 
-    const wrapper = await mountQueue([
+    await mountQueue([
       queueFor('Staff'),
       getListEntriesMockHandler200({
         role: 'Staff',
@@ -340,51 +376,50 @@ describe('the queue page for staff', () => {
       }),
     ])
 
-    expect(wrapper.get('[data-testid="helper"]').text()).toBe('Grace Hopper')
+    expect(itemOf(ADA).textContent).toContain('Grace Hopper')
 
-    await wrapper.get('[data-action="stop-help"]').trigger('click')
-    await flushPromises()
+    await click(/waiting/i)
 
     expect(stopped).toBe('10')
   })
 
-  it.each(['helped', 'not_found', 'removed'] as const)(
-    'closes an entry as %s',
-    async (expected) => {
-      let outcome: string | undefined
+  it.each([
+    ['helped', /^helped\b/i],
+    ['not_found', /found/i],
+    ['removed', /remove/i],
+  ] as const)('closes an entry as %s', async (expected, button) => {
+    let outcome: string | undefined
 
-      const wrapper = await mountQueue([
-        queueFor('Staff'),
-        getListEntriesMockHandler200({
-          role: 'Staff',
-          links: entriesLinks(QUEUE_ID),
-          data: [entry({ links: links('close') })],
-        }),
-        getCloseEntryMockHandler200(async ({ request }) => {
-          outcome = ClosureCreate.parse(await request.json()).outcome
+    await mountQueue([
+      queueFor('Staff'),
+      getListEntriesMockHandler200({
+        role: 'Staff',
+        links: entriesLinks(QUEUE_ID),
+        data: [entry({ links: links('close') })],
+      }),
+      getCloseEntryMockHandler200(async ({ request }) => {
+        outcome = ClosureCreate.parse(await request.json()).outcome
 
-          return entry({ status: 'closed', outcome: expected })
-        }),
-      ])
+        return entry({ status: 'closed', outcome: expected })
+      }),
+    ])
 
-      await wrapper.get(`[data-action="close-${expected}"]`).trigger('click')
-      await flushPromises()
+    await click(button)
 
-      expect(outcome).toBe(expected)
-    },
-  )
+    expect(outcome).toBe(expected)
+  })
 
   it('pins an unpinned entry, and unpins a pinned one', async () => {
     const calls: string[] = []
 
-    const wrapper = await mountQueue([
+    await mountQueue([
       queueFor('Staff'),
       getListEntriesMockHandler200({
         role: 'Staff',
         links: entriesLinks(QUEUE_ID),
         data: [
           entry({ id: 10, links: links('pin') }),
-          entry({ id: 11, pinned: true, links: links('unpin') }),
+          entry({ id: 11, student: ALAN, pinned: true, links: links('unpin') }),
         ],
       }),
       getPinEntryMockHandler200(({ params }) => {
@@ -399,40 +434,35 @@ describe('the queue page for staff', () => {
       }),
     ])
 
-    await wrapper.get('[data-entry="10"] [data-action="pin"]').trigger('click')
-    await flushPromises()
-    await wrapper
-      .get('[data-entry="11"] [data-action="unpin"]')
-      .trigger('click')
-    await flushPromises()
+    await click(/^pin\b/i, within(itemOf(ADA)))
+    await click(/unpin/i, within(itemOf(ALAN)))
 
     expect(calls).toEqual(['pin 10', 'unpin 11'])
   })
 
   it('offers only the actions each entry links to', async () => {
-    const wrapper = await mountQueue([
+    await mountQueue([
       queueFor('Staff'),
       getListEntriesMockHandler200({
         role: 'Staff',
         links: entriesLinks(QUEUE_ID),
         data: [
           entry({ id: 10, links: links('stop_help', 'unpin') }),
-          entry({ id: 11, links: links() }),
+          entry({ id: 11, student: ALAN, links: links() }),
         ],
       }),
     ])
 
-    const actions = (id: number) =>
-      wrapper
-        .findAll(`[data-entry="${id}"] button`)
-        .map((button) => button.attributes('data-action'))
-
-    expect(actions(10)).toEqual(['stop-help', 'unpin'])
-    expect(actions(11)).toEqual([])
+    const offered = within(itemOf(ADA))
+    expect(offered.getAllByRole('button')).toEqual([
+      offered.getByRole('button', { name: /waiting/i }),
+      offered.getByRole('button', { name: /unpin/i }),
+    ])
+    expect(within(itemOf(ALAN)).queryAllByRole('button')).toEqual([])
   })
 
   it('explains a change that someone else made first', async () => {
-    const wrapper = await mountQueue([
+    await mountQueue([
       queueFor('Staff'),
       getListEntriesMockHandler200({
         role: 'Staff',
@@ -442,10 +472,9 @@ describe('the queue page for staff', () => {
       getStartHelpMockHandler409({ detail: 'refused' }),
     ])
 
-    await wrapper.get('[data-action="help"]').trigger('click')
-    await flushPromises()
+    await click(/^help\b/i)
 
-    expect(wrapper.get('main [role="alert"]').text()).toMatch(/someone/i)
+    expect(page().getByRole('alert').textContent).toMatch(/someone/i)
   })
 })
 
@@ -476,7 +505,7 @@ describe('the queue page as the queue changes', () => {
     const streams = new FakeStreams()
     let offered: QueueLinksPublic = queueLinks(QUEUE_ID, 7)
 
-    const wrapper = await mountQueue(
+    await mountQueue(
       [
         queueFor('Student', () => offered),
         getListEntriesMockHandler200(forStudent(null, 0)),
@@ -489,14 +518,14 @@ describe('the queue page as the queue changes', () => {
     streams.send(CHANGES_URL)
     await flushPromises()
 
-    expect(wrapper.find('#join-description').exists()).toBe(true)
+    expect(page().queryByRole('button', { name: /join/i })).not.toBeNull()
   })
 
   it('reads the entries again when the queue signals a change', async () => {
     const streams = new FakeStreams()
     let open: EntryPublic[] = []
 
-    const wrapper = await mountQueue(
+    await mountQueue(
       [
         queueFor('Staff'),
         getListEntriesMockHandler200(() => ({
@@ -513,7 +542,7 @@ describe('the queue page as the queue changes', () => {
     streams.send(CHANGES_URL)
     await flushPromises()
 
-    expect(wrapper.get('li.entry strong').text()).toBe('Alan Turing')
+    expect(itemOf(ALAN)).not.toBeNull()
   })
 
   it('reads the entries once for each signal', async () => {
@@ -551,7 +580,7 @@ describe('the queue page when it cannot load', () => {
       HttpResponse.json({ detail: 'refused' }, { status }),
     )
 
-    const wrapper = await mountQueue([
+    await mountQueue([
       failing,
       getListEntriesMockHandler200({
         role: 'Staff',
@@ -560,7 +589,7 @@ describe('the queue page when it cannot load', () => {
       }),
     ])
 
-    expect(wrapper.get('main [role="alert"]').text()).toMatch(keyword)
+    expect(page().getByRole('alert').textContent).toMatch(keyword)
   })
 
   it('shows a loading status until the queue arrives', async () => {
@@ -569,7 +598,7 @@ describe('the queue page when it cannot load', () => {
       () => new Promise<never>(() => {}),
     )
 
-    const wrapper = await mountQueue([
+    await mountQueue([
       neverAnswers,
       getListEntriesMockHandler200({
         role: 'Staff',
@@ -578,18 +607,7 @@ describe('the queue page when it cannot load', () => {
       }),
     ])
 
-    expect(wrapper.get('main [role="status"]').text()).not.toBe('')
-    expect(wrapper.get('main').attributes('aria-busy')).toBe('true')
+    expect(page().getByRole('status').textContent).not.toBe('')
+    expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true')
   })
 })
-
-/** Find the button whose text matches. */
-function findButton(wrapper: VueWrapper, text: RegExp) {
-  const button = wrapper.findAll('button').find((b) => text.test(b.text()))
-
-  if (button === undefined) {
-    throw new Error(`No button matches ${text}.`)
-  }
-
-  return button
-}

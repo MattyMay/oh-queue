@@ -19,7 +19,7 @@ test('a student joins, and sees staff help them without a reload', async ({
     .filter({ hasText: 'Segfault in P2' })
   await entry.getByRole('button', { name: /^help\b/i }).click()
 
-  await expect(student.getByTestId('helper')).toHaveText(queue.staff)
+  await expect(student.getByRole('main')).toContainText(queue.staff)
 
   await entry.getByRole('button', { name: /^helped\b/i }).click()
 

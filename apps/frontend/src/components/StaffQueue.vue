@@ -7,29 +7,21 @@
     <p v-if="entries.data.length === 0">Nobody is waiting.</p>
 
     <ol v-else class="entries">
-      <li
-        v-for="entry in entries.data"
-        :key="entry.id"
-        class="entry"
-        :data-entry="entry.id"
-        :data-status="entry.status"
-        :data-pinned="entry.pinned"
-      >
+      <li v-for="entry in entries.data" :key="entry.id">
         <p>
           <strong>{{ personName(entry.student) }}</strong>
           <span v-if="entry.pinned"> (pinned)</span>
         </p>
-        <p data-testid="description">{{ entry.description }}</p>
+        <p>{{ entry.description }}</p>
         <p v-if="entry.helper">
           Helped by
-          <span data-testid="helper">{{ personName(entry.helper) }}</span>
+          {{ personName(entry.helper) }}
         </p>
 
         <div class="actions">
           <button
             v-if="entry.links.start_help"
             type="button"
-            data-action="help"
             :disabled="busy"
             @click="run(startHelp, entry.id)"
           >
@@ -38,7 +30,6 @@
           <button
             v-if="entry.links.stop_help"
             type="button"
-            data-action="stop-help"
             :disabled="busy"
             @click="run(stopHelp, entry.id)"
           >
@@ -49,7 +40,6 @@
           <button
             v-if="entry.links.unpin"
             type="button"
-            data-action="unpin"
             :disabled="busy"
             @click="run(unpinEntry, entry.id)"
           >
@@ -58,7 +48,6 @@
           <button
             v-if="entry.links.pin"
             type="button"
-            data-action="pin"
             :disabled="busy"
             @click="run(pinEntry, entry.id)"
           >
@@ -70,7 +59,6 @@
               v-for="closing in CLOSINGS"
               :key="closing.outcome"
               type="button"
-              :data-action="`close-${closing.outcome}`"
               :disabled="busy"
               @click="close(entry.id, closing.outcome)"
             >

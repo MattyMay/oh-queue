@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import HomeView from '../HomeView.vue'
-import CourseList from '@/components/CourseList.vue'
 import { courseLinks, coursesLinks } from '@/api/__tests__/links'
 import { mountWithApi } from '@/api/__tests__/mountWithApi'
 import {
@@ -37,7 +36,7 @@ describe('HomeView', () => {
 
     const wrapper = await mountWithApi(HomeView, [signedOut, COURSES])
 
-    expect(wrapper.findComponent(CourseList).exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('EECS 280')
   })
 
   it('asks a visitor to sign in', async () => {

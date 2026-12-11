@@ -82,7 +82,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(help.ok()).toBe(true)
       const page = await pageAs(queue.student)
       await page.goto(`/queues/${queue.id}`)
-      await expect(page.getByTestId('helper')).toBeVisible()
+      await expect(page.getByRole('main')).toContainText(queue.staff)
 
       expect(await wcagViolations(page)).toEqual([])
     })
