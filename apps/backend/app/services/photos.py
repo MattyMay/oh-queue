@@ -119,12 +119,13 @@ class PhotoService:
             PermissionDeniedError: The actor may not read the photo.
             NotFoundError: The app has no photo of the user.
         """
-        row = await self._db.get(models.UserPhoto, user_id)
-        role = await self._access.role_beside(actor, user_id)
-        state = _State(owner_id=user_id, stored=row is not None)
+        role, state = await self._role_and_state(actor, user_id)
         check_action(PhotoAction.read, actor, role, state)
-        # The rule refuses a photo that is not stored.
-        assert row is not None  # noqa: S101
+        row = await self._db.get(models.UserPhoto, user_id)
+        # A refresh can remove the photo after the check.
+        if row is None:
+            msg = "The user has no photo"
+            raise NotFoundError(msg)
         return UserPhoto(
             user_id=row.user_id, data=row.data, content_type=row.content_type
         )
@@ -138,8 +139,7 @@ class PhotoService:
             actor: Who asks.
             user_id: The user whom the photo is of.
         """
-        role = await self._access.role_beside(actor, user_id)
-        state = _State(owner_id=user_id, stored=await self._is_stored(user_id))
+        role, state = await self._role_and_state(actor, user_id)
         return allowed_actions(PhotoAction, actor, role, state)
 
     async def replace(
@@ -157,8 +157,7 @@ class PhotoService:
             PermissionDeniedError: The actor may not replace the photo.
             PhotoTypeError: The photo's type is not in `PHOTO_TYPES`.
         """
-        role = await self._access.role_beside(actor, user_id)
-        state = _State(owner_id=user_id, stored=await self._is_stored(user_id))
+        role, state = await self._role_and_state(actor, user_id)
         check_action(PhotoAction.replace, actor, role, state)
         if photo is None:
             await self._db.execute(
@@ -186,8 +185,20 @@ class PhotoService:
             )
         )
 
-    async def _is_stored(self, user_id: int) -> bool:
-        """Tell whether the app has a photo of the user."""
+    async def _role_and_state(
+        self, actor: Actor, user_id: int
+    ) -> tuple[Role | None, _State]:
+        """Return what the photo's rules decide from.
+
+        Args:
+            actor: Who asks.
+            user_id: The user whom the photo is of.
+
+        Returns:
+            The actor's highest role in a course where the user is a member,
+            and the photo's state.
+        """
+        role = await self._access.role_beside(actor, user_id)
         stored = await self._db.scalar(
             select(
                 select(models.UserPhoto.user_id)
@@ -195,4 +206,4 @@ class PhotoService:
                 .exists()
             )
         )
-        return bool(stored)
+        return role, _State(owner_id=user_id, stored=bool(stored))
