@@ -1,0 +1,57 @@
+# Dependabot opens pull requests that update the dependencies, once a week.
+#
+# Each ecosystem gets one pull request for its minor and patch updates. Each
+# major update gets a pull request of its own. A new release waits 5 days
+# before Dependabot proposes it, because most malicious releases are removed
+# in that time. Security updates do not wait.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ['/', '/apps/frontend', '/e2e', '/scripts']
+    schedule: { interval: weekly }
+    cooldown: { default-days: 5, semver-major-days: 14 }
+    groups:
+      npm:
+        update-types: [minor, patch]
+
+  - package-ecosystem: uv
+    directories: ['/apps/backend', '/examples/photo-source']
+    schedule: { interval: weekly }
+    cooldown: { default-days: 5, semver-major-days: 14 }
+    groups:
+      uv:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: ['/apps/backend', '/apps/frontend']
+    schedule: { interval: weekly }
+    cooldown: { default-days: 5 }
+    groups:
+      docker:
+        update-types: [minor, patch]
+    ignore:
+      # A new Python version also changes the target version of the linters
+      # and the type checker. Make that change by hand.
+      - dependency-name: python
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+
+  - package-ecosystem: docker-compose
+    directories: ['/', '/e2e', '/apps/backend', '/examples/photo-source']
+    schedule: { interval: weekly }
+    cooldown: { default-days: 5 }
+    groups:
+      docker-compose:
+        update-types: [minor, patch]
+    ignore:
+      # A new major version of Postgres does not start on the data of the old
+      # one. The data must be upgraded first, so make that change by hand.
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: '/'
+    schedule: { interval: weekly }
+    cooldown: { default-days: 5 }
+    groups:
+      github-actions:
+        update-types: [minor, patch]
