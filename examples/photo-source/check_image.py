@@ -125,7 +125,7 @@ def lay_out(root: Path, oh_queue: Path) -> Path:
 
 
 def compose(settings: Path, files: tuple[Path, ...], *args: str) -> str:
-    """Run `docker compose` with compose files, and exit when it fails.
+    """Run `docker compose` with compose files.
 
     The project directory is the directory of the first file. Compose resolves
     the paths in every file from there.
@@ -137,6 +137,9 @@ def compose(settings: Path, files: tuple[Path, ...], *args: str) -> str:
 
     Returns:
         What the command printed.
+
+    Raises:
+        ComposeError: The command failed.
     """
     command = [
         "docker",
@@ -152,8 +155,17 @@ def compose(settings: Path, files: tuple[Path, ...], *args: str) -> str:
         command, capture_output=True, text=True, check=False
     )
     if result.returncode != 0:
-        sys.exit(f"{' '.join(args)} failed:\n{result.stderr}")
+        msg = f"{' '.join(args)} failed:\n{result.stderr}"
+        raise ComposeError(msg)
     return result.stdout
+
+
+class ComposeError(Exception):
+    """A `docker compose` command failed.
+
+    It is an exception, not an exit, so that a failure in the cleanup chains
+    to the failure that came before it, and both show.
+    """
 
 
 if __name__ == "__main__":
