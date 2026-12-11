@@ -1,0 +1,20 @@
+# Makes the runner's Docker pull Docker Hub images through Google's mirror,
+# mirror.gcr.io. Docker uses Docker Hub when the mirror does not have an
+# image. The runner pulls from Docker Hub without an account, and Docker Hub
+# then fails or limits the pulls at times.
+name: Docker Hub mirror
+description: Pull Docker Hub images through mirror.gcr.io.
+
+runs:
+  using: composite
+  steps:
+    - name: Pull Docker Hub images through mirror.gcr.io
+      shell: bash
+      run: |
+        config=/etc/docker/daemon.json
+        current=$(sudo cat "$config" 2>/dev/null || echo '{}')
+        echo "$current" \
+          | jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' \
+          | sudo tee "$config"
+        sudo systemctl restart docker
+        docker info --format '{{.RegistryConfig.Mirrors}}'
