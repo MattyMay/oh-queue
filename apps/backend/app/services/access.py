@@ -58,7 +58,9 @@ class AccessService:
         )
         return {member.course_id: member.role for member in members}
 
-    async def role_beside(self, actor: Actor, user_id: int) -> Role | None:
+    async def highest_shared_role(
+        self, actor: Actor, user_id: int
+    ) -> Role | None:
         """Return the actor's highest role in the courses a user is in.
 
         A super user, and the app itself, have the admin role.

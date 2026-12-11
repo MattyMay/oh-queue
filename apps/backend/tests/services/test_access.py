@@ -121,7 +121,7 @@ async def test_roles_gives_the_system_admin_in_every_course(
     assert await AccessService(db).roles(SYSTEM) == {course_id: Role.admin}
 
 
-async def test_role_beside_is_the_highest_role_in_a_shared_course(
+async def test_highest_shared_role_is_the_highest_role_in_a_shared_course(
     db: AsyncSession,
 ) -> None:
     user = await add_user(db)
@@ -144,10 +144,13 @@ async def test_role_beside_is_the_highest_role_in_a_shared_course(
     )
     await db.commit()
 
-    assert await AccessService(db).role_beside(user, other.id) is Role.staff
+    assert (
+        await AccessService(db).highest_shared_role(user, other.id)
+        is Role.staff
+    )
 
 
-async def test_role_beside_is_none_without_a_shared_course(
+async def test_highest_shared_role_is_none_without_a_shared_course(
     db: AsyncSession,
 ) -> None:
     user = await add_user(db)
@@ -162,14 +165,19 @@ async def test_role_beside_is_none_without_a_shared_course(
     )
     await db.commit()
 
-    assert await AccessService(db).role_beside(user, other.id) is None
+    assert await AccessService(db).highest_shared_role(user, other.id) is None
 
 
-async def test_role_beside_gives_a_super_user_admin(db: AsyncSession) -> None:
+async def test_highest_shared_role_gives_a_super_user_admin(
+    db: AsyncSession,
+) -> None:
     user = await add_user(db, is_superuser=True)
     other = await add_user(db, "grace@school.example")
 
-    assert await AccessService(db).role_beside(user, other.id) is Role.admin
+    assert (
+        await AccessService(db).highest_shared_role(user, other.id)
+        is Role.admin
+    )
 
 
 async def test_a_super_user_passes_the_super_user_check(

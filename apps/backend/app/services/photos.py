@@ -198,7 +198,7 @@ class PhotoService:
             The actor's highest role in a course where the user is a member,
             and the photo's state.
         """
-        role = await self._access.role_beside(actor, user_id)
+        role = await self._access.highest_shared_role(actor, user_id)
         stored = await self._db.scalar(
             select(
                 select(models.UserPhoto.user_id)
