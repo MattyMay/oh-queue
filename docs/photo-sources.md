@@ -31,7 +31,7 @@ no photo for them.
    answers the sign-in, so a slow source does not delay the user.
 3. oh-queue stores the photo that `fetch` returns. When `fetch` returns `None`,
    oh-queue removes the stored photo. When `fetch` raises, oh-queue keeps the
-   stored photo, and logs the error.
+   stored photo, and logs the error with its traceback in the backend's log.
 4. oh-queue lets the user, staff of each course the user is a member of, and
    super users see the photo.
 
@@ -47,6 +47,10 @@ complete source. Your code must:
   claims, and `sign_in.access_token` holds the access token.
 - Make `fetch` return an object with `data` (the image as `bytes`) and
   `content_type` (`image/jpeg`, `image/png`, or `image/webp`).
+- Find the person from the claims. Which claims arrive depends on your provider,
+  and on the scopes that oh-queue asks for: `openid`, `email`, and `profile`.
+  The example uses `preferred_username`. If the claims do not hold what you
+  need, use the access token to ask your provider.
 - Make `fetch` return `None` when the person has no photo to show, and raise
   when it cannot answer, such as when your database is down.
 - Not block the event loop. Run a blocking driver with `asyncio.to_thread`.
@@ -113,7 +117,9 @@ your own setup, follow these steps, and fill in your own source.
    the flags, set
    `COMPOSE_FILE=docker-compose.prod.yml:../school-photos/docker-compose.prod.yml`
    in oh-queue's `.env`. For oh-queue's development stack, do the same with the
-   two `docker-compose.yml` files.
+   two `docker-compose.yml` files. oh-queue fetches a photo only after a sign-in
+   through the provider, with the sign-in button. The `dev_user` cookie skips
+   the provider, so it fetches no photo.
 
 The example's [`Dockerfile`](../examples/photo-source/Dockerfile) installs your
 package on top of oh-queue's backend image. Its

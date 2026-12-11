@@ -7,8 +7,9 @@
 # merges this file onto oh-queue's, and resolves the paths in both from the
 # oh-queue checkout, the directory of the first file.
 #
-# The backend fetches a photo only after a sign-in through the provider. The
-# `dev_user` cookie does not fetch one. Set DEV_AUTH=false in oh-queue's .env.
+# The backend fetches a photo only after a sign-in through the provider, with
+# the sign-in button. The `dev_user` cookie skips the provider, so it fetches
+# no photo.
 
 services:
   # oh-queue's plain development image. The backend builds on it. It never
