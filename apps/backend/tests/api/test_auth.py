@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 import httpx2
 import pytest
 from authlib.integrations.starlette_client import OAuthError
+from httpx2 import ASGITransport
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,6 +24,7 @@ from tests.conftest import (
     FakePhotoSource,
     FakeProvider,
 )
+from tests.logs import capture_lines, lines
 
 CALLBACK_URL = "/api/v1/auth/callback"
 ME_URL = "/api/v1/auth/me"
@@ -123,6 +125,32 @@ async def test_callback_stores_the_photo_from_the_photo_source(
     assert photo.user_id == user.id
     assert photo.data == b"tester's photo"
     assert photo.content_type == "image/png"
+
+
+async def test_callback_keeps_the_stored_photo_when_the_source_fails(  # noqa: PLR0913
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    provider: FakeProvider,
+    photo_source: FakePhotoSource,
+    config: Settings,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    provider.claims = {"email": member(config), "email_verified": True}
+    photo_source.photo = FakePhoto(b"tester's photo")
+    await client.get(CALLBACK_URL)
+    photo_source.failure = ConnectionError()
+    capture_lines(caplog)
+
+    async with httpx2.AsyncClient(
+        transport=ASGITransport(app=app, raise_app_exceptions=False),
+        base_url=client.base_url,
+    ) as other:
+        resp = await other.get(CALLBACK_URL)
+
+    assert resp.status_code == 303
+    assert lines(caplog)[-1]["error"] == "ConnectionError"
+    photo = (await db.execute(select(UserPhoto))).scalar_one()
+    assert photo.data == b"tester's photo"
 
 
 async def test_callback_gives_the_photo_source_the_claims_and_access_token(

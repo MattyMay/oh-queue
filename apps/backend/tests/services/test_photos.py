@@ -18,9 +18,14 @@ from tests.conftest import FakePhoto
 _course_numbers = count(280)
 
 
-async def add_user(db: AsyncSession, email: str = "ada@school.example") -> User:
+async def add_user(
+    db: AsyncSession,
+    email: str = "ada@school.example",
+    *,
+    is_superuser: bool = False,
+) -> User:
     """Add a user."""
-    row = UserRow(email=email)
+    row = UserRow(email=email, is_superuser=is_superuser)
     db.add(row)
     await db.commit()
     return to_user(row)
@@ -136,6 +141,16 @@ async def test_staff_of_a_course_the_user_is_in_read_their_photo(
     await store_photo(db, student)
 
     photo = await photo_service(db).read(staff, student.id)
+
+    assert photo.data == b"ada"
+
+
+async def test_a_super_user_reads_any_users_photo(db: AsyncSession) -> None:
+    user = await add_user(db)
+    superuser = await add_user(db, "grace@school.example", is_superuser=True)
+    await store_photo(db, user)
+
+    photo = await photo_service(db).read(superuser, user.id)
 
     assert photo.data == b"ada"
 
