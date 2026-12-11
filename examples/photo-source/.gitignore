@@ -1,6 +1,14 @@
-# See the repo-root .gitignore for the rules that hold everywhere.
+# A copy of this folder starts a repo of its own, without oh-queue's root
+# .gitignore. So this file holds each rule that the copy needs.
 
+# The settings, which hold passwords
+.env
 # The virtual environment uv builds
 .venv/
 # The photos of a deployment
 photos/
+# Python, beside the code that made it
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
