@@ -127,7 +127,7 @@ async def test_callback_stores_the_photo_from_the_photo_source(
     assert photo.content_type == "image/png"
 
 
-async def test_callback_keeps_the_stored_photo_when_the_source_fails(  # noqa: PLR0913
+async def test_callback_keeps_the_stored_photo_when_the_source_fails(  # noqa: PLR0913, PLR0917
     client: httpx2.AsyncClient,
     db: AsyncSession,
     provider: FakeProvider,
