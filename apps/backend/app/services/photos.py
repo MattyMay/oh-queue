@@ -109,7 +109,7 @@ class PhotoService:
 
         Args:
             actor: Who asks. The user may read their photo, and so may staff
-                of a course where the user is a member.
+                of a course where the user is a member, and super users.
             user_id: The user.
 
         Returns:

@@ -3391,7 +3391,7 @@ export const getReadUserPhotoUrl = (userId: number,) => {
  * Return a user's photo from the institution's photo source.
  *
  * The user may read it, and so may staff of a course where the user is a
- * member.
+ * member, and super users.
  * @summary Read User Photo
  */
 export const useReadUserPhotoHook = (): (userId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<Blob> => {

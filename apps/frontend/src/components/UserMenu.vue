@@ -19,7 +19,7 @@
         aria-controls="user-menu-panel"
         @click="open = !open"
       >
-        <!-- Google serves profile pictures only without a Referer header. -->
+        <!-- Some providers serve profile pictures only without a Referer header. -->
         <img
           v-if="picture"
           :key="picture"

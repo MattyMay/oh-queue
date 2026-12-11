@@ -5358,7 +5358,7 @@
     },
     "/api/v1/users/{user_id}/photo": {
       "get": {
-        "description": "Return a user's photo from the institution's photo source.\n\nThe user may read it, and so may staff of a course where the user is a\nmember.",
+        "description": "Return a user's photo from the institution's photo source.\n\nThe user may read it, and so may staff of a course where the user is a\nmember, and super users.",
         "operationId": "read_user_photo",
         "parameters": [
           {

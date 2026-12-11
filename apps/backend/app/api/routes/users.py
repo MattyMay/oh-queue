@@ -31,7 +31,7 @@ async def read_user_photo(
     """Return a user's photo from the institution's photo source.
 
     The user may read it, and so may staff of a course where the user is a
-    member.
+    member, and super users.
     """
     photo = await photos.read(user, user_id)
     return Response(
