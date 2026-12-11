@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { http, HttpResponse } from 'msw'
@@ -58,6 +58,26 @@ async function openMenu(theme?: Theme): Promise<VueWrapper> {
   return wrapper
 }
 
+/**
+ * A handler for `/auth/me` that counts its reads.
+ *
+ * @param answer The user to answer with, given the count of reads so far,
+ *   this one included.
+ * @returns The handler, and the count of reads so far.
+ */
+function countedMe(answer: (reads: number) => MePublic) {
+  let reads = 0
+
+  return {
+    handler: http.get('*/api/v1/auth/me', () => {
+      reads += 1
+
+      return HttpResponse.json(answer(reads))
+    }),
+    reads: () => reads,
+  }
+}
+
 /** Find the button whose text matches. */
 function findButton(wrapper: VueWrapper, text: RegExp) {
   const button = wrapper.findAll('button').find((b) => text.test(b.text()))
@@ -77,6 +97,7 @@ describe('UserMenu', () => {
   afterEach(() => {
     mounted?.unmount()
     mounted = undefined
+    vi.useRealTimers()
   })
 
   it('offers to sign in when nobody is signed in', async () => {
@@ -100,6 +121,57 @@ describe('UserMenu', () => {
     ])
 
     expect(wrapper.get('img').attributes('src')).toBe(PHOTO)
+  })
+
+  it('shows a photo that the backend stores after the first read', async () => {
+    vi.useFakeTimers()
+    const me = countedMe((reads) => (reads === 1 ? TESTER : WITH_PHOTO))
+    const wrapper = await mountWithApi(UserMenu, [me.handler])
+
+    expect(wrapper.find('img').exists()).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(300)
+
+    expect(wrapper.get('img').attributes('src')).toBe(PHOTO)
+  })
+
+  it('waits twice as long before each read of a user with no photo, up to 2 seconds', async () => {
+    vi.useFakeTimers()
+    const me = countedMe(() => TESTER)
+    await mountWithApi(UserMenu, [me.handler])
+    const readsAt: number[] = []
+
+    for (const wait of [250, 500, 1_000, 2_000, 2_000]) {
+      await vi.advanceTimersByTimeAsync(wait - 1)
+      readsAt.push(me.reads())
+      await vi.advanceTimersByTimeAsync(1)
+      readsAt.push(me.reads())
+    }
+
+    expect(readsAt).toEqual([1, 2, 2, 3, 3, 4, 4, 5, 5, 6])
+  })
+
+  it('stops reading a user with no photo again after a few times', async () => {
+    vi.useFakeTimers()
+    const me = countedMe(() => TESTER)
+    await mountWithApi(UserMenu, [me.handler])
+
+    await vi.advanceTimersByTimeAsync(60_000)
+    const reads = me.reads()
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(reads).toBeGreaterThan(1)
+    expect(me.reads()).toBe(reads)
+  })
+
+  it('does not read a user with a photo again', async () => {
+    vi.useFakeTimers()
+    const me = countedMe(() => WITH_PHOTO)
+    await mountWithApi(UserMenu, [me.handler])
+
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(me.reads()).toBe(1)
   })
 
   it('shows the provider picture when the photo does not load', async () => {

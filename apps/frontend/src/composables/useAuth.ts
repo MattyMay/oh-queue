@@ -22,15 +22,45 @@ export interface Auth {
 
 const SIGN_IN_URL = '/api/v1/auth/login'
 
+/** The first wait before a user with no photo is read again, in milliseconds. */
+const FIRST_PHOTO_POLL = 250
+
+/** The longest wait between two reads of a user with no photo, in milliseconds. */
+const LAST_PHOTO_POLL = 2_000
+
+/** How many times to read a user with no photo again, in each page load. */
+const PHOTO_POLLS = 7
+
 /**
  * Read who holds the session cookie, through the backend.
  *
  * Every component that calls this shares one cached answer. A 401 means
  * nobody is signed in. Any other failure is an `error`, not a sign-out.
+ *
+ * While the signed-in user has no photo, it reads them again, up to
+ * `PHOTO_POLLS` times. The first wait is `FIRST_PHOTO_POLL`. Each wait
+ * doubles, up to `LAST_PHOTO_POLL`.
  */
 export function useAuth(): Auth {
   const queryClient = useQueryClient()
-  const me = useReadMe({ query: { retry: false } })
+
+  // The backend stores the photo just after a sign-in answers, so the
+  // first read after a first sign-in has none.
+  const me = useReadMe({
+    query: {
+      retry: false,
+      refetchInterval: ({ state }) =>
+        state.data !== undefined &&
+        state.data.links.photo === null &&
+        state.dataUpdateCount <= PHOTO_POLLS
+          ? Math.min(
+              FIRST_PHOTO_POLL * 2 ** (state.dataUpdateCount - 1),
+              LAST_PHOTO_POLL,
+            )
+          : false,
+    },
+  })
+
   const logout = useLogout()
 
   const signedOut = computed(
