@@ -5,7 +5,7 @@
 # node_modules is kept in a container volume (see compose) so it isn't
 # shadowed by the host mount. The stamp records the lockfile the packages
 # came from; scripts/dev-container.sh installs again when it changes.
-FROM node:24-slim AS dev
+FROM node:25-slim AS dev
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci && sha256sum package-lock.json | cut -d ' ' -f 1 > node_modules/.lockfile-sha256
@@ -13,7 +13,7 @@ EXPOSE 5173
 CMD ["sh", "scripts/dev-container.sh"]
 
 # --- Build stage ------------------------------------------------------------
-FROM node:24-slim AS build
+FROM node:25-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
