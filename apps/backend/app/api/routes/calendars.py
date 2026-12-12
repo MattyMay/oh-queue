@@ -47,7 +47,8 @@ async def update_queue_calendar(
 
     The queue is open while an event whose title matches the pattern is on.
     The calendar syncs at once, and then again and again. It answers 409
-    when the queue has schedules, and 502 when the calendar cannot be read.
+    when the queue has schedules. It answers 502 when the calendar cannot
+    be read, or when the pattern takes too long on the event titles.
     Nothing changes then.
     """
     return QueueCalendarPublic.of(
@@ -65,8 +66,9 @@ async def sync_queue_calendar(
 ) -> QueueCalendarPublic | JSONResponse:
     """Read a queue's calendar again now. Admins of the course only.
 
-    It answers 502 when the calendar cannot be read. The queue keeps its
-    open times then, and the calendar shows the error.
+    It answers 502 when the calendar cannot be read, or when the pattern
+    takes too long on the event titles. The queue keeps its open times
+    then, and the calendar shows the error.
     """
     calendar = await calendars.sync(user, queue_id)
     if calendar.sync_error is not None:
