@@ -8,10 +8,11 @@ so they never listen.
 
 import debugpy
 
+from app.core.config import settings
 from app.main import app
 
 DEBUGPY_PORT = 5678
 
-debugpy.listen(("0.0.0.0", DEBUGPY_PORT))  # noqa: S104
+debugpy.listen((settings.LISTEN_HOST, DEBUGPY_PORT))
 
 __all__ = ["app"]

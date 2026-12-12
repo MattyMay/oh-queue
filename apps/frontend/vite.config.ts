@@ -13,9 +13,6 @@ export default defineConfig({
     },
   },
   server: {
-    // Listen on all interfaces so the dev server is reachable from the host
-    // when running inside a container.
-    host: true,
     port: 5173,
     // Proxy API calls to the FastAPI backend during local development so the
     // browser talks to a single origin (no CORS needed). Inside the dev
