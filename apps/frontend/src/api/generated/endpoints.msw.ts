@@ -56,6 +56,9 @@ import type {
 
 
 
+
+export const getLogoutResponseMock403 = (overrideResponse: Partial<Extract<HTTPError, object>> = {}): HTTPError => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
 export const getReadMeResponseMock = (overrideResponse: Partial<Extract<MePublic, object>> = {}): MePublic => ({email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.number.int(), is_superuser: faker.datatype.boolean(), last_name: faker.string.alpha({length: {min: 10, max: 20}}), links: {photo: faker.helpers.arrayElement([{href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)},null,]), self: {href: faker.string.alpha({length: {min: 10, max: 20}}), method: faker.helpers.arrayElement(['GET','POST','PUT','PATCH','DELETE'] as const)}}, picture_url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,]), ...overrideResponse})
 
 
@@ -715,6 +718,19 @@ export const getLogoutMockHandler204 = (overrideResponse?: void | ((info: Parame
 
     return new HttpResponse(null,
       { status: 204
+      })
+  }, options)
+}
+
+
+export const getLogoutMockHandler403 = (overrideResponse?: HTTPError | ((info: Parameters<HttpResponseResolver>[0]) => Promise<HTTPError> | HTTPError), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/auth/logout', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getLogoutResponseMock403(),
+      { status: 403
       })
   }, options)
 }

@@ -1642,6 +1642,16 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           }
         },
         "summary": "Logout",
@@ -1885,7 +1895,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "409": {
             "content": {
@@ -1983,7 +1993,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -2086,7 +2096,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -2209,7 +2219,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -2333,7 +2343,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -2438,7 +2448,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -2559,7 +2569,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -2674,7 +2684,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -2787,7 +2797,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -2912,7 +2922,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -3027,7 +3037,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -3142,7 +3152,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -3257,7 +3267,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -3370,7 +3380,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -3485,7 +3495,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -3600,7 +3610,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -3713,7 +3723,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -3865,7 +3875,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -3968,7 +3978,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -4066,7 +4076,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -4169,7 +4179,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -4282,7 +4292,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -4407,7 +4417,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -4537,7 +4547,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -4642,7 +4652,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -4763,7 +4773,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -4878,7 +4888,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -4999,7 +5009,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -5107,7 +5117,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -5210,7 +5220,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -5323,7 +5333,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
@@ -5434,7 +5444,7 @@
                 }
               }
             },
-            "description": "Signed in, without the role the route needs"
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
           },
           "404": {
             "content": {
