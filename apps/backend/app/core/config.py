@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     OIDC_CLIENT_SECRET: str = ""
     ALLOWED_EMAIL_DOMAIN: str = "umich.edu"
 
+    # The address that the dev server's debugger listens on. The debugger
+    # runs any code that it is sent, so keep it off the network.
+    LISTEN_HOST: str = "127.0.0.1"
+
     # Takes a `dev_user=<email address>` cookie as a signed-in user,
     # without the provider. Development only.
     DEV_AUTH: bool = False
