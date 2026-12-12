@@ -33,7 +33,7 @@ NOT_FOUND: dict[int | str, dict[str, Any]] = {
 BAD_GATEWAY: dict[int | str, dict[str, Any]] = {
     status.HTTP_502_BAD_GATEWAY: {
         "model": HTTPError,
-        "description": "A calendar feed could not be read",
+        "description": "A calendar could not be synced",
     },
 }
 

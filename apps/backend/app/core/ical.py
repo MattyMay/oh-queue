@@ -5,16 +5,16 @@ the one place that reads them, and it hands the rest of the app typed
 events.
 """
 
-import re
 from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import recurring_ical_events
+import regex
 from icalendar import Calendar, Component
 
 
-def title_pattern(text: str) -> re.Pattern[str]:
+def title_pattern(text: str) -> regex.Pattern[str]:
     """Compile a pattern that finds event titles, in any letter case.
 
     Args:
@@ -24,9 +24,9 @@ def title_pattern(text: str) -> re.Pattern[str]:
         The compiled pattern.
 
     Raises:
-        re.error: The text is not a regular expression.
+        regex.error: The text is not a regular expression.
     """
-    return re.compile(text, re.IGNORECASE)
+    return regex.compile(text, regex.IGNORECASE)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

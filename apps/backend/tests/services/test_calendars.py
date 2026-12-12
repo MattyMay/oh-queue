@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 
@@ -48,6 +49,12 @@ ONE_OFF = event(
 
 REMOTE = event("Office Hours REMOTE", "20270105T150000", "20270105T160000")
 """Tue 5 January, 20:00 to 21:00 UTC."""
+
+EXPONENTIAL = title_pattern("(a|aa)+$")
+"""Takes exponential time on a long run of "a" that does not end the title."""
+
+SLOW_TO_MATCH = event("a" * 60 + "b", "20270105T150000", "20270105T160000")
+"""A title that `EXPONENTIAL` would take years to search."""
 
 
 @pytest.fixture(autouse=True)
@@ -139,6 +146,43 @@ async def test_a_feed_that_is_not_a_calendar_cannot_be_read(
         await _service(db, calendar_feed).set(
             admin, queue_id, FEED_URL, IN_PERSON
         )
+
+
+async def test_a_pattern_that_takes_too_long_fails_the_sync(
+    db: AsyncSession, calendar_feed: FakeCalendarFeed
+) -> None:
+    queue_id, admin = await _add_queue(db, Role.admin)
+    calendar_feed.feeds[FEED_URL] = feed(SLOW_TO_MATCH)
+
+    with pytest.raises(CalendarSyncError):
+        await _service(db, calendar_feed).set(
+            admin, queue_id, FEED_URL, EXPONENTIAL
+        )
+
+    assert await _count(db, QueueCalendar) == 0
+
+
+async def test_other_work_runs_while_a_pattern_matches(
+    db: AsyncSession, calendar_feed: FakeCalendarFeed
+) -> None:
+    queue_id, admin = await _add_queue(db, Role.admin)
+    calendar_feed.feeds[FEED_URL] = feed(SLOW_TO_MATCH)
+    ticks = 0
+
+    async def tick() -> None:
+        nonlocal ticks
+        while True:
+            await asyncio.sleep(0.01)
+            ticks += 1
+
+    ticker = asyncio.create_task(tick())
+    with pytest.raises(CalendarSyncError):
+        await _service(db, calendar_feed).set(
+            admin, queue_id, FEED_URL, EXPONENTIAL
+        )
+    ticker.cancel()
+
+    assert ticks > 10
 
 
 async def test_a_queue_with_schedules_does_not_take_a_calendar(

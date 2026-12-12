@@ -1,5 +1,6 @@
-import re
-from collections.abc import Iterable
+import asyncio
+import time
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
@@ -7,12 +8,13 @@ from typing import Protocol
 from zoneinfo import ZoneInfo
 
 import httpx2
+import regex
 from sqlalchemy import delete, not_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import models
 from app.core.hours import HoursSource
-from app.core.ical import events_between, title_pattern
+from app.core.ical import CalendarEvent, events_between, title_pattern
 from app.services.access import AccessService, Actor
 from app.services.errors import (
     CalendarSyncError,
@@ -25,6 +27,9 @@ SYNC_AHEAD = timedelta(weeks=8)
 
 MAX_FEED_BYTES = 20_000_000
 """The largest calendar feed a sync reads."""
+
+PATTERN_SECONDS = 0.5
+"""How long a sync may spend to match its pattern on every event title."""
 
 type Times = list[tuple[datetime, datetime]]
 
@@ -125,7 +130,7 @@ class CalendarService:
         actor: Actor,
         queue_id: int,
         url: str,
-        pattern: re.Pattern[str],
+        pattern: regex.Pattern[str],
     ) -> QueueCalendar:
         """Take a queue's open times from a calendar, and sync it.
 
@@ -267,22 +272,19 @@ class CalendarService:
     async def _open_times(
         self,
         url: str,
-        pattern: re.Pattern[str],
+        pattern: regex.Pattern[str],
         queue: models.Queue,
         now: datetime,
     ) -> Times:
-        """Return the merged times of the matching events ahead."""
+        """Return the merged times of the matching events ahead.
+
+        The feed is read and matched in a worker thread, so that a large
+        feed or a slow pattern does not stop the app from serving others.
+        """
         feed = await self._feed.fetch(url)
         zone = ZoneInfo(queue.course.timezone)
-        try:
-            events = events_between(feed, now, now + SYNC_AHEAD, zone)
-        except ValueError as error:
-            msg = "The URL does not give a calendar"
-            raise CalendarSyncError(msg) from error
-        return _merge(
-            (event.start, event.end)
-            for event in events
-            if pattern.search(event.title)
+        return await asyncio.to_thread(
+            _matching_times, feed, pattern, zone, now
         )
 
     async def _replace_open_times(
@@ -321,6 +323,54 @@ class CalendarService:
         )
         row.synced_at = now
         row.sync_error = None
+
+
+def _matching_times(
+    feed: bytes, pattern: regex.Pattern[str], zone: ZoneInfo, now: datetime
+) -> Times:
+    """Return the merged times of the feed's matching events ahead.
+
+    Raises:
+        CalendarSyncError: The feed is not a calendar, or the pattern takes
+            longer than `PATTERN_SECONDS` on the titles.
+    """
+    try:
+        events = events_between(feed, now, now + SYNC_AHEAD, zone)
+    except ValueError as error:
+        msg = "The URL does not give a calendar"
+        raise CalendarSyncError(msg) from error
+    return _merge(
+        (event.start, event.end) for event in _matching(events, pattern)
+    )
+
+
+def _matching(
+    events: Sequence[CalendarEvent], pattern: regex.Pattern[str]
+) -> list[CalendarEvent]:
+    """Return the events whose titles the pattern finds, within the time.
+
+    The pattern comes from a user, and some patterns take exponential time
+    on some titles. The search releases the GIL, so other threads run.
+
+    Raises:
+        CalendarSyncError: The pattern takes longer than `PATTERN_SECONDS`
+            on the titles.
+    """
+    deadline = time.monotonic() + PATTERN_SECONDS
+    matching: list[CalendarEvent] = []
+    for event in events:
+        # A negative timeout means no limit, and 0 times out at once.
+        remaining = max(deadline - time.monotonic(), 0)
+        try:
+            found = pattern.search(
+                event.title, concurrent=True, timeout=remaining
+            )
+        except TimeoutError as error:
+            msg = "The pattern takes too long to match the event titles"
+            raise CalendarSyncError(msg) from error
+        if found:
+            matching.append(event)
+    return matching
 
 
 def _merge(times: Iterable[tuple[datetime, datetime]]) -> Times:

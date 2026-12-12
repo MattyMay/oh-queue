@@ -4208,7 +4208,7 @@
         ]
       },
       "put": {
-        "description": "Take a queue's open times from a calendar. Admins of the course only.\n\nThe queue is open while an event whose title matches the pattern is on.\nThe calendar syncs at once, and then again and again. It answers 409\nwhen the queue has schedules, and 502 when the calendar cannot be read.\nNothing changes then.",
+        "description": "Take a queue's open times from a calendar. Admins of the course only.\n\nThe queue is open while an event whose title matches the pattern is on.\nThe calendar syncs at once, and then again and again. It answers 409\nwhen the queue has schedules. It answers 502 when the calendar cannot\nbe read, or when the pattern takes too long on the event titles.\nNothing changes then.",
         "operationId": "update_queue_calendar",
         "parameters": [
           {
@@ -4332,7 +4332,7 @@
                 }
               }
             },
-            "description": "A calendar feed could not be read"
+            "description": "A calendar could not be synced"
           }
         },
         "summary": "Update Queue Calendar",
@@ -4343,7 +4343,7 @@
     },
     "/api/v1/queues/{queue_id}/calendar/sync": {
       "post": {
-        "description": "Read a queue's calendar again now. Admins of the course only.\n\nIt answers 502 when the calendar cannot be read. The queue keeps its\nopen times then, and the calendar shows the error.",
+        "description": "Read a queue's calendar again now. Admins of the course only.\n\nIt answers 502 when the calendar cannot be read, or when the pattern\ntakes too long on the event titles. The queue keeps its open times\nthen, and the calendar shows the error.",
         "operationId": "sync_queue_calendar",
         "parameters": [
           {
@@ -4447,7 +4447,7 @@
                 }
               }
             },
-            "description": "A calendar feed could not be read"
+            "description": "A calendar could not be synced"
           }
         },
         "summary": "Sync Queue Calendar",

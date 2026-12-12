@@ -2566,7 +2566,8 @@ export const getUpdateQueueCalendarUrl = (queueId: number,) => {
  *
  * The queue is open while an event whose title matches the pattern is on.
  * The calendar syncs at once, and then again and again. It answers 409
- * when the queue has schedules, and 502 when the calendar cannot be read.
+ * when the queue has schedules. It answers 502 when the calendar cannot
+ * be read, or when the pattern takes too long on the event titles.
  * Nothing changes then.
  * @summary Update Queue Calendar
  */
@@ -2632,7 +2633,8 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  *
  * The queue is open while an event whose title matches the pattern is on.
  * The calendar syncs at once, and then again and again. It answers 409
- * when the queue has schedules, and 502 when the calendar cannot be read.
+ * when the queue has schedules. It answers 502 when the calendar cannot
+ * be read, or when the pattern takes too long on the event titles.
  * Nothing changes then.
  * @summary Update Queue Calendar
  */
@@ -2658,8 +2660,9 @@ export const getSyncQueueCalendarUrl = (queueId: number,) => {
 /**
  * Read a queue's calendar again now. Admins of the course only.
  *
- * It answers 502 when the calendar cannot be read. The queue keeps its
- * open times then, and the calendar shows the error.
+ * It answers 502 when the calendar cannot be read, or when the pattern
+ * takes too long on the event titles. The queue keeps its open times
+ * then, and the calendar shows the error.
  * @summary Sync Queue Calendar
  */
 export const useSyncQueueCalendarHook = (): (queueId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<QueueCalendarPublic> => {
@@ -2720,8 +2723,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     /**
  * Read a queue's calendar again now. Admins of the course only.
  *
- * It answers 502 when the calendar cannot be read. The queue keeps its
- * open times then, and the calendar shows the error.
+ * It answers 502 when the calendar cannot be read, or when the pattern
+ * takes too long on the event titles. The queue keeps its open times
+ * then, and the calendar shows the error.
  * @summary Sync Queue Calendar
  */
 export const useSyncQueueCalendar = <TError = ErrorType<HTTPError | HTTPValidationError>,

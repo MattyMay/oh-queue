@@ -1,8 +1,8 @@
-import re
 from datetime import datetime
 from typing import Annotated, Self
 from urllib.parse import urlsplit
 
+import regex
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -62,12 +62,12 @@ class QueueCalendarUpdate(BaseModel):
         """Refuse a pattern that is not a regular expression."""
         try:
             title_pattern(pattern)
-        except re.error as error:
+        except regex.error as error:
             msg = f"pattern is not a regular expression: {error}"
             raise ValueError(msg) from error
         return pattern
 
-    def title_pattern(self) -> re.Pattern[str]:
+    def title_pattern(self) -> regex.Pattern[str]:
         """Return the compiled pattern."""
         return title_pattern(self.pattern)
 
