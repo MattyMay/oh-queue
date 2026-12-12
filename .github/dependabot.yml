@@ -3,7 +3,11 @@
 # Each ecosystem gets one pull request for its minor and patch updates. Each
 # major update gets a pull request of its own. A new release waits 5 days
 # before Dependabot proposes it, because most malicious releases are removed
-# in that time. Security updates do not wait.
+# in that time.
+#
+# Security updates do not wait. A group with `applies-to: security-updates`
+# gives each ecosystem one pull request for its minor and patch security
+# updates. Without it, each package gets a pull request of its own.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -20,6 +24,9 @@ updates:
         update-types: [minor, patch]
       npm:
         update-types: [minor, patch]
+      npm-security:
+        applies-to: security-updates
+        update-types: [minor, patch]
     ignore:
       # These types describe the Node.js runtime. Move them to a new major
       # version together with Node.js.
@@ -35,6 +42,9 @@ updates:
     cooldown: { default-days: 5, semver-major-days: 14 }
     groups:
       uv:
+        update-types: [minor, patch]
+      uv-security:
+        applies-to: security-updates
         update-types: [minor, patch]
 
   - package-ecosystem: docker
@@ -73,4 +83,7 @@ updates:
     cooldown: { default-days: 5 }
     groups:
       github-actions:
+        update-types: [minor, patch]
+      github-actions-security:
+        applies-to: security-updates
         update-types: [minor, patch]
