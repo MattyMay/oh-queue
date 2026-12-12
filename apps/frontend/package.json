@@ -45,7 +45,7 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/user-event": "^14.6.15",
     "@tsconfig/node24": "^24.0.6",
-    "@types/jsdom": "^28.0.3",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^24.19.4",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vitest/eslint-plugin": "^1.6.28",
