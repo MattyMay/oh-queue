@@ -17,10 +17,6 @@
 # a service that exits stays down. Run `docker compose up` again.
 #
 # Each published port binds to 127.0.0.1, so only this machine reaches it.
-# Docker publishes a port with rules of its own, which a host firewall such as
-# ufw does not see. Without an address, the port is open to the network. There,
-# the debugger and DEV_AUTH let anyone run code or sign in as anyone.
-#
 # Inside its container, each service listens on LISTEN_HOST, which is 0.0.0.0
 # here, so that the published port reaches it.
 
