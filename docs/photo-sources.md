@@ -73,7 +73,9 @@ there:
   database, a directory server, or files.
 
 oh-queue's backend image has only oh-queue's own libraries. The usual way to add
-your code is to build an image on top of it, and install your package there.
+your code is to build an image on top of it, and add your code and its libraries
+there. Install each library at the version and the hash in your lockfile, so
+that a review of your lockfile decides what runs beside your secrets.
 
 The production stack gives the backend only the settings that
 `docker-compose.prod.yml` names. So your deployment must change the backend
@@ -100,8 +102,9 @@ your own setup, follow these steps, and fill in your own source.
 3. Replace the code in
    [`source.py`](../examples/photo-source/src/school_photos/source.py) and
    [`settings.py`](../examples/photo-source/src/school_photos/settings.py) with
-   your own, and replace the tests. Add your libraries to `pyproject.toml`. If
-   they need system libraries, install them in the `Dockerfile`.
+   your own, and replace the tests. Add your libraries with `uv add`, which
+   updates `pyproject.toml` and `uv.lock`. If they need system libraries,
+   install them in the `Dockerfile`.
 4. If your source does not read files, remove the `photos` mount from both of
    your compose files.
 5. Copy `.env.example` to `.env`, and set your settings there.
