@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
-
 # --- Development ------------------------------------------------------------
 # Installs deps; the source is bind-mounted at runtime for Vite HMR.
 # node_modules is kept in a container volume (see compose) so it isn't

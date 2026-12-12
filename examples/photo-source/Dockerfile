@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # oh-queue's backend image, with this photo source added.
 #
 # BASE is a backend image built from oh-queue's `prod` target, or from `dev`

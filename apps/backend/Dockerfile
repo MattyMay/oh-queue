@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # uv, the Python package manager. It is a stage of its own, because Dependabot
 # updates the image of a FROM line. Its docs do not say that it updates the image
 # of a COPY --from.
