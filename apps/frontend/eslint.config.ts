@@ -7,6 +7,7 @@ import pluginVue from 'eslint-plugin-vue'
 import pluginVitest from '@vitest/eslint-plugin'
 import pluginOxlint from 'eslint-plugin-oxlint'
 import skipFormatting from 'eslint-config-prettier/flat'
+import stylistic from '@stylistic/eslint-plugin'
 
 export default defineConfigWithVueTs(
   {
@@ -90,6 +91,81 @@ export default defineConfigWithVueTs(
     files: ['src/main.ts'],
     rules: {
       'no-restricted-properties': 'off',
+    },
+  },
+
+  /**
+   * Blank lines around declarations, blocks, multiline bindings, and the
+   * statements that change control flow. Short bindings, imports, and
+   * overloads stay grouped.
+   */
+  {
+    name: 'app/readable-spacing',
+    files: ['**/*.{vue,ts,mts,tsx}'],
+    plugins: { '@stylistic': stylistic },
+    rules: {
+      '@stylistic/padding-line-between-statements': [
+        'error',
+        { blankLine: 'always', prev: 'import', next: '*' },
+        {
+          blankLine: 'always',
+          prev: '*',
+          next: { selector: 'Program > :not(ImportDeclaration)' },
+        },
+        {
+          blankLine: 'always',
+          prev: { selector: 'Program > :not(ImportDeclaration)' },
+          next: '*',
+        },
+        {
+          blankLine: 'always',
+          prev: '*',
+          next: ['function', 'class', 'interface', 'type'],
+        },
+        {
+          blankLine: 'always',
+          prev: ['function', 'class', 'interface', 'type'],
+          next: '*',
+        },
+        {
+          blankLine: 'always',
+          prev: '*',
+          next: [
+            'multiline-const',
+            'multiline-let',
+            'multiline-var',
+            'multiline-using',
+          ],
+        },
+        {
+          blankLine: 'always',
+          prev: [
+            'multiline-const',
+            'multiline-let',
+            'multiline-var',
+            'multiline-using',
+          ],
+          next: '*',
+        },
+        {
+          blankLine: 'always',
+          prev: '*',
+          next: ['return', 'if', 'switch', 'try', 'for', 'while', 'do'],
+        },
+        { blankLine: 'always', prev: 'block-like', next: '*' },
+        { blankLine: 'any', prev: 'import', next: 'import' },
+        {
+          blankLine: 'any',
+          prev: {
+            selector:
+              ':matches(TSDeclareFunction, ExportNamedDeclaration[declaration.type="TSDeclareFunction"])',
+          },
+          next: {
+            selector:
+              ':matches(TSDeclareFunction, FunctionDeclaration, ExportNamedDeclaration[declaration.type="TSDeclareFunction"], ExportNamedDeclaration[declaration.type="FunctionDeclaration"])',
+          },
+        },
+      ],
     },
   },
 

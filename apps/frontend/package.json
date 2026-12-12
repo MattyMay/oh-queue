@@ -42,6 +42,7 @@
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
     "@oxlint/plugins": "1.96.0",
+    "@stylistic/eslint-plugin": "^6.1.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/user-event": "^14.6.15",
     "@tsconfig/node24": "^24.0.6",

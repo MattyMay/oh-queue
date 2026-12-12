@@ -13,10 +13,6 @@ Installed plugin paths:
   `.oxlintrc.json` via `jsPlugins` as `anti-slop`.
 - `tools/oxlint/anti-slop/rules/` — individual rule implementations.
 - `tools/oxlint/anti-slop/shared/` — shared AST/type helpers used by the rules.
-- `tools/oxlint/anti-slop/vendor/eslint-stylistic/` — vendored
-  `padding-line-between-statements` logic backing `require-readable-spacing`.
-  See its own `UPSTREAM.md` and `LICENSE` (MIT, ESLint Stylistic / OpenJS
-  Foundation) for that rule's specific provenance.
 
 `@oxlint/plugins` is a devDependency. Pin it to the exact version of `oxlint`.
 
