@@ -2,28 +2,26 @@
 /**
  * Set up a fresh clone for development.
  *
- * It checks the tools the repo needs, writes each `.env` that is missing, installs
+ * It checks the tools the repo needs, writes `.env` when it is missing, installs
  * the check runner and each package's dependencies, downloads the Playwright browsers, and builds
  * the dev images. The `presetup` script in the root package.json checks the
  * Node.js version first, because an older Node.js cannot run this file. Each step stops the run when it fails. Running it again is
- * safe: it keeps every existing `.env` and installs from the lockfiles again.
+ * safe: it keeps an existing `.env` and installs from the lockfiles again.
  *
  * Usage: npm run setup
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { resolve } from 'node:path'
 
 const ROOT = resolve(import.meta.dirname, '..')
-
-const ENV_DIRS = ['.', 'apps/backend']
 
 main()
 
 function main() {
   checkTools()
 
-  step('Environment', () => ENV_DIRS.forEach(writeEnv))
+  step('Environment', writeEnv)
   step('Check runner', () => run('npm', ['ci'], '.'))
   step('Backend dependencies', () => run('uv', ['sync'], 'apps/backend'))
   step('Frontend dependencies', () => run('npm', ['ci'], 'apps/frontend'))
@@ -88,22 +86,17 @@ function step(title: string, action: () => void) {
   action()
 }
 
-/**
- * Copy a directory's `.env.example` to `.env`, unless `.env` is already there.
- *
- * @param dir The directory, relative to the repo root.
- */
-function writeEnv(dir: string) {
-  const env = resolve(ROOT, dir, '.env')
-  const shown = join(dir, '.env')
+/** Copy `.env.example` at the repo root to `.env`, unless `.env` is already there. */
+function writeEnv() {
+  const env = resolve(ROOT, '.env')
 
   if (existsSync(env)) {
-    console.log(`${shown} is already there. Kept it.`)
+    console.log('.env is already there. Kept it.')
     return
   }
 
-  copyFileSync(resolve(ROOT, dir, '.env.example'), env)
-  console.log(`Wrote ${shown} from ${join(dir, '.env.example')}.`)
+  copyFileSync(resolve(ROOT, '.env.example'), env)
+  console.log('Wrote .env from .env.example.')
 }
 
 /**
