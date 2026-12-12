@@ -12,8 +12,6 @@ from app.api.routes import (
     users,
 )
 
-# Aggregate all route modules under a single router.
-# Add new feature routers here as the app grows.
 api_router = APIRouter(dependencies=[Depends(refuse_cross_origin_writes)])
 api_router.include_router(health.router)
 api_router.include_router(auth.router)

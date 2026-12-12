@@ -17,23 +17,11 @@ Installed plugin paths:
   `padding-line-between-statements` logic backing `require-readable-spacing`.
   See its own `UPSTREAM.md` and `LICENSE` (MIT, ESLint Stylistic / OpenJS
   Foundation) for that rule's specific provenance.
-- `tools/oxlint/anti-slop/effect/` — copied but **not registered**; this repo
-  has no `effect` dependency, so the opt-in Effect plugin was left disabled per
-  the skill's install procedure.
 
-Dependencies installed:
+`@oxlint/plugins` is a devDependency. Pin it to the exact version of `oxlint`.
 
-- `@oxlint/plugins@1.73.0` (devDependency), pinned exactly to match the
-  repository's existing `oxlint@~1.73.0`.
-
-Configuration changes: `.oxlintrc.json` gained `ignorePatterns` (agent-tooling
-directories plus `tools/oxlint/anti-slop/**`), `jsPlugins` registering
-`anti-slop`, and all 18 generic anti-slop rules plus the native
-`oxc/no-accumulating-spread` companion rule set to `"error"`.
-
-Verification: `npm run lint` (oxlint + eslint) and `npm run build` (type-check +
-vite build) both pass cleanly against current `src/`; no findings in owned
-application source, so no cleanup was needed.
+`.oxlintrc.json` registers the plugin under `jsPlugins` as `anti-slop`, turns on
+its rules, and ignores `tools/oxlint/anti-slop/**`.
 
 ## Updating
 

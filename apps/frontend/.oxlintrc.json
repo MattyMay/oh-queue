@@ -7,21 +7,7 @@
   "categories": {
     "correctness": "error"
   },
-  "ignorePatterns": [
-    ".agent/**",
-    ".agents/**",
-    ".claude/**",
-    ".codex/**",
-    ".continue/**",
-    ".cursor/**",
-    ".gemini/**",
-    ".opencode/**",
-    ".pi/**",
-    ".roo/**",
-    ".windsurf/**",
-    "tools/oxlint/anti-slop/**",
-    "src/api/generated/**"
-  ],
+  "ignorePatterns": ["tools/oxlint/anti-slop/**", "src/api/generated/**"],
   "jsPlugins": [
     { "name": "anti-slop", "specifier": "./tools/oxlint/anti-slop/index.ts" }
   ],
