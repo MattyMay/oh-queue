@@ -14,7 +14,8 @@
     "check:format": "prettier --check .",
     "check:markdown": "node markdown.ts --check",
     "check:agents-references": "node agents-references.ts",
-    "check:ci-jobs": "node ci-jobs.ts"
+    "check:ci-jobs": "node ci-jobs.ts",
+    "check:compose-ports": "node compose-ports.ts"
   },
   "engines": {
     "node": ">=22.18.0"
