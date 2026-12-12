@@ -1,8 +1,12 @@
-# syntax=docker/dockerfile:1
-FROM python:3.12-slim AS base
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+# uv, the Python package manager. It is a stage of its own, because Dependabot
+# updates the image of a FROM line. Its docs do not say that it updates the image
+# of a COPY --from.
+FROM ghcr.io/astral-sh/uv:0.13@sha256:c27ad011934a5ce853963fef628d402706dac38f6621bf9ccdae416e8fb225e8 AS uv
 
-# Install uv (fast Python package manager).
-COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /uvx /bin/
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS base
+
+COPY --from=uv /uv /uvx /bin/
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \

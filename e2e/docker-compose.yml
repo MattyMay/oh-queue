@@ -42,7 +42,7 @@ x-backend: &backend
 
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
     logging: *logging
     environment:
       POSTGRES_USER: ohqueue
@@ -87,9 +87,7 @@ services:
   # Makes the self-signed certificate once. It stays in the `tls` volume.
   tls:
     build:
-      dockerfile_inline: |
-        FROM alpine:3.22
-        RUN apk add --no-cache openssl
+      context: tls
     image: oh-queue-tls:e2e
     volumes:
       - tls:/tls
