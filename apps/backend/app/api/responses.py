@@ -16,7 +16,10 @@ UNAUTHORIZED: dict[int | str, dict[str, Any]] = {
 FORBIDDEN: dict[int | str, dict[str, Any]] = {
     status.HTTP_403_FORBIDDEN: {
         "model": HTTPError,
-        "description": "Signed in, without the role the route needs",
+        "description": (
+            "Signed in, without the role the route needs; or a write sent "
+            "from a page on another origin"
+        ),
     },
 }
 

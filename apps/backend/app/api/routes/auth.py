@@ -20,7 +20,7 @@ from app.api.deps import (
     PhotoRefresh,
     Photos,
 )
-from app.api.responses import UNAUTHORIZED
+from app.api.responses import FORBIDDEN, UNAUTHORIZED
 from app.core.config import Settings
 from app.core.log_lines import LogLine
 from app.core.photos import SignIn
@@ -100,7 +100,9 @@ async def read_me(current_user: CurrentUser, photos: Photos) -> MePublic:
     return MePublic.of_me(current_user, photo_actions)
 
 
-@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/logout", status_code=status.HTTP_204_NO_CONTENT, responses=FORBIDDEN
+)
 async def logout() -> Response:
     """Clear the session cookie."""
     response = Response(status_code=status.HTTP_204_NO_CONTENT)

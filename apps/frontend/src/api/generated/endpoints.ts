@@ -309,7 +309,7 @@ export const useLogoutHook = (): ( options?: Parameters<ReturnType<typeof useApi
 
 export const getLogoutMutationKey = () => ['logout'] as const;
 
-export const useLogoutMutationOptions = <TError = ErrorType<unknown>,
+export const useLogoutMutationOptions = <TError = ErrorType<HTTPError>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLogoutHook>>>, TError,void, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
 ): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLogoutHook>>>, TError,void, TContext> => {
 
@@ -338,14 +338,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type LogoutMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useLogoutHook>>>>
 
-    export type LogoutMutationError = ErrorType<unknown>
+    export type LogoutMutationError = ErrorType<HTTPError>
 
 
     /**
  * Clear the session cookie.
  * @summary Logout
  */
-export const useLogout = <TError = ErrorType<unknown>,
+export const useLogout = <TError = ErrorType<HTTPError>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLogoutHook>>>, TError,void, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient): UseMutationReturnType<
         Awaited<ReturnType<ReturnType<typeof useLogoutHook>>>,
