@@ -59,5 +59,5 @@ Each PR requires an approval from a reviewer. If your PR is marked
 ready-for-review, a maintainer will treat it as such. If your PR still needs
 work before you'd like it to be reviewed, convert it to a draft.
 
-If you are unable to answer questions about your PR, it may be closed. You can
-always re-open it if and when you'll be available to explain your changes.
+If you are unable to answer questions about your PR, it may be closed. When you
+are ready to explain your changes, leave a comment and we'll reopen it.
