@@ -9,7 +9,7 @@ This file covers what spans the whole repo.
 
 An `AGENTS.md` states the decisions that hold for every feature: each rule and
 its reason, and the few commands that start the work. A change to one is a
-design decision. Make it in a commit of its own.
+design decision. It goes in a commit of its own.
 
 Test each sentence before you add it. Keep it only when every answer is yes:
 
@@ -21,9 +21,9 @@ Test each sentence before you add it. Keep it only when every answer is yes:
   takes a design decision to rename: a layer, a package, a contract file, or a
   root command. Do not copy code into an `AGENTS.md`: a copy drifts from the
   code.
-- Must an agent know it before it writes code? A rule that a check holds does
-  not go in an `AGENTS.md`. Keep one only when it shapes a design, so that to
-  learn it from a failed check costs a rewrite.
+- Must an agent know it before it acts? A rule that a check holds does not go in
+  an `AGENTS.md`. Keep one only when it shapes a design, so that to learn it
+  from a failed check costs a rewrite.
 - Would a reviewer refuse a change that breaks it, even when every check passes?
   If not, it is not a rule.
 
@@ -44,7 +44,7 @@ Put everything else next to the code:
   it goes stale.
 
 A feature or a bug fix does not change an `AGENTS.md`. When one seems to need a
-change, it makes a decision. Make the decision first, in its own commit.
+change, it makes a decision. The decision comes first, in its own commit.
 
 ## Run the stack
 
@@ -88,6 +88,16 @@ The `check-runner` README says how to select, tag, and configure checks.
 modules. Node.js runs its TypeScript as it is. Use only syntax that Node can
 strip: no `enum`, no `namespace`, no constructor parameter properties.
 
+## Commits and pull requests
+
+The user makes each commit and opens each PR. To stage the files and to write
+the message is how they check that they understand the change and intend it.
+
+- Do not stage, commit, or push, and do not open a PR.
+- Do not draft a commit message or a PR description.
+- When the change is done, stop. Tell the user what you changed and why. When
+  parts of it belong in separate commits, say which parts.
+
 ## Review
 
 A review of a change ends. Fix what blocks, and then stop:
@@ -108,8 +118,8 @@ A review of a change ends. Fix what blocks, and then stop:
 `apps/backend/openapi.json` is the contract between the apps. Two files are
 built from it: the frontend client in `apps/frontend/src/api/generated/`, and
 the backend's link functions in `apps/backend/app/schemas/endpoints.py`. After
-you change a route, a schema, or a route's docstring, write all three again, and
-commit them with the change:
+you change a route, a schema, or a route's docstring, write all three again.
+They go in the same commit as the change:
 
 ```bash
 npm run generate
@@ -154,7 +164,7 @@ Applies to all code in this repo: both apps, `e2e/`, and `scripts/`.
   or test. Follow its shape. Before you write a helper, search for one that
   already does the job. Search by what it does, not by the name you would give
   it. When the code that is there breaks a rule in an `AGENTS.md`, follow the
-  rule, and say so in the commit message.
+  rule, and tell the user.
 - **Top-down order.** Define functions in top-down order. Put the entry point
   first, then the functions it calls, in call order. The reader meets each
   function before its helpers. If the language needs a definition first, that
@@ -222,8 +232,7 @@ Applies to all code in this repo: both apps, `e2e/`, and `scripts/`.
 
 ## Writing style
 
-Applies to code comments, commit messages, PR descriptions, and docs everywhere
-in this repo.
+Applies to code comments and docs everywhere in this repo.
 
 - **Comments.** Only two kinds are acceptable:
   - Interface docs: a JSDoc block on a TypeScript function, a docstring on a
@@ -241,7 +250,7 @@ in this repo.
 - **Docs stay on their side of a seam.** An interface doc states what its
   function does. It does not say why or how a caller uses it. The caller shows
   that in its own code, or rarely in a comment.
-- **Prose.** Write comments, commit messages, and docs in
+- **Prose.** Write comments and docs in
   [ASD-STE100 Simplified English](https://www.asd-ste100.org/): short sentences,
   one idea per sentence, plain words. Keep it concise. Do not over-specify.
 - **No breadcrumbs.** Do not mention removed code in any durable artifact (code,
