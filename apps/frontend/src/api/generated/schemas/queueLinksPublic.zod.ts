@@ -27,6 +27,10 @@ export const QueueLinksPublic = zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.'),zod.null()]),
+  "edit": zod.union([zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).describe('Change the queue. The body is a `QueueUpdate`.'),
   "entries": zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])

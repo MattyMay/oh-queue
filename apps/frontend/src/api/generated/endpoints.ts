@@ -57,6 +57,7 @@ import type {
   MemberCreate,
   QueueCalendarUpdate,
   QueueCreate,
+  QueueUpdate,
   ScheduleCreate,
   ScheduleUpdate
 } from './schemas';
@@ -1242,9 +1243,11 @@ export const getEditEntryUrl = (entryId: number,) => {
 }
 
 /**
- * Change a waiting entry. It keeps its place.
+ * Change the fields of a waiting entry. It keeps its place.
  *
- * The entry's student only. It answers 409 when the entry is not waiting.
+ * The entry's student only. It answers 409 when the entry is not waiting,
+ * when a field that the queue requires has no value, or when a field that
+ * is off has one.
  * @summary Edit Entry
  */
 export const useEditEntryHook = (): (entryId: number,
@@ -1305,9 +1308,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type EditEntryMutationVariables = {entryId: number;data: EntryUpdate}
 
     /**
- * Change a waiting entry. It keeps its place.
+ * Change the fields of a waiting entry. It keeps its place.
  *
- * The entry's student only. It answers 409 when the entry is not waiting.
+ * The entry's student only. It answers 409 when the entry is not waiting,
+ * when a field that the queue requires has no value, or when a field that
+ * is off has one.
  * @summary Edit Entry
  */
 export const useEditEntry = <TError = ErrorType<HTTPError | HTTPValidationError>,
@@ -2382,6 +2387,94 @@ export function useReadQueue<TData = Awaited<ReturnType<ReturnType<typeof useRea
 
 
 
+export const getEditQueueUrl = (queueId: number,) => {
+
+
+
+
+  return `/api/v1/queues/${queueId}`
+}
+
+/**
+ * Change which fields of an entry a queue asks for.
+ *
+ * Admins of the course only. The entries in the queue do not change.
+ * @summary Edit Queue
+ */
+export const useEditQueueHook = (): (queueId: number,
+    queueUpdate: QueueUpdate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<QueuePublic> => {
+
+      const customFetcher = useApiClient();
+      return (queueId: number,
+    queueUpdate: QueueUpdate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getEditQueueUrl(queueId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(queueUpdate),
+    schema: QueuePublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getEditQueueMutationKey = () => ['editQueue'] as const;
+
+export const useEditQueueMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useEditQueueHook>>>, TError,EditQueueMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useEditQueueHook>>>, TError,EditQueueMutationVariables, TContext> => {
+
+const mutationKey = getEditQueueMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const editQueue =  useEditQueueHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useEditQueueHook>>>, EditQueueMutationVariables> = (props) => {
+          const {queueId,data} = props ?? {};
+
+          return  editQueue(queueId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EditQueueMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useEditQueueHook>>>>
+    export type EditQueueMutationBody = QueueUpdate
+    export type EditQueueMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type EditQueueMutationVariables = {queueId: number;data: QueueUpdate}
+
+    /**
+ * Change which fields of an entry a queue asks for.
+ *
+ * Admins of the course only. The entries in the queue do not change.
+ * @summary Edit Queue
+ */
+export const useEditQueue = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useEditQueueHook>>>, TError,EditQueueMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof useEditQueueHook>>>,
+        TError,
+        EditQueueMutationVariables,
+        TContext
+      > => {
+      return useMutation(useEditQueueMutationOptions(options), queryClient);
+    }
+
 export const getDeleteQueueCalendarUrl = (queueId: number,) => {
 
 
@@ -2845,7 +2938,8 @@ export const getJoinQueueUrl = (queueId: number,) => {
  * Add an entry for the reader to the end of a queue.
  *
  * Students of the course only. It answers 409 when the reader already has
- * an open entry in the queue.
+ * an open entry in the queue, when a field that the queue requires has no
+ * value, or when a field that is off has one.
  * @summary Join Queue
  */
 export const useJoinQueueHook = (): (queueId: number,
@@ -2909,7 +3003,8 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * Add an entry for the reader to the end of a queue.
  *
  * Students of the course only. It answers 409 when the reader already has
- * an open entry in the queue.
+ * an open entry in the queue, when a field that the queue requires has no
+ * value, or when a field that is off has one.
  * @summary Join Queue
  */
 export const useJoinQueue = <TError = ErrorType<HTTPError | HTTPValidationError>,

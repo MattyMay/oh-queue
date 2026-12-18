@@ -1,3 +1,4 @@
+import { E2E_ADMIN } from '../api'
 import { test, expect } from '../fixtures'
 
 test('a student joins, and sees staff help them without a reload', async ({
@@ -45,4 +46,31 @@ test('a student leaves the queue, and staff see it without a reload', async ({
   await student.getByRole('button', { name: 'leave' }).click()
 
   await expect(staff.getByRole('listitem')).toHaveCount(0)
+})
+
+test('an admin asks for a meeting link, and a student joins with one', async ({
+  queue,
+  pageAs,
+}) => {
+  const student = await pageAs(queue.student)
+  const admin = await pageAs(E2E_ADMIN)
+
+  await student.goto(`/queues/${queue.id}`)
+  await student.getByLabel('need help').fill('Segfault in P2')
+
+  await admin.goto(`/queues/${queue.id}`)
+  await admin.getByText('queue settings').click()
+  await admin.getByRole('button', { name: 'remote' }).click()
+  await admin.getByRole('button', { name: 'save' }).click()
+
+  await student.getByLabel('link').fill('https://meet.example/ada')
+  await student.getByRole('button', { name: 'join' }).click()
+
+  const entry = admin
+    .getByRole('listitem')
+    .filter({ hasText: 'Segfault in P2' })
+  await expect(entry.getByRole('link')).toHaveAttribute(
+    'href',
+    'https://meet.example/ada',
+  )
 })

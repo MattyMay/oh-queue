@@ -6,13 +6,20 @@
  */
 import * as zod from 'zod';
 
-export const entryUpdateDescriptionMin = 1;
-export const entryUpdateDescriptionMax = 500;
+export const entryUpdateDescriptionOneMin = 1;
+export const entryUpdateDescriptionOneMax = 500;
+
+export const entryUpdateLocationOneMin = 1;
+export const entryUpdateLocationOneMax = 200;
+
+export const entryUpdateMeetingLinkOneMax = 2000;
 
 
 export const EntryUpdate = zod.object({
-  "description": zod.string().min(entryUpdateDescriptionMin).max(entryUpdateDescriptionMax)
-}).describe('The body that changes a waiting entry.')
+  "description": zod.union([zod.string().min(entryUpdateDescriptionOneMin).max(entryUpdateDescriptionOneMax),zod.null()]).describe('What the student needs help with.'),
+  "location": zod.union([zod.string().min(entryUpdateLocationOneMin).max(entryUpdateLocationOneMax),zod.null()]).describe('Where the student is.'),
+  "meeting_link": zod.union([zod.string().max(entryUpdateMeetingLinkOneMax),zod.null()]).describe('The web address where staff can meet the student.')
+}).describe('The body that changes a waiting entry.\n\nIt names every field, so that a field that is left out is an error and\ndoes not clear its value. Null means no value. A field that the queue does\nnot ask for must be null, and keeps the value it has.')
 
 export type EntryUpdate = zod.input<typeof EntryUpdate>;
 export type EntryUpdateOutput = zod.output<typeof EntryUpdate>;

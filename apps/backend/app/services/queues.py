@@ -7,10 +7,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from app import models
-from app.core.entries import EntryStatus
+from app.core.entries import EntryStatus, FieldSetting
 from app.core.hours import HoursSource
 from app.core.log_lines import LogLine
 from app.core.roles import Role
+from app.db.changes import announce_queue_change
 from app.services.access import AccessService, Actor
 from app.services.courses import CourseAction, CourseService
 from app.services.duplicates import refuse_duplicate
@@ -70,7 +71,17 @@ class QueueAction(Action):
         when=lambda q: q.hours_source is HoursSource.calendar,
         refusal=NotFoundError,
     )
+    edit = Rule[_QueueState](who=is_admin)
     delete = Rule[_QueueState](who=is_admin)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FieldSettings:
+    """Whether a queue asks for each field of an entry."""
+
+    description: FieldSetting
+    location: FieldSetting
+    meeting_link: FieldSetting
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -83,6 +94,7 @@ class Queue:
     id: int
     course_id: int
     name: str
+    fields: FieldSettings
     allowed_actions: frozenset[QueueAction]
 
 
@@ -93,6 +105,7 @@ class QueueForStudent:
     id: int
     course_id: int
     name: str
+    fields: FieldSettings
     role: Literal[Role.student]
     allowed_actions: frozenset[QueueAction]
 
@@ -104,13 +117,14 @@ class QueueForStaff:
     id: int
     course_id: int
     name: str
+    fields: FieldSettings
     role: Literal[Role.staff, Role.admin]
     hours_source: HoursSource | None
     allowed_actions: frozenset[QueueAction]
 
 
 class QueueService:
-    """Reads, lists, creates, and deletes the queues of courses.
+    """Reads, lists, creates, changes, and deletes the queues of courses.
 
     It decides what an actor may do to a queue, for itself and for the
     services of what a queue holds.
@@ -149,6 +163,7 @@ class QueueService:
                 id=queue.id,
                 course_id=queue.course_id,
                 name=queue.name,
+                fields=_to_field_settings(queue),
                 role=permission.role,
                 hours_source=queue.hours_source,
                 allowed_actions=permission.allowed_actions,
@@ -157,6 +172,7 @@ class QueueService:
             id=queue.id,
             course_id=queue.course_id,
             name=queue.name,
+            fields=_to_field_settings(queue),
             role=Role.student,
             allowed_actions=permission.allowed_actions,
         )
@@ -224,6 +240,37 @@ class QueueService:
         role = await self._access.role_in(actor, course_id)
         allowed_actions = await self._guard.allowed_actions(actor, role, queue)
         return _to_queue(queue, allowed_actions)
+
+    async def edit(
+        self, actor: Actor, queue_id: int, fields: FieldSettings
+    ) -> Queue:
+        """Change whether a queue asks for each field of an entry.
+
+        The queue's entries do not change. The change signals the queue when
+        the transaction commits.
+
+        Args:
+            actor: Who asks. Only an admin of the queue's course may change
+                it.
+            queue_id: The queue.
+            fields: The setting of each field.
+
+        Returns:
+            The queue.
+
+        Raises:
+            NotFoundError: The queue does not exist.
+            PermissionDeniedError: The actor is not an admin of the course.
+        """
+        queue, permission = await self._load_with_permission(
+            actor, queue_id, QueueAction.edit
+        )
+        queue.description_setting = fields.description
+        queue.location_setting = fields.location
+        queue.meeting_link_setting = fields.meeting_link
+        await self._db.flush()
+        await announce_queue_change(self._db, queue_id)
+        return _to_queue(queue, permission.allowed_actions)
 
     async def delete(self, actor: Actor, queue_id: int) -> None:
         """Delete a queue, with its schedules, calendar, and open times.
@@ -338,5 +385,15 @@ def _to_queue(
         id=row.id,
         course_id=row.course_id,
         name=row.name,
+        fields=_to_field_settings(row),
         allowed_actions=allowed_actions,
+    )
+
+
+def _to_field_settings(row: models.Queue) -> FieldSettings:
+    """Copy the settings of a queue row's entry fields."""
+    return FieldSettings(
+        description=row.description_setting,
+        location=row.location_setting,
+        meeting_link=row.meeting_link_setting,
     )

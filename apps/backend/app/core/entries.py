@@ -27,6 +27,18 @@ class Outcome(enum.Enum):
     left = "left"
 
 
+class FieldSetting(enum.Enum):
+    """Whether a queue asks for a field of an entry.
+
+    An entry must have a value for a `required` field, and may have one for
+    an `optional` field. A queue does not ask for a field that is `off`.
+    """
+
+    required = "required"
+    optional = "optional"
+    off = "off"
+
+
 class EntryEventKind(enum.Enum):
     """What changed in an entry."""
 

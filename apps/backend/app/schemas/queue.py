@@ -9,12 +9,14 @@ from pydantic import (
     StringConstraints,
 )
 
+from app.core.entries import FieldSetting
 from app.core.hours import HoursSource
 from app.core.roles import Role
 from app.schemas import endpoints
 from app.schemas.link import AllowedActions, LinkPublic
 from app.schemas.response import ResponseSchema
 from app.services.queues import (
+    FieldSettings,
     Queue,
     QueueAction,
     QueueForStaff,
@@ -30,6 +32,28 @@ class QueueCreate(BaseModel):
     """The body that adds a queue to a course."""
 
     name: QueueName
+
+
+class FieldSettingsUpdate(BaseModel):
+    """Whether a queue asks for each field of an entry, in a change to it."""
+
+    description: FieldSetting
+    location: FieldSetting
+    meeting_link: FieldSetting
+
+    def settings(self) -> FieldSettings:
+        """Return the setting of each field."""
+        return FieldSettings(
+            description=self.description,
+            location=self.location,
+            meeting_link=self.meeting_link,
+        )
+
+
+class QueueUpdate(BaseModel):
+    """The body that changes a queue."""
+
+    fields: FieldSettingsUpdate
 
 
 class QueueLinksPublic(ResponseSchema):
@@ -56,6 +80,8 @@ class QueueLinksPublic(ResponseSchema):
     `QueueCalendarUpdate`."""
     sync_calendar: LinkPublic | None
     delete_calendar: LinkPublic | None
+    edit: LinkPublic | None
+    """Change the queue. The body is a `QueueUpdate`."""
     delete: LinkPublic | None
 
     @classmethod
@@ -92,10 +118,30 @@ class QueueLinksPublic(ResponseSchema):
                 QueueAction.delete_calendar,
                 endpoints.delete_queue_calendar(queue_id=queue_id),
             ),
+            edit=allowed.link(
+                QueueAction.edit, endpoints.edit_queue(queue_id=queue_id)
+            ),
             delete=allowed.link(
                 QueueAction.delete,
                 endpoints.delete_queue(queue_id=queue_id),
             ),
+        )
+
+
+class FieldSettingsPublic(ResponseSchema):
+    """Whether a queue asks for each field of an entry."""
+
+    description: FieldSetting
+    location: FieldSetting
+    meeting_link: FieldSetting
+
+    @classmethod
+    def of(cls, fields: FieldSettings) -> Self:
+        """Build the public form of a queue's field settings."""
+        return cls(
+            description=fields.description,
+            location=fields.location,
+            meeting_link=fields.meeting_link,
         )
 
 
@@ -105,6 +151,7 @@ class QueuePublic(ResponseSchema):
     id: int
     course_id: int
     name: str
+    fields: FieldSettingsPublic
     links: QueueLinksPublic
 
     @classmethod
@@ -114,6 +161,7 @@ class QueuePublic(ResponseSchema):
             id=queue.id,
             course_id=queue.course_id,
             name=queue.name,
+            fields=FieldSettingsPublic.of(queue.fields),
             links=QueueLinksPublic.of(queue),
         )
 
@@ -151,6 +199,7 @@ class QueueForStudentPublic(ResponseSchema):
     id: int
     course_id: int
     name: str
+    fields: FieldSettingsPublic
     role: Literal[Role.student]
     """The reader's role in the course."""
     links: QueueLinksPublic
@@ -162,6 +211,7 @@ class QueueForStudentPublic(ResponseSchema):
             id=queue.id,
             course_id=queue.course_id,
             name=queue.name,
+            fields=FieldSettingsPublic.of(queue.fields),
             role=queue.role,
             links=QueueLinksPublic.of(queue),
         )
@@ -175,6 +225,7 @@ class QueueForStaffPublic(ResponseSchema):
     id: int
     course_id: int
     name: str
+    fields: FieldSettingsPublic
     role: Literal[Role.staff, Role.admin]
     """The reader's role in the course."""
     hours_source: HoursSource | None
@@ -188,6 +239,7 @@ class QueueForStaffPublic(ResponseSchema):
             id=queue.id,
             course_id=queue.course_id,
             name=queue.name,
+            fields=FieldSettingsPublic.of(queue.fields),
             role=queue.role,
             hours_source=queue.hours_source,
             links=QueueLinksPublic.of(queue),

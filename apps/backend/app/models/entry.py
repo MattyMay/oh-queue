@@ -31,6 +31,9 @@ class Entry(Base, TimestampMixin):
     member who helps, and is set only while the entry is being helped.
     `outcome` is set only when the entry is closed. A student has at most
     one open entry in a queue.
+
+    `description`, `location`, and `meeting_link` are the fields the student
+    fills in. One is None when the student gave no value.
     """
 
     __tablename__ = "entry"
@@ -52,7 +55,9 @@ class Entry(Base, TimestampMixin):
     queue: Mapped["Queue"] = relationship()
     student_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
     student: Mapped["User"] = relationship(foreign_keys=[student_id])
-    description: Mapped[str] = mapped_column(String(500))
+    description: Mapped[str | None] = mapped_column(String(500))
+    location: Mapped[str | None] = mapped_column(String(200))
+    meeting_link: Mapped[str | None] = mapped_column(String(2000))
     status: Mapped[EntryStatus] = mapped_column(
         Enum(EntryStatus, name="entry_status"),
         default=EntryStatus.waiting,

@@ -109,7 +109,9 @@ async def test_an_invalid_request_notes_the_class_of_its_error(
     user, _course, queue = await _member_of_a_queue(db, Role.student)
     _sign_in(client, user)
 
-    resp = await client.post(f"/api/v1/queues/{queue.id}/entries", json={})
+    resp = await client.post(
+        f"/api/v1/queues/{queue.id}/entries", json={"description": ""}
+    )
 
     assert resp.status_code == 422
     assert only_line(caplog)["error"] == "RequestValidationError"

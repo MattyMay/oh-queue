@@ -1,4 +1,5 @@
-import { test, expect, joinQueue, wcagViolations } from '../fixtures'
+import { E2E_ADMIN } from '../api'
+import { test, expect, joinQueue, setFields, wcagViolations } from '../fixtures'
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`in ${colorScheme} mode`, () => {
@@ -110,6 +111,48 @@ for (const colorScheme of ['light', 'dark'] as const) {
         page.getByRole('heading', { name: queue.name }),
       ).toBeVisible()
       await expect(page.getByRole('status')).toHaveCount(0)
+
+      expect(await wcagViolations(page)).toEqual([])
+    })
+
+    test('the open queue settings meet WCAG 2.1 AA', async ({
+      queue,
+      pageAs,
+    }) => {
+      const page = await pageAs(E2E_ADMIN)
+      await page.goto(`/queues/${queue.id}`)
+      await page.getByText('queue settings').click()
+      await expect(page.getByRole('button', { name: 'save' })).toBeVisible()
+
+      expect(await wcagViolations(page)).toEqual([])
+    })
+
+    test('the queue page meets WCAG 2.1 AA when it asks for every field', async ({
+      queue,
+      pageAs,
+      apiAs,
+    }) => {
+      await setFields(await apiAs(E2E_ADMIN), queue.id, 'optional')
+      const page = await pageAs(queue.student)
+      await page.goto(`/queues/${queue.id}`)
+      await expect(page.getByLabel('link')).toBeVisible()
+
+      expect(await wcagViolations(page)).toEqual([])
+    })
+
+    test('the queue page meets WCAG 2.1 AA for staff with a meeting link', async ({
+      queue,
+      pageAs,
+      apiAs,
+    }) => {
+      await setFields(await apiAs(E2E_ADMIN), queue.id, 'optional')
+      await joinQueue(await apiAs(queue.student), queue.id, {
+        location: 'Table 4',
+        meeting_link: 'https://meet.example/ada',
+      })
+      const page = await pageAs(queue.staff)
+      await page.goto(`/queues/${queue.id}`)
+      await expect(page.getByRole('listitem').getByRole('link')).toBeVisible()
 
       expect(await wcagViolations(page)).toEqual([])
     })

@@ -1,3 +1,4 @@
+import asyncio
 import json
 from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import asynccontextmanager
@@ -11,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_queue_changes
+from app.core.entries import FieldSetting
 from app.core.hours import HoursSource
 from app.core.recurrence import Recurrence
 from app.core.roles import Role
@@ -30,6 +32,13 @@ from tests.conftest import TEST_SETTINGS
 from tests.links import without_links
 from tests.logs import capture_lines, lines
 
+DEFAULT_FIELDS = {
+    "description": "required",
+    "location": "off",
+    "meeting_link": "off",
+}
+"""The field settings of a queue that nobody changed."""
+
 
 async def test_a_student_reads_a_queue_without_its_hours_source(
     client: httpx2.AsyncClient, db: AsyncSession
@@ -48,6 +57,7 @@ async def test_a_student_reads_a_queue_without_its_hours_source(
         "id": queue.id,
         "course_id": course_id,
         "name": "Lab",
+        "fields": DEFAULT_FIELDS,
         "role": "Student",
     }
 
@@ -70,6 +80,7 @@ async def test_staff_read_a_queue_with_its_hours_source(
         "id": queue.id,
         "course_id": course_id,
         "name": "Lab",
+        "fields": DEFAULT_FIELDS,
         "role": role.value,
         "hours_source": "calendar",
     }
@@ -104,7 +115,7 @@ MEMBER_LINKS = {
     "schedules": "GET /schedules",
 }
 
-ADMIN_LINKS = {**MEMBER_LINKS, "delete": "DELETE "}
+ADMIN_LINKS = {**MEMBER_LINKS, "edit": "PATCH ", "delete": "DELETE "}
 
 
 @pytest.mark.parametrize(
@@ -233,9 +244,24 @@ async def test_a_member_lists_the_queues_of_their_course_by_name(
 
     assert resp.status_code == 200
     assert without_links(resp.json()["data"]) == [
-        {"id": exam.id, "course_id": course_id, "name": "Exam"},
-        {"id": lab.id, "course_id": course_id, "name": "lab"},
-        {"id": office.id, "course_id": course_id, "name": "Office"},
+        {
+            "id": exam.id,
+            "course_id": course_id,
+            "name": "Exam",
+            "fields": DEFAULT_FIELDS,
+        },
+        {
+            "id": lab.id,
+            "course_id": course_id,
+            "name": "lab",
+            "fields": DEFAULT_FIELDS,
+        },
+        {
+            "id": office.id,
+            "course_id": course_id,
+            "name": "Office",
+            "fields": DEFAULT_FIELDS,
+        },
     ]
 
 
@@ -276,6 +302,7 @@ async def test_an_admin_adds_a_queue_to_their_course(
         "id": queue.id,
         "course_id": course_id,
         "name": "Lab",
+        "fields": DEFAULT_FIELDS,
     }
     assert resp.headers["location"] == f"/api/v1/queues/{queue.id}"
 
@@ -350,6 +377,100 @@ async def test_a_queue_needs_a_name(
 
     assert resp.status_code == 422
     assert await _count(db, Queue) == 0
+
+
+NEW_FIELDS = {
+    "description": "off",
+    "location": "required",
+    "meeting_link": "optional",
+}
+"""Field settings that differ from the default in every field."""
+
+
+async def test_an_admin_sets_the_entry_fields_of_one_queue(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    course_id = await _sign_in_to_course(client, db, Role.admin)
+    changed = Queue(course_id=course_id, name="Lab")
+    other = Queue(course_id=course_id, name="Office")
+    db.add_all([changed, other])
+    await db.commit()
+
+    resp = await client.patch(
+        f"/api/v1/queues/{changed.id}", json={"fields": NEW_FIELDS}
+    )
+
+    assert resp.status_code == 200
+    assert resp.json()["fields"] == NEW_FIELDS
+    read = await client.get(f"/api/v1/queues/{changed.id}")
+    assert read.json()["fields"] == NEW_FIELDS
+    unchanged = await client.get(f"/api/v1/queues/{other.id}")
+    assert unchanged.json()["fields"] == DEFAULT_FIELDS
+
+
+async def test_setting_the_entry_fields_does_not_change_an_open_entry(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    course_id = await _sign_in_to_course(client, db, Role.admin)
+    queue = Queue(course_id=course_id, name="Lab")
+    student = User(email="student@school.example")
+    db.add_all([queue, student])
+    await db.flush()
+    entry = Entry(queue_id=queue.id, student_id=student.id, description="A")
+    db.add(entry)
+    await db.commit()
+    before = await client.get(f"/api/v1/entries/{entry.id}")
+
+    await client.patch(
+        f"/api/v1/queues/{queue.id}", json={"fields": NEW_FIELDS}
+    )
+
+    after = await client.get(f"/api/v1/entries/{entry.id}")
+    assert after.json() == before.json()
+
+
+@pytest.mark.parametrize("role", [Role.staff, Role.student, None])
+async def test_only_an_admin_changes_a_queue(
+    client: httpx2.AsyncClient, db: AsyncSession, role: Role | None
+) -> None:
+    course_id = await _sign_in_to_course(client, db, role)
+    queue = Queue(course_id=course_id, name="Lab")
+    db.add(queue)
+    await db.commit()
+
+    resp = await client.patch(
+        f"/api/v1/queues/{queue.id}", json={"fields": NEW_FIELDS}
+    )
+
+    assert resp.status_code == 403
+    await db.refresh(queue)
+    assert queue.location_setting is FieldSetting.off
+
+
+async def test_changing_an_unknown_queue(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    await _sign_in_to_course(client, db, Role.admin)
+
+    resp = await client.patch("/api/v1/queues/404", json={"fields": NEW_FIELDS})
+
+    assert resp.status_code == 404
+
+
+async def test_a_change_to_a_queue_signals_it(
+    client: httpx2.AsyncClient, db: AsyncSession, queue_changes: QueueChanges
+) -> None:
+    course_id = await _sign_in_to_course(client, db, Role.admin)
+    queue = Queue(course_id=course_id, name="Lab")
+    db.add(queue)
+    await db.commit()
+
+    async with queue_changes.subscribe(queue.id) as signals:
+        await client.patch(
+            f"/api/v1/queues/{queue.id}", json={"fields": NEW_FIELDS}
+        )
+
+        await asyncio.wait_for(anext(signals), 2)
 
 
 async def test_an_admin_deletes_a_queue_and_its_open_times(

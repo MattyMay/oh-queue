@@ -6,13 +6,20 @@
  */
 import * as zod from 'zod';
 
-export const joinQueueBodyDescriptionMin = 1;
-export const joinQueueBodyDescriptionMax = 500;
+export const joinQueueBodyDescriptionOneMin = 1;
+export const joinQueueBodyDescriptionOneMax = 500;
+
+export const joinQueueBodyLocationOneMin = 1;
+export const joinQueueBodyLocationOneMax = 200;
+
+export const joinQueueBodyMeetingLinkOneMax = 2000;
 
 
 export const JoinQueueBody = zod.object({
-  "description": zod.string().min(joinQueueBodyDescriptionMin).max(joinQueueBodyDescriptionMax)
-}).describe('The body that adds an entry to a queue.')
+  "description": zod.union([zod.string().min(joinQueueBodyDescriptionOneMin).max(joinQueueBodyDescriptionOneMax),zod.null()]).optional().describe('What the student needs help with.'),
+  "location": zod.union([zod.string().min(joinQueueBodyLocationOneMin).max(joinQueueBodyLocationOneMax),zod.null()]).optional().describe('Where the student is.'),
+  "meeting_link": zod.union([zod.string().max(joinQueueBodyMeetingLinkOneMax),zod.null()]).optional().describe('The web address where staff can meet the student.')
+}).describe('The body that adds an entry to a queue.\n\nThe queue\'s `fields` say which values it requires, and which it refuses.')
 
 export type JoinQueueBody = zod.input<typeof JoinQueueBody>;
 export type JoinQueueBodyOutput = zod.output<typeof JoinQueueBody>;

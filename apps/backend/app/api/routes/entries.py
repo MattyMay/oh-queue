@@ -45,9 +45,10 @@ async def join_queue(
     """Add an entry for the reader to the end of a queue.
 
     Students of the course only. It answers 409 when the reader already has
-    an open entry in the queue.
+    an open entry in the queue, when a field that the queue requires has no
+    value, or when a field that is off has one.
     """
-    entry = await entries.join(user, queue_id, body.description)
+    entry = await entries.join(user, queue_id, body.values())
     response.headers["Location"] = endpoints.read_entry(entry_id=entry.id).href
     return EntryPublic.of(entry)
 
@@ -90,11 +91,13 @@ async def edit_entry(
     user: CurrentUser,
     entries: Entries,
 ) -> EntryPublic:
-    """Change a waiting entry. It keeps its place.
+    """Change the fields of a waiting entry. It keeps its place.
 
-    The entry's student only. It answers 409 when the entry is not waiting.
+    The entry's student only. It answers 409 when the entry is not waiting,
+    when a field that the queue requires has no value, or when a field that
+    is off has one.
     """
-    return EntryPublic.of(await entries.edit(user, entry_id, body.description))
+    return EntryPublic.of(await entries.edit(user, entry_id, body.values()))
 
 
 @router.post(

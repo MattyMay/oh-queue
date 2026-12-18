@@ -14,6 +14,7 @@ import { mountWithApi } from '@/api/__tests__/mountWithApi'
 import {
   getCloseEntryMockHandler200,
   getEditEntryMockHandler200,
+  getEditQueueMockHandler200,
   getJoinQueueMockHandler201,
   getJoinQueueMockHandler409,
   getLeaveEntryMockHandler200,
@@ -32,7 +33,9 @@ import {
   type EntriesForRolePublic,
   type EntryLinksPublic,
   type EntryPublic,
+  type FieldSettingsPublic,
   type QueueLinksPublic,
+  QueueUpdate,
   type UserPublic,
 } from '@/api/generated/schemas'
 
@@ -41,6 +44,12 @@ const QUEUE_ID = 5
 const PATH = `/queues/${QUEUE_ID}`
 
 const CHANGES_URL = `/api/v1/queues/${QUEUE_ID}/changes`
+
+const DEFAULT_FIELDS: FieldSettingsPublic = {
+  description: 'required',
+  location: 'off',
+  meeting_link: 'off',
+}
 
 const ADA = user(1, 'Ada', 'Lovelace')
 
@@ -65,6 +74,8 @@ function entry(changes: Partial<EntryPublic> = {}): EntryPublic {
     queue_id: QUEUE_ID,
     student: ADA,
     description: 'Segfault in P2',
+    location: null,
+    meeting_link: null,
     status: 'waiting',
     helper: null,
     outcome: null,
@@ -88,10 +99,12 @@ function links(...offered: Action[]): EntryLinksPublic {
  *
  * @param role The reader's role.
  * @param links Gives the queue's links each time the queue is read.
+ * @param fields Gives the queue's field settings each time it is read.
  */
 function queueFor(
   role: 'Student' | 'Staff',
   links: () => QueueLinksPublic = () => queueLinks(QUEUE_ID, 7),
+  fields: () => FieldSettingsPublic = () => DEFAULT_FIELDS,
 ): RequestHandler {
   return role === 'Student'
     ? getReadQueueMockHandler200(() => ({
@@ -99,6 +112,7 @@ function queueFor(
         course_id: 7,
         name: 'Lab',
         role: 'Student',
+        fields: fields(),
         links: links(),
       }))
     : getReadQueueMockHandler200(() => ({
@@ -107,6 +121,7 @@ function queueFor(
         name: 'Lab',
         role: 'Staff',
         hours_source: null,
+        fields: fields(),
         links: links(),
       }))
 }
@@ -187,7 +202,7 @@ describe('the queue page for a student', () => {
       ),
       getListEntriesMockHandler200(() => forStudent(own, own ? 1 : 0)),
       getJoinQueueMockHandler201(async ({ request }) => {
-        sent = EntryCreate.parse(await request.json()).description
+        sent = EntryCreate.parse(await request.json()).description ?? undefined
         own = entry({ description: sent })
 
         return own
@@ -257,7 +272,7 @@ describe('the queue page for a student', () => {
         forStudent(entry({ links: links('edit', 'leave') })),
       ),
       getEditEntryMockHandler200(async ({ request, params }) => {
-        sent = EntryUpdate.parse(await request.json()).description
+        sent = EntryUpdate.parse(await request.json()).description ?? undefined
         expect(params.entryId).toBe('10')
 
         return entry({ description: sent })
@@ -311,6 +326,411 @@ describe('the queue page for a student', () => {
     await submit(/need help/i, 'Help', /join/i)
 
     expect(page().getByRole('alert').textContent).toMatch(/changed/i)
+  })
+})
+
+describe('the fields of an entry', () => {
+  const canJoin = () => queueLinks(QUEUE_ID, 7, 'join')
+
+  it('asks only for the fields the queue asks for', async () => {
+    await mountQueue([
+      queueFor('Student', canJoin, () => ({
+        description: 'off',
+        location: 'required',
+        meeting_link: 'optional',
+      })),
+      getListEntriesMockHandler200(forStudent(null, 0)),
+    ])
+
+    const location = page().getByLabelText<HTMLInputElement>(/where/i)
+    const link = page().getByLabelText<HTMLInputElement>(/link/i)
+    expect(page().getAllByRole('textbox')).toEqual([location, link])
+    expect(location.required).toBe(true)
+    expect(link.required).toBe(false)
+  })
+
+  it('joins with a value for each field, and null for an empty one', async () => {
+    let sent: EntryCreate | undefined
+
+    await mountQueue([
+      queueFor('Student', canJoin, () => ({
+        description: 'optional',
+        location: 'optional',
+        meeting_link: 'optional',
+      })),
+      getListEntriesMockHandler200(forStudent(null, 0)),
+      getJoinQueueMockHandler201(async ({ request }) => {
+        sent = EntryCreate.parse(await request.json())
+
+        return entry()
+      }),
+    ])
+
+    const boxes = page().getAllByRole<HTMLInputElement>('textbox')
+    expect(boxes.map((box) => box.required)).toEqual([false, false, false])
+
+    const user = userEvent.setup()
+    await user.type(page().getByLabelText(/where/i), 'Table 4')
+    await submit(/link/i, 'https://meet.example/ada', /join/i)
+
+    expect(sent).toEqual({
+      description: null,
+      location: 'Table 4',
+      meeting_link: 'https://meet.example/ada',
+    })
+  })
+
+  it('edits one field and keeps the others', async () => {
+    let sent: EntryUpdate | undefined
+
+    await mountQueue([
+      queueFor('Student', undefined, () => ({
+        description: 'required',
+        location: 'required',
+        meeting_link: 'off',
+      })),
+      getListEntriesMockHandler200(
+        forStudent(entry({ location: 'Table 4', links: links('edit') })),
+      ),
+      getEditEntryMockHandler200(async ({ request }) => {
+        sent = EntryUpdate.parse(await request.json())
+
+        return entry()
+      }),
+    ])
+
+    await submit(/where/i, 'Table 9', /save/i)
+
+    expect(sent).toEqual({
+      description: 'Segfault in P2',
+      location: 'Table 9',
+      meeting_link: null,
+    })
+  })
+
+  it('keeps what the student types when the queue changes', async () => {
+    const streams = new FakeStreams()
+    let fields = DEFAULT_FIELDS
+
+    await mountQueue(
+      [
+        queueFor('Student', canJoin, () => fields),
+        getListEntriesMockHandler200(forStudent(null, 0)),
+      ],
+      streams,
+    )
+    await userEvent.setup().type(page().getByLabelText(/need help/i), 'Segf')
+
+    fields = { ...DEFAULT_FIELDS, location: 'required' }
+    streams.send(CHANGES_URL)
+    await flushPromises()
+
+    expect(page().getByLabelText(/where/i)).not.toBeNull()
+    expect(page().getByLabelText<HTMLTextAreaElement>(/need help/i).value).toBe(
+      'Segf',
+    )
+  })
+
+  it('does not send what was typed in a field that is now off', async () => {
+    const streams = new FakeStreams()
+
+    let fields: FieldSettingsPublic = {
+      ...DEFAULT_FIELDS,
+      location: 'optional',
+    }
+
+    let sent: EntryCreate | undefined
+
+    await mountQueue(
+      [
+        queueFor('Student', canJoin, () => fields),
+        getListEntriesMockHandler200(forStudent(null, 0)),
+        getJoinQueueMockHandler201(async ({ request }) => {
+          sent = EntryCreate.parse(await request.json())
+
+          return entry()
+        }),
+      ],
+      streams,
+    )
+    await userEvent.setup().type(page().getByLabelText(/where/i), 'Table 4')
+
+    fields = DEFAULT_FIELDS
+    streams.send(CHANGES_URL)
+    await flushPromises()
+    await submit(/need help/i, 'Segfault in P2', /join/i)
+
+    expect(sent).toEqual({
+      description: 'Segfault in P2',
+      location: null,
+      meeting_link: null,
+    })
+  })
+
+  it('shows a waiting entry without a form when every field is off', async () => {
+    await mountQueue([
+      queueFor('Student', undefined, () => ({
+        description: 'off',
+        location: 'off',
+        meeting_link: 'off',
+      })),
+      getListEntriesMockHandler200(forStudent(entry({ links: links('edit') }))),
+    ])
+
+    expect(page().getByText('Segfault in P2')).not.toBeNull()
+    expect(page().queryAllByRole('button')).toEqual([])
+  })
+
+  it('does not send a required field that holds only spaces', async () => {
+    let joins = 0
+
+    await mountQueue([
+      queueFor('Student', canJoin),
+      getListEntriesMockHandler200(forStudent(null, 0)),
+      getJoinQueueMockHandler201(() => {
+        joins += 1
+
+        return entry()
+      }),
+    ])
+
+    await submit(/need help/i, '   ', /join/i)
+
+    expect(joins).toBe(0)
+    expect(
+      page().getByLabelText<HTMLTextAreaElement>(/need help/i).validity.valid,
+    ).toBe(false)
+  })
+
+  it('keeps an unsaved edit while staff help and then stop', async () => {
+    const streams = new FakeStreams()
+    let own = entry({ links: links('edit') })
+
+    await mountQueue(
+      [
+        queueFor('Student'),
+        getListEntriesMockHandler200(() => forStudent(own)),
+      ],
+      streams,
+    )
+    await userEvent.setup().type(page().getByLabelText(/need help/i), ' now')
+
+    own = entry({ status: 'being_helped', helper: GRACE, links: links() })
+    streams.send(CHANGES_URL)
+    await flushPromises()
+    expect(page().queryByRole('textbox')).toBeNull()
+
+    own = entry({ links: links('edit') })
+    streams.send(CHANGES_URL)
+    await flushPromises()
+
+    expect(page().getByRole<HTMLTextAreaElement>('textbox').value).toBe(
+      'Segfault in P2 now',
+    )
+  })
+
+  it('explains a value that the backend does not accept', async () => {
+    await mountQueue([
+      queueFor('Student', canJoin),
+      getListEntriesMockHandler200(forStudent(null, 0)),
+      http.post(`*/api/v1/queues/${QUEUE_ID}/entries`, () =>
+        HttpResponse.json({ detail: [] }, { status: 422 }),
+      ),
+    ])
+
+    await submit(/need help/i, 'Help', /join/i)
+
+    expect(page().getByRole('alert').textContent).toMatch(/link/i)
+  })
+
+  it('shows staff the location and a link to the meeting', async () => {
+    await mountQueue([
+      queueFor('Staff'),
+      getListEntriesMockHandler200({
+        role: 'Staff',
+        links: entriesLinks(QUEUE_ID),
+        data: [
+          entry({
+            location: 'Table 4',
+            meeting_link: 'https://meet.example/ada',
+          }),
+        ],
+      }),
+    ])
+
+    const item = within(itemOf(ADA))
+    expect(itemOf(ADA).textContent).toContain('Table 4')
+    expect(item.getByRole('link').getAttribute('href')).toBe(
+      'https://meet.example/ada',
+    )
+  })
+})
+
+describe('the settings of a queue', () => {
+  const noEntries = getListEntriesMockHandler200({
+    role: 'Staff',
+    links: entriesLinks(QUEUE_ID),
+    data: [],
+  })
+
+  const canEdit = () => queueLinks(QUEUE_ID, 7, 'edit')
+
+  /** Open the settings, which start closed. */
+  async function openSettings(): Promise<void> {
+    await userEvent.setup().click(page().getByText(/settings/i, SUMMARY))
+  }
+
+  const SUMMARY = { selector: 'summary' }
+
+  it('shows only when the queue links to a change', async () => {
+    await mountQueue([queueFor('Staff'), noEntries])
+
+    expect(page().queryByText(/settings/i, SUMMARY)).toBeNull()
+  })
+
+  it('saves the setting of each field', async () => {
+    let fields = DEFAULT_FIELDS
+
+    await mountQueue([
+      queueFor('Staff', canEdit, () => fields),
+      noEntries,
+      getEditQueueMockHandler200(async ({ request }) => {
+        fields = QueueUpdate.parse(await request.json()).fields
+
+        return {
+          id: QUEUE_ID,
+          course_id: 7,
+          name: 'Lab',
+          fields,
+          links: canEdit(),
+        }
+      }),
+    ])
+    await openSettings()
+
+    const user = userEvent.setup()
+    await user.selectOptions(page().getByLabelText(/location/i), 'optional')
+    await click(/save/i)
+
+    expect(fields).toEqual({
+      description: 'required',
+      location: 'optional',
+      meeting_link: 'off',
+    })
+    expect(page().getByRole('status').textContent).toMatch(/saved/i)
+  })
+
+  it('takes no change until a save and the read after it finish', async () => {
+    let fields = DEFAULT_FIELDS
+    let finishRead = () => {}
+
+    let reading = Promise.resolve()
+
+    await mountQueue([
+      http.get(`*/api/v1/queues/${QUEUE_ID}`, async () => {
+        await reading
+
+        return HttpResponse.json({
+          id: QUEUE_ID,
+          course_id: 7,
+          name: 'Lab',
+          role: 'Staff',
+          hours_source: null,
+          fields,
+          links: canEdit(),
+        })
+      }),
+      noEntries,
+      getEditQueueMockHandler200(async ({ request }) => {
+        fields = QueueUpdate.parse(await request.json()).fields
+        reading = new Promise((resolve) => {
+          finishRead = resolve
+        })
+
+        return {
+          id: QUEUE_ID,
+          course_id: 7,
+          name: 'Lab',
+          fields,
+          links: canEdit(),
+        }
+      }),
+    ])
+    await openSettings()
+    const location = page().getByLabelText(/location/i)
+    await userEvent.setup().selectOptions(location, 'required')
+    await click(/save/i)
+
+    expect(location.matches(':disabled')).toBe(true)
+
+    finishRead()
+    await flushPromises()
+
+    expect(location.matches(':disabled')).toBe(false)
+  })
+
+  it('fills in a preset without saving it', async () => {
+    let saves = 0
+
+    await mountQueue([
+      queueFor('Staff', canEdit),
+      noEntries,
+      getEditQueueMockHandler200(() => {
+        saves += 1
+
+        return {
+          id: QUEUE_ID,
+          course_id: 7,
+          name: 'Lab',
+          fields: DEFAULT_FIELDS,
+          links: canEdit(),
+        }
+      }),
+    ])
+    await openSettings()
+
+    await click(/remote/i)
+
+    const setting = (label: RegExp) =>
+      page().getByLabelText<HTMLSelectElement>(label).value
+
+    expect(setting(/location/i)).toBe('off')
+    expect(setting(/link/i)).toBe('required')
+    expect(saves).toBe(0)
+  })
+
+  it('shows a change that another admin makes', async () => {
+    const streams = new FakeStreams()
+    let fields = DEFAULT_FIELDS
+
+    await mountQueue(
+      [queueFor('Staff', canEdit, () => fields), noEntries],
+      streams,
+    )
+    await openSettings()
+
+    fields = { ...DEFAULT_FIELDS, location: 'required' }
+    streams.send(CHANGES_URL)
+    await flushPromises()
+
+    expect(page().getByLabelText<HTMLSelectElement>(/location/i).value).toBe(
+      'required',
+    )
+  })
+
+  it('explains a change that the backend refuses', async () => {
+    await mountQueue([
+      queueFor('Staff', canEdit),
+      noEntries,
+      http.patch(`*/api/v1/queues/${QUEUE_ID}`, () =>
+        HttpResponse.json({ detail: 'refused' }, { status: 403 }),
+      ),
+    ])
+    await openSettings()
+
+    await click(/save/i)
+
+    expect(page().getByRole('alert').textContent).toMatch(/admin/i)
   })
 })
 

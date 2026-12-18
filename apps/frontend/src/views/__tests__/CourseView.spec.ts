@@ -8,6 +8,12 @@ import {
   getReadCourseMockHandler200,
 } from '@/api/generated/endpoints.msw'
 
+const FIELDS = {
+  description: 'required',
+  location: 'off',
+  meeting_link: 'off',
+} as const
+
 describe('the course page', () => {
   it('names the course', async () => {
     const wrapper = await mountWithApi(
@@ -82,11 +88,18 @@ describe('the course page', () => {
         }),
         getListQueuesMockHandler200({
           data: [
-            { id: 5, course_id: 7, name: 'Lab', links: queueLinks(5, 7) },
+            {
+              id: 5,
+              course_id: 7,
+              name: 'Lab',
+              fields: FIELDS,
+              links: queueLinks(5, 7),
+            },
             {
               id: 6,
               course_id: 7,
               name: 'Office hours',
+              fields: FIELDS,
               links: queueLinks(6, 7),
             },
           ],
