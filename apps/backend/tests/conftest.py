@@ -1,10 +1,12 @@
-from collections.abc import AsyncGenerator
+import asyncio
+from collections.abc import AsyncGenerator, Generator
 from dataclasses import dataclass
 from typing import Any, NoReturn, override
 from urllib.parse import urlencode
 
 import httpx2
 import pytest
+from alembic.config import Config
 from authlib.integrations.starlette_client import OAuthError
 from httpx2 import ASGITransport
 from sqlalchemy import Executable, text
@@ -36,8 +38,10 @@ from app.main import app
 from app.services.calendars import CalendarFeed
 from app.services.errors import CalendarSyncError
 from scripts import check_server
+from scripts.upgrade import alembic_config
 
 TEST_DATABASE = "test"
+SCRATCH_DATABASE = "scratch"
 
 # The tests state the configuration they run against, so that the machine
 # running them cannot change what they mean.
@@ -296,6 +300,21 @@ async def client(  # noqa: PLR0913, PLR0917
     app.dependency_overrides.clear()
 
 
+@pytest.fixture
+def scratch(server: URL) -> Generator[Config, None, None]:
+    """The Alembic configuration of an empty database of its own."""
+    url = server.render_as_string(hide_password=False)
+    drop = f'DROP DATABASE IF EXISTS "{SCRATCH_DATABASE}" WITH (FORCE)'
+    run_statement(url, drop)
+    run_statement(url, f'CREATE DATABASE "{SCRATCH_DATABASE}"')
+    yield alembic_config(
+        server.set(database=SCRATCH_DATABASE).render_as_string(
+            hide_password=False
+        )
+    )
+    run_statement(url, drop)
+
+
 async def _build_schema(server: URL) -> None:
     """Add the test database if it is missing, then build its tables anew."""
     await _create_test_database(server)
@@ -339,3 +358,48 @@ def _empty_every_table() -> list[Executable]:
         "1, false) FROM pg_sequences WHERE schemaname = current_schema()"
     )
     return [*deletes, restart]
+
+
+def run_statement(
+    url: str, statement: str, parameters: dict[str, str] | None = None
+) -> None:
+    """Run one statement on the database at a URL, outside a transaction.
+
+    Args:
+        url: The database URL.
+        statement: The SQL. It names each parameter as `:name`.
+        parameters: The value of each parameter.
+    """
+    asyncio.run(_run_statement(url, statement, parameters or {}))
+
+
+async def _run_statement(
+    url: str, statement: str, parameters: dict[str, str]
+) -> None:
+    """Run one statement on the database at a URL, outside a transaction."""
+    engine = create_async_engine(
+        url, isolation_level="AUTOCOMMIT", poolclass=NullPool
+    )
+    async with engine.connect() as connection:
+        await connection.execute(text(statement), parameters)
+    await engine.dispose()
+
+
+def first_column(config: Config, query: str) -> list[str]:
+    """Run a query on the database of an Alembic configuration.
+
+    Returns:
+        The first column of the query's rows.
+    """
+    return asyncio.run(
+        _first_column(config.get_main_option("sqlalchemy.url", ""), query)
+    )
+
+
+async def _first_column(url: str, query: str) -> list[str]:
+    """Run a query on the database at a URL. Return its first column."""
+    engine = create_async_engine(url, poolclass=NullPool)
+    async with engine.connect() as connection:
+        rows = (await connection.scalars(text(query))).all()
+    await engine.dispose()
+    return list(rows)
