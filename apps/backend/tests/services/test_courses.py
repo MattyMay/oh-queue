@@ -71,6 +71,33 @@ async def test_an_admin_adds_a_new_user_as_a_member(db: AsyncSession) -> None:
     assert member.role is Role.staff
 
 
+async def test_adding_a_member_finds_a_known_user_by_another_case(
+    db: AsyncSession,
+) -> None:
+    course_id = await add_course(db)
+    known = await add_user(db, "ada@school.example")
+
+    await service(db).add_member(
+        SYSTEM, course_id, "Ada@School.example", Role.student
+    )
+
+    member = (await db.execute(select(CourseMember))).scalar_one()
+    assert member.user_id == known.id
+
+
+async def test_adding_a_member_stores_a_new_address_in_lowercase(
+    db: AsyncSession,
+) -> None:
+    course_id = await add_course(db)
+
+    await service(db).add_member(
+        SYSTEM, course_id, "New@School.example", Role.student
+    )
+
+    user = (await db.execute(select(UserRow))).scalar_one()
+    assert user.email == "new@school.example"
+
+
 async def test_a_staff_member_does_not_add_members(db: AsyncSession) -> None:
     course_id = await add_course(db)
     staff = await add_user(db, "staff@school.example")

@@ -10,7 +10,11 @@ if TYPE_CHECKING:
 
 
 class User(Base, TimestampMixin):
-    """A person who signed in through the identity provider."""
+    """A person who signed in through the identity provider.
+
+    `email` is in lowercase, so that one person has one row whatever case
+    an address arrives in.
+    """
 
     __tablename__ = "user_account"
 

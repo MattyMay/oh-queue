@@ -108,6 +108,40 @@ async def test_callback_updates_a_known_user(
     assert user.first_name == "New"
 
 
+async def test_callback_stores_a_new_address_in_lowercase(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    provider: FakeProvider,
+    config: Settings,
+) -> None:
+    provider.claims = {"email": member(config, "Ada"), "email_verified": True}
+
+    await client.get(CALLBACK_URL)
+
+    user = (await db.execute(select(User))).scalar_one()
+    assert user.email == member(config, "ada")
+
+
+async def test_callback_signs_in_a_known_user_by_an_address_in_another_case(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    provider: FakeProvider,
+    config: Settings,
+) -> None:
+    user = User(email=member(config, "ada"))
+    db.add(user)
+    await db.commit()
+    provider.claims = {"email": member(config, "ADA"), "email_verified": True}
+
+    resp = await client.get(CALLBACK_URL)
+
+    assert (await db.execute(select(User))).scalar_one().id == user.id
+    assert (
+        read_session_token(resp.cookies[SESSION_COOKIE_NAME], TEST_SETTINGS)
+        == user.id
+    )
+
+
 async def test_callback_stores_the_photo_from_the_photo_source(
     client: httpx2.AsyncClient,
     db: AsyncSession,
@@ -378,14 +412,18 @@ async def test_the_dev_cookie_adds_a_new_user(
     "config",
     [
         TEST_SETTINGS.model_copy(
-            update={"DEV_AUTH": True, "DEV_SUPERUSERS": ["boss@example.test"]}
+            update={"DEV_AUTH": True, "DEV_SUPERUSERS": ["Boss@example.test"]}
         )
     ],
     ids=["dev_superusers"],
 )
 @pytest.mark.parametrize(
     ("email", "superuser"),
-    [("boss@example.test", True), ("other@example.test", False)],
+    [
+        ("Boss@example.test", True),
+        ("boss@EXAMPLE.test", True),
+        ("other@example.test", False),
+    ],
 )
 async def test_the_dev_cookie_makes_only_dev_super_users_super_users(
     client: httpx2.AsyncClient, email: str, *, superuser: bool
@@ -411,6 +449,20 @@ async def test_the_dev_cookie_signs_in_a_known_user(
     assert resp.status_code == 200
     assert resp.json()["id"] == user.id
     assert resp.json()["first_name"] == "Test"
+
+
+@dev_auth
+async def test_the_dev_cookie_signs_in_a_known_user_by_another_case(
+    client: httpx2.AsyncClient, db: AsyncSession, config: Settings
+) -> None:
+    user = User(email=member(config, "ada"))
+    db.add(user)
+    await db.commit()
+    client.cookies.set(DEV_USER_COOKIE_NAME, member(config, "Ada"))
+
+    resp = await client.get(ME_URL)
+
+    assert resp.json()["id"] == user.id
 
 
 @dev_auth

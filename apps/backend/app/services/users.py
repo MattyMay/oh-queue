@@ -41,7 +41,8 @@ def to_user(row: models.User) -> User:
 async def find_or_add_row(db: AsyncSession, email: str) -> models.User:
     """Return the row of the user with an address, adding it if it is new.
 
-    Two transactions that add the same user at once get the same row.
+    The address matches in any case. A new user gets it in lowercase. Two
+    transactions that add the same user at once get the same row.
 
     Args:
         db: The database session.
@@ -50,6 +51,7 @@ async def find_or_add_row(db: AsyncSession, email: str) -> models.User:
     Returns:
         The row.
     """
+    email = email.lower()
     row = models.User(email=email)
     try:
         async with savepoint_unless_duplicate(db, models.USER_EMAIL_KEY):
@@ -63,7 +65,7 @@ async def find_or_add_row(db: AsyncSession, email: str) -> models.User:
 
 
 async def find_row(db: AsyncSession, email: str) -> models.User | None:
-    """Return the row of the user with an address.
+    """Return the row of the user with an address, in any case.
 
     Args:
         db: The database session.
@@ -73,5 +75,7 @@ async def find_row(db: AsyncSession, email: str) -> models.User | None:
         The row, or None when no user has the address.
     """
     return (
-        await db.execute(select(models.User).where(models.User.email == email))
+        await db.execute(
+            select(models.User).where(models.User.email == email.lower())
+        )
     ).scalar_one_or_none()
