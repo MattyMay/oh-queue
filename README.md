@@ -24,7 +24,9 @@ package, downloads the browsers for the end-to-end tests, and builds the
 development Docker images. It may ask for your password to install system
 libraries that the browsers need.
 
-You can run it again at any time. It keeps your existing `.env`.
+You can run it again at any time. It never changes a line of your existing
+`.env`. It only adds, at the end, each setting from `.env.example` that your
+`.env` does not have.
 
 ### Run the dev stack
 
