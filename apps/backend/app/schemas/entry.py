@@ -3,11 +3,15 @@ from datetime import datetime
 from typing import Annotated, Literal, Self
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
+    HttpUrl,
     RootModel,
     StringConstraints,
+    TypeAdapter,
+    ValidationError,
 )
 
 from app.core.entries import (
@@ -27,25 +31,90 @@ from app.services.entries import (
     Entry,
     EntryAction,
     EntryEvent,
+    FieldValues,
 )
 
 Description = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
 ]
 
+Location = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+]
+
+
+_WEB_URL = TypeAdapter(HttpUrl)
+
+
+def _check_web_url(url: str) -> str:
+    """Refuse a URL that is not a valid http or https address.
+
+    The URL stays as it was given. The form that `HttpUrl` returns can be
+    longer, and so pass the limit on its length.
+    """
+    try:
+        _WEB_URL.validate_python(url)
+    except ValidationError as error:
+        msg = "must be an http or https address"
+        raise ValueError(msg) from error
+    return url
+
+
+MeetingLink = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=2000),
+    AfterValidator(_check_web_url),
+]
+
 
 class EntryCreate(BaseModel):
-    """The body that adds an entry to a queue."""
+    """The body that adds an entry to a queue.
 
-    description: Description
+    The queue's `fields` say which values it requires, and which it refuses.
+    """
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
+
+    description: Description | None = None
     """What the student needs help with."""
+    location: Location | None = None
+    """Where the student is."""
+    meeting_link: MeetingLink | None = None
+    """The web address where staff can meet the student."""
+
+    def values(self) -> FieldValues:
+        """Return the value of each field."""
+        return FieldValues(
+            description=self.description,
+            location=self.location,
+            meeting_link=self.meeting_link,
+        )
 
 
 class EntryUpdate(BaseModel):
-    """The body that changes a waiting entry."""
+    """The body that changes a waiting entry.
 
-    description: Description
+    It names every field, so that a field that is left out is an error and
+    does not clear its value. Null means no value. A field that the queue does
+    not ask for must be null, and keeps the value it has.
+    """
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
+
+    description: Description | None
     """What the student needs help with."""
+    location: Location | None
+    """Where the student is."""
+    meeting_link: MeetingLink | None
+    """The web address where staff can meet the student."""
+
+    def values(self) -> FieldValues:
+        """Return the value of each field."""
+        return FieldValues(
+            description=self.description,
+            location=self.location,
+            meeting_link=self.meeting_link,
+        )
 
 
 class HandOffCreate(BaseModel):
@@ -74,7 +143,7 @@ class EntryLinksPublic(ResponseSchema):
     queue: LinkPublic
     read_events: LinkPublic | None
     edit: LinkPublic | None
-    """Change the description. The body is an `EntryUpdate`."""
+    """Change the fields. The body is an `EntryUpdate`."""
     leave: LinkPublic | None
     start_help: LinkPublic | None
     stop_help: LinkPublic | None
@@ -135,7 +204,12 @@ class EntryPublic(ResponseSchema):
     id: int
     queue_id: int
     student: UserPublic
-    description: str
+    description: str | None
+    """What the student needs help with."""
+    location: str | None
+    """Where the student is."""
+    meeting_link: str | None
+    """The web address where staff can meet the student."""
     status: EntryStatus
     helper: UserPublic | None
     """Who helps, set only while the entry is being helped."""
@@ -154,6 +228,8 @@ class EntryPublic(ResponseSchema):
             queue_id=entry.queue_id,
             student=UserPublic.of(entry.student),
             description=entry.description,
+            location=entry.location,
+            meeting_link=entry.meeting_link,
             status=entry.status,
             helper=UserPublic.of(entry.helper) if entry.helper else None,
             outcome=entry.outcome,

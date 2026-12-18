@@ -149,18 +149,45 @@ export const test = base.extend<SignedIn>({
  *
  * @param api The request context of a student of the queue's course.
  * @param queueId The queue.
+ * @param values The value of each field. The queue must ask for each one.
  * @returns The new entry's id.
  * @throws {Error} When the API refuses.
  */
 export async function joinQueue(
   api: APIRequestContext,
   queueId: number,
+  values: object = { description: 'Help' },
 ): Promise<number> {
-  return idOf(
-    await post(api, `/api/v1/queues/${queueId}/entries`, {
-      description: 'Help',
-    }),
-  )
+  return idOf(await post(api, `/api/v1/queues/${queueId}/entries`, values))
+}
+
+/**
+ * Give every field of a queue's entries the same setting, through the API.
+ *
+ * @param api The request context of an admin of the queue's course.
+ * @param queueId The queue.
+ * @param setting The setting.
+ * @throws {Error} When the API refuses.
+ */
+export async function setFields(
+  api: APIRequestContext,
+  queueId: number,
+  setting: 'required' | 'optional' | 'off',
+): Promise<void> {
+  const url = `/api/v1/queues/${queueId}`
+  const response = await api.patch(url, {
+    data: {
+      fields: {
+        description: setting,
+        location: setting,
+        meeting_link: setting,
+      },
+    },
+  })
+
+  if (!response.ok()) {
+    throw new Error(`PATCH ${url} answered ${response.status()}`)
+  }
 }
 
 /**

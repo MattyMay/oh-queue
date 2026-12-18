@@ -21,10 +21,17 @@
         v-if="entries.data.value.role === 'Student'"
         :queue-id="queueId"
         :links="queue.data.value.links"
+        :fields="queue.data.value.fields"
         :entries="entries.data.value"
       />
 
       <StaffQueue v-else :queue-id="queueId" :entries="entries.data.value" />
+
+      <QueueSettings
+        v-if="queue.data.value.links.edit"
+        :queue-id="queueId"
+        :fields="queue.data.value.fields"
+      />
     </template>
   </main>
 </template>
@@ -37,6 +44,7 @@ import { ApiError } from '@/api/client'
 import { useListEntries, useReadQueue } from '@/api/generated/endpoints'
 import ErrorAlert from '@/components/ErrorAlert.vue'
 import LoadingSkeleton from '@/components/LoadingSkeleton.vue'
+import QueueSettings from '@/components/QueueSettings.vue'
 import SkeletonBar from '@/components/SkeletonBar.vue'
 import StaffQueue from '@/components/StaffQueue.vue'
 import StudentQueue from '@/components/StudentQueue.vue'

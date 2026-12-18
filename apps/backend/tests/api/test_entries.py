@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.entries import FieldSetting
 from app.core.roles import Role
 from app.core.security import SESSION_COOKIE_NAME, create_session_token
 from app.db.changes import QueueChanges
@@ -177,6 +178,194 @@ async def test_a_description_has_1_to_500_characters(
     resp = await client.post(
         f"/api/v1/queues/{setup.queue_id}/entries",
         json={"description": description},
+    )
+
+    assert resp.status_code == code
+
+
+FIELDS = {
+    "description": "Segfault in P2",
+    "location": "Table 4",
+    "meeting_link": "https://meet.example/ada",
+}
+"""A value for each field of an entry."""
+
+
+async def test_an_entry_holds_each_field_the_student_gives(
+    client: httpx2.AsyncClient, db: AsyncSession, setup: Setup
+) -> None:
+    await _set_fields(db, setup, **dict.fromkeys(FIELDS, FieldSetting.optional))
+    _sign_in(client, setup.alice)
+
+    resp = await client.post(
+        f"/api/v1/queues/{setup.queue_id}/entries", json=FIELDS
+    )
+
+    assert resp.status_code == 201
+    assert {field: resp.json()[field] for field in FIELDS} == FIELDS
+
+
+@pytest.mark.parametrize("field", FIELDS)
+@pytest.mark.parametrize(
+    "case",
+    [
+        (FieldSetting.required, True, 201),
+        (FieldSetting.required, False, 409),
+        (FieldSetting.optional, True, 201),
+        (FieldSetting.optional, False, 201),
+        (FieldSetting.off, True, 409),
+        (FieldSetting.off, False, 201),
+    ],
+)
+async def test_joining_follows_the_setting_of_each_field(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    setup: Setup,
+    field: str,
+    case: tuple[FieldSetting, bool, int],
+) -> None:
+    setting, given, code = case
+    await _set_fields(db, setup, **{field: setting})
+    _sign_in(client, setup.alice)
+
+    resp = await client.post(
+        f"/api/v1/queues/{setup.queue_id}/entries",
+        json={field: FIELDS[field]} if given else {},
+    )
+
+    assert resp.status_code == code
+
+
+@pytest.mark.parametrize("field", FIELDS)
+@pytest.mark.parametrize(
+    "case",
+    [
+        (FieldSetting.required, True, 200),
+        (FieldSetting.required, False, 409),
+        (FieldSetting.optional, True, 200),
+        (FieldSetting.optional, False, 200),
+        (FieldSetting.off, True, 409),
+        (FieldSetting.off, False, 200),
+    ],
+)
+async def test_editing_follows_the_setting_of_each_field(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    setup: Setup,
+    field: str,
+    case: tuple[FieldSetting, bool, int],
+) -> None:
+    setting, given, code = case
+    entry_id = await _join(client, setup, setup.alice)
+    await _set_fields(db, setup, **{field: setting})
+
+    resp = await client.patch(
+        f"/api/v1/entries/{entry_id}",
+        json=_values(**{field: FIELDS[field]} if given else {}),
+    )
+
+    assert resp.status_code == code
+
+
+async def test_an_edit_clears_an_optional_field(
+    client: httpx2.AsyncClient, db: AsyncSession, setup: Setup
+) -> None:
+    await _set_fields(db, setup, location=FieldSetting.optional)
+    _sign_in(client, setup.alice)
+    joined = await client.post(
+        f"/api/v1/queues/{setup.queue_id}/entries", json={"location": "Table 4"}
+    )
+
+    resp = await client.patch(
+        f"/api/v1/entries/{joined.json()['id']}", json=_values()
+    )
+
+    assert resp.json()["location"] is None
+
+
+async def test_an_edit_keeps_the_value_of_a_field_that_is_now_off(
+    client: httpx2.AsyncClient, db: AsyncSession, setup: Setup
+) -> None:
+    await _set_fields(db, setup, location=FieldSetting.required)
+    _sign_in(client, setup.alice)
+    joined = await client.post(
+        f"/api/v1/queues/{setup.queue_id}/entries", json={"location": "Table 4"}
+    )
+    await _set_fields(db, setup, description=FieldSetting.required)
+
+    resp = await client.patch(
+        f"/api/v1/entries/{joined.json()['id']}",
+        json=_values(description="Segfault"),
+    )
+
+    assert resp.json()["description"] == "Segfault"
+    assert resp.json()["location"] == "Table 4"
+
+
+async def test_an_edit_that_leaves_out_a_field_is_refused(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+
+    resp = await client.patch(
+        f"/api/v1/entries/{entry_id}", json={"description": "Changed"}
+    )
+
+    assert resp.status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("location", "code"), [("   ", 422), ("x" * 200, 201), ("x" * 201, 422)]
+)
+async def test_a_location_has_1_to_200_characters(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    setup: Setup,
+    location: str,
+    code: int,
+) -> None:
+    await _set_fields(db, setup, location=FieldSetting.required)
+    _sign_in(client, setup.alice)
+
+    resp = await client.post(
+        f"/api/v1/queues/{setup.queue_id}/entries", json={"location": location}
+    )
+
+    assert resp.status_code == code
+
+
+LONGEST_LINK = "https://meet.example/".ljust(2000, "x")
+
+
+@pytest.mark.parametrize(
+    ("link", "code"),
+    [
+        ("https://meet.example/ada", 201),
+        ("http://meet.example", 201),
+        (LONGEST_LINK, 201),
+        (LONGEST_LINK + "x", 422),
+        ("", 422),
+        ("meet.example/ada", 422),
+        ("https://", 422),
+        ("https://exa mple.com/ada", 422),
+        ("https://meet.example:99999999/", 422),
+        ("ftp://meet.example/ada", 422),
+        ("javascript:alert(1)", 422),
+        ("data:text/html,hello", 422),
+    ],
+)
+async def test_a_meeting_link_is_a_web_address(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    setup: Setup,
+    link: str,
+    code: int,
+) -> None:
+    await _set_fields(db, setup, meeting_link=FieldSetting.required)
+    _sign_in(client, setup.alice)
+
+    resp = await client.post(
+        f"/api/v1/queues/{setup.queue_id}/entries", json={"meeting_link": link}
     )
 
     assert resp.status_code == code
@@ -486,7 +675,7 @@ async def test_a_student_edits_their_waiting_entry_and_keeps_their_place(
     _sign_in(client, setup.alice)
 
     resp = await client.patch(
-        f"/api/v1/entries/{own}", json={"description": "Now a linker error"}
+        f"/api/v1/entries/{own}", json=_values(description="Now a linker error")
     )
 
     assert resp.status_code == 200
@@ -504,7 +693,7 @@ async def test_only_the_student_edits_an_entry(
     _sign_in(client, getattr(setup, who))
 
     resp = await client.patch(
-        f"/api/v1/entries/{entry_id}", json={"description": "Changed"}
+        f"/api/v1/entries/{entry_id}", json=_values(description="Changed")
     )
 
     assert resp.status_code == 403
@@ -519,7 +708,7 @@ async def test_a_student_does_not_edit_an_entry_being_helped(
     _sign_in(client, setup.alice)
 
     resp = await client.patch(
-        f"/api/v1/entries/{entry_id}", json={"description": "Changed"}
+        f"/api/v1/entries/{entry_id}", json=_values(description="Changed")
     )
 
     assert resp.status_code == 409
@@ -531,7 +720,7 @@ async def test_editing_an_unknown_entry(
     _sign_in(client, setup.alice)
 
     resp = await client.patch(
-        "/api/v1/entries/404", json={"description": "Changed"}
+        "/api/v1/entries/404", json=_values(description="Changed")
     )
 
     assert resp.status_code == 404
@@ -845,7 +1034,7 @@ async def test_staff_read_each_change_to_an_entry(
 ) -> None:
     entry_id = await _join(client, setup, setup.alice)
     await client.patch(
-        f"/api/v1/entries/{entry_id}", json={"description": "Changed"}
+        f"/api/v1/entries/{entry_id}", json=_values(description="Changed")
     )
     _sign_in(client, setup.staff)
     await client.put(f"/api/v1/entries/{entry_id}/pin")
@@ -893,7 +1082,7 @@ async def test_each_change_to_an_entry_signals_its_queue(
         entry_id = await _join(client, setup, setup.alice)
         await _next(signals)
         changes = [
-            ("PATCH", "", {"description": "Changed"}),
+            ("PATCH", "", _values(description="Changed")),
             ("PUT", "/pin", None),
             ("DELETE", "/pin", None),
             ("POST", "/help", None),
@@ -923,6 +1112,28 @@ async def test_leaving_signals_the_queue(
         await _leave(client, entry_id)
 
         await _next(signals)
+
+
+async def _set_fields(
+    db: AsyncSession, setup: Setup, **settings: FieldSetting
+) -> None:
+    """Set the named fields of the queue, and turn every other field off."""
+    await db.execute(
+        update(Queue)
+        .where(Queue.id == setup.queue_id)
+        .values(
+            {
+                f"{field}_setting": settings.get(field, FieldSetting.off)
+                for field in FIELDS
+            }
+        )
+    )
+    await db.commit()
+
+
+def _values(**given: str) -> dict[str, str | None]:
+    """Return the body of an edit, with null for each field not given."""
+    return {**dict.fromkeys(FIELDS), **given}
 
 
 def _sign_in(client: httpx2.AsyncClient, user: User) -> None:

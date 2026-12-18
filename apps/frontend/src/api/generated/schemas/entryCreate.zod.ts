@@ -6,13 +6,20 @@
  */
 import * as zod from 'zod';
 
-export const entryCreateDescriptionMin = 1;
-export const entryCreateDescriptionMax = 500;
+export const entryCreateDescriptionOneMin = 1;
+export const entryCreateDescriptionOneMax = 500;
+
+export const entryCreateLocationOneMin = 1;
+export const entryCreateLocationOneMax = 200;
+
+export const entryCreateMeetingLinkOneMax = 2000;
 
 
 export const EntryCreate = zod.object({
-  "description": zod.string().min(entryCreateDescriptionMin).max(entryCreateDescriptionMax)
-}).describe('The body that adds an entry to a queue.')
+  "description": zod.union([zod.string().min(entryCreateDescriptionOneMin).max(entryCreateDescriptionOneMax),zod.null()]).optional().describe('What the student needs help with.'),
+  "location": zod.union([zod.string().min(entryCreateLocationOneMin).max(entryCreateLocationOneMax),zod.null()]).optional().describe('Where the student is.'),
+  "meeting_link": zod.union([zod.string().max(entryCreateMeetingLinkOneMax),zod.null()]).optional().describe('The web address where staff can meet the student.')
+}).describe('The body that adds an entry to a queue.\n\nThe queue\'s `fields` say which values it requires, and which it refuses.')
 
 export type EntryCreate = zod.input<typeof EntryCreate>;
 export type EntryCreateOutput = zod.output<typeof EntryCreate>;

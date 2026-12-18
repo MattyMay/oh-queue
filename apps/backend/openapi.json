@@ -336,18 +336,50 @@
         "type": "object"
       },
       "EntryCreate": {
-        "description": "The body that adds an entry to a queue.",
+        "description": "The body that adds an entry to a queue.\n\nThe queue's `fields` say which values it requires, and which it refuses.",
         "properties": {
           "description": {
-            "maxLength": 500,
-            "minLength": 1,
-            "title": "Description",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the student needs help with.",
+            "title": "Description"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the student is.",
+            "title": "Location"
+          },
+          "meeting_link": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The web address where staff can meet the student.",
+            "title": "Meeting Link"
           }
         },
-        "required": [
-          "description"
-        ],
         "title": "EntryCreate",
         "type": "object"
       },
@@ -482,7 +514,7 @@
                 "type": "null"
               }
             ],
-            "description": "Change the description. The body is an `EntryUpdate`."
+            "description": "Change the fields. The body is an `EntryUpdate`."
           },
           "hand_off": {
             "anyOf": [
@@ -582,8 +614,16 @@
         "description": "An entry, as the API returns it.",
         "properties": {
           "description": {
-            "title": "Description",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the student needs help with.",
+            "title": "Description"
           },
           "helper": {
             "anyOf": [
@@ -607,6 +647,30 @@
           },
           "links": {
             "$ref": "#/components/schemas/EntryLinksPublic"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the student is.",
+            "title": "Location"
+          },
+          "meeting_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The web address where staff can meet the student.",
+            "title": "Meeting Link"
           },
           "outcome": {
             "anyOf": [
@@ -643,6 +707,8 @@
           "queue_id",
           "student",
           "description",
+          "location",
+          "meeting_link",
           "status",
           "helper",
           "outcome",
@@ -665,19 +731,108 @@
         "type": "string"
       },
       "EntryUpdate": {
-        "description": "The body that changes a waiting entry.",
+        "description": "The body that changes a waiting entry.\n\nIt names every field, so that a field that is left out is an error and\ndoes not clear its value. Null means no value. A field that the queue does\nnot ask for must be null, and keeps the value it has.",
         "properties": {
           "description": {
-            "maxLength": 500,
-            "minLength": 1,
-            "title": "Description",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the student needs help with.",
+            "title": "Description"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the student is.",
+            "title": "Location"
+          },
+          "meeting_link": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The web address where staff can meet the student.",
+            "title": "Meeting Link"
           }
         },
         "required": [
-          "description"
+          "description",
+          "location",
+          "meeting_link"
         ],
         "title": "EntryUpdate",
+        "type": "object"
+      },
+      "FieldSetting": {
+        "description": "Whether a queue asks for a field of an entry.\n\nAn entry must have a value for a `required` field, and may have one for\nan `optional` field. A queue does not ask for a field that is `off`.",
+        "enum": [
+          "required",
+          "optional",
+          "off"
+        ],
+        "title": "FieldSetting",
+        "type": "string"
+      },
+      "FieldSettingsPublic": {
+        "description": "Whether a queue asks for each field of an entry.",
+        "properties": {
+          "description": {
+            "$ref": "#/components/schemas/FieldSetting"
+          },
+          "location": {
+            "$ref": "#/components/schemas/FieldSetting"
+          },
+          "meeting_link": {
+            "$ref": "#/components/schemas/FieldSetting"
+          }
+        },
+        "required": [
+          "description",
+          "location",
+          "meeting_link"
+        ],
+        "title": "FieldSettingsPublic",
+        "type": "object"
+      },
+      "FieldSettingsUpdate": {
+        "description": "Whether a queue asks for each field of an entry, in a change to it.",
+        "properties": {
+          "description": {
+            "$ref": "#/components/schemas/FieldSetting"
+          },
+          "location": {
+            "$ref": "#/components/schemas/FieldSetting"
+          },
+          "meeting_link": {
+            "$ref": "#/components/schemas/FieldSetting"
+          }
+        },
+        "required": [
+          "description",
+          "location",
+          "meeting_link"
+        ],
+        "title": "FieldSettingsUpdate",
         "type": "object"
       },
       "HTTPError": {
@@ -1052,6 +1207,9 @@
             "title": "Course Id",
             "type": "integer"
           },
+          "fields": {
+            "$ref": "#/components/schemas/FieldSettingsPublic"
+          },
           "hours_source": {
             "anyOf": [
               {
@@ -1088,6 +1246,7 @@
           "id",
           "course_id",
           "name",
+          "fields",
           "role",
           "hours_source",
           "links"
@@ -1101,6 +1260,9 @@
           "course_id": {
             "title": "Course Id",
             "type": "integer"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/FieldSettingsPublic"
           },
           "id": {
             "title": "Id",
@@ -1124,6 +1286,7 @@
           "id",
           "course_id",
           "name",
+          "fields",
           "role",
           "links"
         ],
@@ -1170,6 +1333,17 @@
                 "type": "null"
               }
             ]
+          },
+          "edit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Change the queue. The body is a `QueueUpdate`."
           },
           "entries": {
             "$ref": "#/components/schemas/LinkPublic"
@@ -1235,6 +1409,7 @@
           "set_calendar",
           "sync_calendar",
           "delete_calendar",
+          "edit",
           "delete"
         ],
         "title": "QueueLinksPublic",
@@ -1246,6 +1421,9 @@
           "course_id": {
             "title": "Course Id",
             "type": "integer"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/FieldSettingsPublic"
           },
           "id": {
             "title": "Id",
@@ -1263,9 +1441,23 @@
           "id",
           "course_id",
           "name",
+          "fields",
           "links"
         ],
         "title": "QueuePublic",
+        "type": "object"
+      },
+      "QueueUpdate": {
+        "description": "The body that changes a queue.",
+        "properties": {
+          "fields": {
+            "$ref": "#/components/schemas/FieldSettingsUpdate"
+          }
+        },
+        "required": [
+          "fields"
+        ],
+        "title": "QueueUpdate",
         "type": "object"
       },
       "QueuesLinksPublic": {
@@ -2713,7 +2905,7 @@
         ]
       },
       "patch": {
-        "description": "Change a waiting entry. It keeps its place.\n\nThe entry's student only. It answers 409 when the entry is not waiting.",
+        "description": "Change the fields of a waiting entry. It keeps its place.\n\nThe entry's student only. It answers 409 when the entry is not waiting,\nwhen a field that the queue requires has no value, or when a field that\nis off has one.",
         "operationId": "edit_entry",
         "parameters": [
           {
@@ -4005,6 +4197,119 @@
         "tags": [
           "queues"
         ]
+      },
+      "patch": {
+        "description": "Change which fields of an entry a queue asks for.\n\nAdmins of the course only. The entries in the queue do not change.",
+        "operationId": "edit_queue",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "queue_id",
+            "required": true,
+            "schema": {
+              "title": "Queue Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "oh_queue_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Oh Queue Session"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "dev_user",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dev User"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueueUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueuePublic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Not signed in"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "No such resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Queue",
+        "tags": [
+          "queues"
+        ]
       }
     },
     "/api/v1/queues/{queue_id}/calendar": {
@@ -4681,7 +4986,7 @@
         ]
       },
       "post": {
-        "description": "Add an entry for the reader to the end of a queue.\n\nStudents of the course only. It answers 409 when the reader already has\nan open entry in the queue.",
+        "description": "Add an entry for the reader to the end of a queue.\n\nStudents of the course only. It answers 409 when the reader already has\nan open entry in the queue, when a field that the queue requires has no\nvalue, or when a field that is off has one.",
         "operationId": "join_queue",
         "parameters": [
           {

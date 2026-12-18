@@ -15,30 +15,26 @@
       </p>
     </div>
 
-    <form v-if="links.join" @submit.prevent="join">
-      <label for="join-description">What do you need help with?</label>
-      <textarea
-        id="join-description"
-        v-model="description"
-        required
-        maxlength="500"
-      />
-      <button type="submit" :disabled="busy">Join the queue</button>
-    </form>
+    <EntryForm
+      v-if="links.join"
+      :fields="fields"
+      action="Join the queue"
+      :busy="busy"
+      @send="join"
+    />
 
     <template v-else-if="entry">
-      <form v-if="entry.links.edit" @submit.prevent="save">
-        <label for="edit-description">What you need help with</label>
-        <textarea
-          id="edit-description"
-          v-model="edited"
-          required
-          maxlength="500"
-        />
-        <button type="submit" :disabled="busy">Save</button>
-      </form>
+      <EntryForm
+        v-show="editable"
+        :key="entry.id"
+        :fields="fields"
+        :saved="entry"
+        action="Save"
+        :busy="busy"
+        @send="save"
+      />
 
-      <p v-else>{{ entry.description }}</p>
+      <EntryDetails v-if="!editable" :entry="entry" />
 
       <button
         v-if="entry.links.leave"
@@ -56,7 +52,7 @@
 
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 
 import { ApiError } from '@/api/client'
 import {
@@ -66,8 +62,12 @@ import {
 } from '@/api/generated/endpoints'
 import type {
   EntriesForStudentPublic,
+  EntryUpdate,
+  FieldSettingsPublic,
   QueueLinksPublic,
 } from '@/api/generated/schemas'
+import EntryDetails from '@/components/EntryDetails.vue'
+import EntryForm from '@/components/EntryForm.vue'
 import ErrorAlert from '@/components/ErrorAlert.vue'
 import { readQueueAgain } from '@/composables/useQueueChanges'
 import { personName } from '@/names'
@@ -76,6 +76,7 @@ import { personName } from '@/names'
 const props = defineProps<{
   queueId: number
   links: QueueLinksPublic
+  fields: FieldSettingsPublic
   entries: EntriesForStudentPublic
 }>()
 
@@ -87,10 +88,6 @@ const editEntry = useEditEntry()
 
 const leaveEntry = useLeaveEntry()
 
-const description = ref('')
-
-const edited = ref('')
-
 const entry = computed(() => props.entries.entry)
 
 const busy = computed(
@@ -100,17 +97,23 @@ const busy = computed(
     leaveEntry.isPending.value,
 )
 
-watch(
-  () => entry.value?.description,
-  (current) => {
-    edited.value = current ?? ''
-  },
-  { immediate: true },
+/**
+ * Whether the student can change a field now. The edit form is hidden, and
+ * not removed, when they cannot, so that it keeps what they typed.
+ */
+const editable = computed(
+  () =>
+    entry.value?.links.edit != null &&
+    Object.values(props.fields).some((setting) => setting !== 'off'),
 )
 
 const PROBLEMS = new Map([
   [403, 'Only students of this course can join this queue.'],
-  [409, 'Your entry changed before your request. Look at it again.'],
+  [
+    409,
+    'The queue or your entry changed before your request. Look at it again.',
+  ],
+  [422, 'Check what you typed. A meeting link starts with https://.'],
 ])
 
 const mutations = [joinQueue, editEntry, leaveEntry]
@@ -132,26 +135,21 @@ const problem = computed(() => {
   return known ?? 'Could not do that. Try again.'
 })
 
-function join(): void {
+function join(values: EntryUpdate): void {
   start()
   joinQueue.mutate(
-    { queueId: props.queueId, data: { description: description.value } },
-    {
-      onSuccess: () => {
-        description.value = ''
-      },
-      onSettled: refresh,
-    },
+    { queueId: props.queueId, data: values },
+    { onSettled: refresh },
   )
 }
 
-function save(): void {
+function save(values: EntryUpdate): void {
   const current = entry.value
 
   if (current !== null) {
     start()
     editEntry.mutate(
-      { entryId: current.id, data: { description: edited.value } },
+      { entryId: current.id, data: values },
       { onSettled: refresh },
     )
   }

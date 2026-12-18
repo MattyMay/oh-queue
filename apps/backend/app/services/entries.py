@@ -11,6 +11,7 @@ from app import models
 from app.core.entries import (
     EntryEventKind,
     EntryStatus,
+    FieldSetting,
     Outcome,
     StaffOutcome,
 )
@@ -132,6 +133,18 @@ class EntryAction(Action):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class FieldValues:
+    """What a student gives for each field of an entry.
+
+    A field is None when the student gives no value.
+    """
+
+    description: str | None
+    location: str | None
+    meeting_link: str | None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Entry:
     """One request for help, made by a student in one queue.
 
@@ -143,7 +156,9 @@ class Entry:
     id: int
     queue_id: int
     student: User
-    description: str
+    description: str | None
+    location: str | None
+    meeting_link: str | None
     status: EntryStatus
     helper: User | None
     outcome: Outcome | None
@@ -215,14 +230,14 @@ class EntryService:
         )
 
     async def join(
-        self, actor: Actor, queue_id: int, description: str
+        self, actor: Actor, queue_id: int, values: FieldValues
     ) -> Entry:
         """Add an entry for the actor to the end of a queue.
 
         Args:
             actor: Who asks. Only a student of the queue's course may join.
             queue_id: The queue.
-            description: What the student needs help with.
+            values: The value of each field.
 
         Returns:
             The new entry, waiting.
@@ -231,13 +246,16 @@ class EntryService:
             NotFoundError: The queue does not exist.
             PermissionDeniedError: The actor is not a student of the course.
             ConflictError: The actor already has an open entry in the queue.
+                Or the values do not fit the queue's field settings.
         """
-        await self._queues.load(actor, queue_id, QueueAction.join)
+        queue = await self._queues.load(actor, queue_id, QueueAction.join)
         if isinstance(actor, System):
             msg = "Only a person joins a queue"
             raise PermissionDeniedError(msg)
         entry = models.Entry(
-            queue_id=queue_id, student_id=actor.id, description=description
+            queue_id=queue_id,
+            student_id=actor.id,
+            **_asked_values(queue, values),
         )
         async with refuse_duplicate(
             self._db,
@@ -340,14 +358,16 @@ class EntryService:
         return _to_entry(entry, permission.allowed_actions)
 
     async def edit(
-        self, actor: Actor, entry_id: int, description: str
+        self, actor: Actor, entry_id: int, values: FieldValues
     ) -> Entry:
-        """Change the description of a waiting entry. It keeps its place.
+        """Change the fields of a waiting entry. It keeps its place.
+
+        A field that the queue does not ask for keeps the value it has.
 
         Args:
             actor: Who asks. Only the entry's student may edit it.
             entry_id: The entry.
-            description: What the student needs help with.
+            values: The value of each field.
 
         Returns:
             The entry.
@@ -355,10 +375,14 @@ class EntryService:
         Raises:
             NotFoundError: The entry does not exist.
             PermissionDeniedError: The actor is not the entry's student.
-            ConflictError: The entry is not waiting.
+            ConflictError: The entry is not waiting. Or the values do not
+                fit the queue's field settings.
         """
-        await self._act(
-            actor, entry_id, EntryAction.edit, description=description
+        entry, _permission = await self._load_with_permission(
+            actor, entry_id, EntryAction.edit
+        )
+        await self._change(
+            entry, EntryAction.edit, **_asked_values(entry.queue, values)
         )
         self._record(entry_id, EntryEventKind.edited, actor)
         return await self._changed(actor, entry_id)
@@ -704,6 +728,33 @@ def _user_id(actor: Actor) -> int | None:
     return None if isinstance(actor, System) else actor.id
 
 
+def _asked_values(
+    queue: models.Queue, values: FieldValues
+) -> dict[str, str | None]:
+    """Return the value of each field that the queue asks for, by column.
+
+    Raises:
+        ConflictError: A required field has no value, or a field that is off
+            has one.
+    """
+    asked: dict[str, str | None] = {}
+    for column, setting, value in (
+        ("description", queue.description_setting, values.description),
+        ("location", queue.location_setting, values.location),
+        ("meeting_link", queue.meeting_link_setting, values.meeting_link),
+    ):
+        if setting is FieldSetting.off:
+            if value is not None:
+                msg = f"This queue does not ask for {column}"
+                raise ConflictError(msg)
+            continue
+        if setting is FieldSetting.required and value is None:
+            msg = f"This queue requires {column}"
+            raise ConflictError(msg)
+        asked[column] = value
+    return asked
+
+
 async def _states(
     _actor: Actor, _role: Role | None, entries: Sequence[models.Entry]
 ) -> Sequence[models.Entry]:
@@ -725,6 +776,8 @@ def _to_entry(
         queue_id=row.queue_id,
         student=to_user(row.student),
         description=row.description,
+        location=row.location,
+        meeting_link=row.meeting_link,
         status=row.status,
         helper=to_user(row.helper) if row.helper is not None else None,
         outcome=row.outcome,

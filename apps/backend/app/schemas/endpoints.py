@@ -94,6 +94,14 @@ def edit_entry(*, entry_id: int) -> LinkPublic:
     )
 
 
+def edit_queue(*, queue_id: int) -> LinkPublic:
+    """Link to `PATCH /api/v1/queues/{queue_id}`."""
+    return LinkPublic(
+        href=f"/api/v1/queues/{queue_id}",
+        method="PATCH",
+    )
+
+
 def hand_off_entry(*, entry_id: int) -> LinkPublic:
     """Link to `POST /api/v1/entries/{entry_id}/hand-off`."""
     return LinkPublic(

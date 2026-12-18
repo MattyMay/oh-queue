@@ -8,6 +8,11 @@ import * as zod from 'zod';
 
 export const QueueForRolePublic = zod.union([zod.object({
   "course_id": zod.int(),
+  "fields": zod.object({
+  "description": zod.enum(['required', 'optional', 'off']).describe('Whether a queue asks for a field of an entry.\n\nAn entry must have a value for a `required` field, and may have one for\nan `optional` field. A queue does not ask for a field that is `off`.'),
+  "location": zod.enum(['required', 'optional', 'off']).describe('Whether a queue asks for a field of an entry.\n\nAn entry must have a value for a `required` field, and may have one for\nan `optional` field. A queue does not ask for a field that is `off`.'),
+  "meeting_link": zod.enum(['required', 'optional', 'off']).describe('Whether a queue asks for a field of an entry.\n\nAn entry must have a value for a `required` field, and may have one for\nan `optional` field. A queue does not ask for a field that is `off`.')
+}).describe('Whether a queue asks for each field of an entry.'),
   "id": zod.int(),
   "links": zod.object({
   "add_schedule": zod.union([zod.object({
@@ -30,6 +35,10 @@ export const QueueForRolePublic = zod.union([zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.'),zod.null()]),
+  "edit": zod.union([zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).describe('Change the queue. The body is a `QueueUpdate`.'),
   "entries": zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
@@ -63,6 +72,11 @@ export const QueueForRolePublic = zod.union([zod.object({
   "role": zod.enum(['Student']).describe('The reader\'s role in the course.')
 }).describe('A queue, as a student of its course sees it.'),zod.object({
   "course_id": zod.int(),
+  "fields": zod.object({
+  "description": zod.enum(['required', 'optional', 'off']).describe('Whether a queue asks for a field of an entry.\n\nAn entry must have a value for a `required` field, and may have one for\nan `optional` field. A queue does not ask for a field that is `off`.'),
+  "location": zod.enum(['required', 'optional', 'off']).describe('Whether a queue asks for a field of an entry.\n\nAn entry must have a value for a `required` field, and may have one for\nan `optional` field. A queue does not ask for a field that is `off`.'),
+  "meeting_link": zod.enum(['required', 'optional', 'off']).describe('Whether a queue asks for a field of an entry.\n\nAn entry must have a value for a `required` field, and may have one for\nan `optional` field. A queue does not ask for a field that is `off`.')
+}).describe('Whether a queue asks for each field of an entry.'),
   "hours_source": zod.union([zod.enum(['schedules', 'calendar']).describe('Where a queue takes its open times from.'),zod.null()]).describe('Where the queue takes its open times from, or null before it has any.'),
   "id": zod.int(),
   "links": zod.object({
@@ -86,6 +100,10 @@ export const QueueForRolePublic = zod.union([zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.'),zod.null()]),
+  "edit": zod.union([zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).describe('Change the queue. The body is a `QueueUpdate`.'),
   "entries": zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])

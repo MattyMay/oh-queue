@@ -14,7 +14,7 @@ export const EntryLinksPublic = zod.object({
   "edit": zod.union([zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]).describe('Change the description. The body is an `EntryUpdate`.'),
+}).describe('A request the reader may send now.'),zod.null()]).describe('Change the fields. The body is an `EntryUpdate`.'),
   "hand_off": zod.union([zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])

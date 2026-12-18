@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import Enum, ForeignKey, Index, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.entries import FieldSetting
 from app.core.hours import HoursSource
 from app.db.base import Base, TimestampMixin, relationship
 
@@ -16,6 +17,9 @@ if TYPE_CHECKING:
 HOURS_SOURCE = Enum(HoursSource, name="hours_source")
 """The column type of a source, shared by the tables that refer to it."""
 
+FIELD_SETTING = Enum(FieldSetting, name="field_setting")
+"""The column type of the setting of an entry field."""
+
 
 class Queue(Base, TimestampMixin):
     """The place where students of one course wait in order for help.
@@ -26,6 +30,9 @@ class Queue(Base, TimestampMixin):
     database refuses a schedule for a queue that takes a calendar, and the
     other way round. It also refuses to change the source while rows of the
     old kind exist.
+
+    Each `<field>_setting` says whether the queue asks for that field of an
+    entry.
     """
 
     __tablename__ = "queue"
@@ -42,6 +49,21 @@ class Queue(Base, TimestampMixin):
     course: Mapped["Course"] = relationship(back_populates="queues")
     name: Mapped[str] = mapped_column(String(200))
     hours_source: Mapped[HoursSource | None] = mapped_column(HOURS_SOURCE)
+    description_setting: Mapped[FieldSetting] = mapped_column(
+        FIELD_SETTING,
+        default=FieldSetting.required,
+        server_default=FieldSetting.required.name,
+    )
+    location_setting: Mapped[FieldSetting] = mapped_column(
+        FIELD_SETTING,
+        default=FieldSetting.off,
+        server_default=FieldSetting.off.name,
+    )
+    meeting_link_setting: Mapped[FieldSetting] = mapped_column(
+        FIELD_SETTING,
+        default=FieldSetting.off,
+        server_default=FieldSetting.off.name,
+    )
     open_intervals: Mapped[list["TimeInterval"]] = relationship(
         back_populates="queue",
         cascade="all, delete-orphan",

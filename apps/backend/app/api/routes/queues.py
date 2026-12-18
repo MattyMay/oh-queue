@@ -1,4 +1,4 @@
-"""Queues of courses. Members read them; admins create and delete them."""
+"""Queues of courses. Members read them; admins change them."""
 
 from collections.abc import AsyncIterable
 from typing import Annotated
@@ -21,6 +21,7 @@ from app.schemas.queue import (
     QueueForRolePublic,
     QueuePublic,
     QueuesPublic,
+    QueueUpdate,
 )
 
 router = APIRouter(tags=["queues"])
@@ -79,6 +80,22 @@ async def read_queue(
     the queue takes its open times from.
     """
     return QueueForRolePublic.of(await queues.get(user, queue_id))
+
+
+@router.patch(
+    "/queues/{queue_id}",
+    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
+)
+async def edit_queue(
+    queue_id: int, body: QueueUpdate, user: CurrentUser, queues: Queues
+) -> QueuePublic:
+    """Change which fields of an entry a queue asks for.
+
+    Admins of the course only. The entries in the queue do not change.
+    """
+    return QueuePublic.of(
+        await queues.edit(user, queue_id, body.fields.settings())
+    )
 
 
 @router.delete(

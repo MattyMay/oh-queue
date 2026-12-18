@@ -75,6 +75,7 @@ export function queueLinks(
     set_calendar: at('set_calendar'),
     sync_calendar: at('sync_calendar'),
     delete_calendar: at('delete_calendar'),
+    edit: at('edit'),
     delete: at('delete'),
   }
 

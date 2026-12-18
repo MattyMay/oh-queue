@@ -12,7 +12,7 @@
           <strong>{{ personName(entry.student) }}</strong>
           <span v-if="entry.pinned"> (pinned)</span>
         </p>
-        <p>{{ entry.description }}</p>
+        <EntryDetails :entry="entry" />
         <p v-if="entry.helper">
           Helped by
           {{ personName(entry.helper) }}
@@ -90,6 +90,7 @@ import type {
   EntryPublic,
   StaffOutcome,
 } from '@/api/generated/schemas'
+import EntryDetails from '@/components/EntryDetails.vue'
 import ErrorAlert from '@/components/ErrorAlert.vue'
 import { personName } from '@/names'
 

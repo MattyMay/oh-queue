@@ -8,7 +8,7 @@ import * as zod from 'zod';
 
 export const EntriesForStaffPublic = zod.object({
   "data": zod.array(zod.object({
-  "description": zod.string(),
+  "description": zod.union([zod.string(),zod.null()]).describe('What the student needs help with.'),
   "helper": zod.union([zod.object({
   "email": zod.string(),
   "first_name": zod.string(),
@@ -27,7 +27,7 @@ export const EntriesForStaffPublic = zod.object({
   "edit": zod.union([zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.'),zod.null()]).describe('Change the description. The body is an `EntryUpdate`.'),
+}).describe('A request the reader may send now.'),zod.null()]).describe('Change the fields. The body is an `EntryUpdate`.'),
   "hand_off": zod.union([zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
@@ -65,6 +65,8 @@ export const EntriesForStaffPublic = zod.object({
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.'),zod.null()])
 }).describe('The requests the reader may send about an entry now.\n\nAn action\'s link is null when the reader may not take it now.'),
+  "location": zod.union([zod.string(),zod.null()]).describe('Where the student is.'),
+  "meeting_link": zod.union([zod.string(),zod.null()]).describe('The web address where staff can meet the student.'),
   "outcome": zod.union([zod.enum(['helped', 'not_found', 'removed', 'left']).describe('How an entry closed.\n\n`removed` means that staff removed the entry. `left` means that its\nstudent left the queue.'),zod.null()]).describe('How the entry closed, set only when it is closed.'),
   "pinned": zod.boolean(),
   "priority": zod.int(),
