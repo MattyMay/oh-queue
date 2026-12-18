@@ -213,6 +213,18 @@ async def test_grant_makes_a_known_user_a_super_user(db: AsyncSession) -> None:
     assert row.first_name == "Ada"
 
 
+async def test_grant_finds_a_known_user_by_an_address_in_another_case(
+    db: AsyncSession,
+) -> None:
+    known = await add_user(db)
+
+    async with transaction(db):
+        user = await AccessService(db).grant_superuser(SYSTEM, EMAIL.upper())
+
+    assert user.id == known.id
+    assert (await db.execute(select(UserRow))).scalar_one().is_superuser
+
+
 async def test_grant_adds_a_new_user(db: AsyncSession) -> None:
     async with transaction(db):
         user = await AccessService(db).grant_superuser(SYSTEM, EMAIL)
@@ -248,6 +260,20 @@ async def test_revoke_takes_super_user_status(db: AsyncSession) -> None:
 
     row = (await db.execute(select(UserRow))).scalar_one()
     assert not row.is_superuser
+
+
+async def test_revoke_finds_a_user_by_an_address_in_another_case(
+    db: AsyncSession,
+) -> None:
+    await add_user(db, is_superuser=True)
+
+    async with transaction(db):
+        revoked = await AccessService(db).revoke_superuser(
+            SYSTEM, EMAIL.upper()
+        )
+
+    assert revoked is not None
+    assert not (await db.execute(select(UserRow))).scalar_one().is_superuser
 
 
 async def test_only_a_super_user_revokes(db: AsyncSession) -> None:
