@@ -6,7 +6,8 @@
 FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS dev
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci && sha256sum package-lock.json | cut -d ' ' -f 1 > node_modules/.lockfile-sha256
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci && sha256sum package-lock.json | cut -d ' ' -f 1 > node_modules/.lockfile-sha256
 EXPOSE 5173
 CMD ["sh", "scripts/dev-container.sh"]
 
@@ -14,7 +15,8 @@ CMD ["sh", "scripts/dev-container.sh"]
 FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci
 COPY . .
 RUN npm run build
 
