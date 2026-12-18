@@ -52,6 +52,9 @@ async def find_or_add_row(db: AsyncSession, email: str) -> models.User:
         The row.
     """
     email = email.lower()
+    known = await find_row(db, email)
+    if known is not None:
+        return known
     row = models.User(email=email)
     try:
         async with savepoint_unless_duplicate(db, models.USER_EMAIL_KEY):
