@@ -87,6 +87,10 @@ docker compose exec backend python -m scripts.superuser grant <email>
 
 Use `revoke` in place of `grant` to undo it.
 
+To make an address a super user each time it signs in with the `dev_user`
+cookie, also after you delete the database, add it to `DEV_SUPERUSERS` in
+`.env`.
+
 ### Test and run static analysis
 
 To run the full QA suite that is run during CI:
