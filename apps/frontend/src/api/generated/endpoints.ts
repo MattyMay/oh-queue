@@ -130,9 +130,10 @@ export const useCallbackHook = (): ( options?: Parameters<ReturnType<typeof useA
 
 
 export const getCallbackQueryKey = () => {
-    return [
+    const queryKey = [
     'api','v1','auth','callback'
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>, ErrorType<void>>;
     }
 
 
@@ -151,7 +152,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>, TError> }
 }
 
 export type CallbackQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>>
@@ -174,13 +175,13 @@ export type CallbackQueryError = ErrorType<void>
 export function useCallback<TData = Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>, TError> } {
 
   const queryOptions = useCallbackQueryOptions(options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useCallbackHook>>>, TError>;
 
   return query;
 }
@@ -224,9 +225,10 @@ export const useLoginHook = (): ( options?: Parameters<ReturnType<typeof useApiC
 
 
 export const getLoginQueryKey = () => {
-    return [
+    const queryKey = [
     'api','v1','auth','login'
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, ErrorType<void>>;
     }
 
 
@@ -245,7 +247,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError> }
 }
 
 export type LoginQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useLoginHook>>>>
@@ -259,13 +261,13 @@ export type LoginQueryError = ErrorType<void>
 export function useLogin<TData = Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError> } {
 
   const queryOptions = useLoginQueryOptions(options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError>;
 
   return query;
 }
@@ -391,9 +393,10 @@ export const useReadMeHook = (): ( options?: Parameters<ReturnType<typeof useApi
 
 
 export const getReadMeQueryKey = () => {
-    return [
+    const queryKey = [
     'api','v1','auth','me'
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useReadMeHook>>>, ErrorType<HTTPError | HTTPValidationError>>;
     }
 
 
@@ -412,7 +415,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMeHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMeHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadMeHook>>>, TError> }
 }
 
 export type ReadMeQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadMeHook>>>>
@@ -426,13 +429,13 @@ export type ReadMeQueryError = ErrorType<HTTPError | HTTPValidationError>
 export function useReadMe<TData = Awaited<ReturnType<ReturnType<typeof useReadMeHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMeHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadMeHook>>>, TError> } {
 
   const queryOptions = useReadMeQueryOptions(options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMeHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMeHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadMeHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadMeHook>>>, TError>;
 
   return query;
 }
@@ -479,9 +482,10 @@ export const useListCoursesHook = (): ( options?: Parameters<ReturnType<typeof u
 
 
 export const getListCoursesQueryKey = () => {
-    return [
+    const queryKey = [
     'api','v1','courses'
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useListCoursesHook>>>, ErrorType<HTTPError | HTTPValidationError>>;
     }
 
 
@@ -500,7 +504,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListCoursesHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListCoursesHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListCoursesHook>>>, TError> }
 }
 
 export type ListCoursesQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useListCoursesHook>>>>
@@ -516,13 +520,13 @@ export type ListCoursesQueryError = ErrorType<HTTPError | HTTPValidationError>
 export function useListCourses<TData = Awaited<ReturnType<ReturnType<typeof useListCoursesHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListCoursesHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListCoursesHook>>>, TError> } {
 
   const queryOptions = useListCoursesQueryOptions(options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListCoursesHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListCoursesHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListCoursesHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListCoursesHook>>>, TError>;
 
   return query;
 }
@@ -734,9 +738,10 @@ export const useReadCourseHook = (): (courseId: number, options?: Parameters<Ret
 
 
 export const getReadCourseQueryKey = (courseId: MaybeRefOrGetter<number>,) => {
-    return [
+    const queryKey = [
     'api','v1','courses',courseId
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useReadCourseHook>>>, ErrorType<HTTPError | HTTPValidationError>>;
     }
 
 
@@ -755,7 +760,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: computed(() => toValue(courseId) !== null && toValue(courseId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadCourseHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: computed(() => toValue(courseId) !== null && toValue(courseId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadCourseHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadCourseHook>>>, TError> }
 }
 
 export type ReadCourseQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadCourseHook>>>>
@@ -769,13 +774,13 @@ export type ReadCourseQueryError = ErrorType<HTTPError | HTTPValidationError>
 export function useReadCourse<TData = Awaited<ReturnType<ReturnType<typeof useReadCourseHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
  courseId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadCourseHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadCourseHook>>>, TError> } {
 
   const queryOptions = useReadCourseQueryOptions(courseId,options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadCourseHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadCourseHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadCourseHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadCourseHook>>>, TError>;
 
   return query;
 }
@@ -916,9 +921,10 @@ export const useReadMemberHook = (): (courseId: number,
 
 export const getReadMemberQueryKey = (courseId: MaybeRefOrGetter<number>,
     memberId: MaybeRefOrGetter<number>,) => {
-    return [
+    const queryKey = [
     'api','v1','courses',courseId,'members',memberId
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, ErrorType<HTTPError | HTTPValidationError>>;
     }
 
 
@@ -938,7 +944,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: computed(() => toValue(courseId) !== null && toValue(courseId) !== undefined && toValue(memberId) !== null && toValue(memberId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: computed(() => toValue(courseId) !== null && toValue(courseId) !== undefined && toValue(memberId) !== null && toValue(memberId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError> }
 }
 
 export type ReadMemberQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>>
@@ -955,13 +961,13 @@ export function useReadMember<TData = Awaited<ReturnType<ReturnType<typeof useRe
  courseId: MaybeRefOrGetter<number>,
     memberId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError> } {
 
   const queryOptions = useReadMemberQueryOptions(courseId,memberId,options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadMemberHook>>>, TError>;
 
   return query;
 }
@@ -1006,9 +1012,10 @@ export const useListQueuesHook = (): (courseId: number, options?: Parameters<Ret
 
 
 export const getListQueuesQueryKey = (courseId: MaybeRefOrGetter<number>,) => {
-    return [
+    const queryKey = [
     'api','v1','courses',courseId,'queues'
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useListQueuesHook>>>, ErrorType<HTTPError | HTTPValidationError>>;
     }
 
 
@@ -1027,7 +1034,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: computed(() => toValue(courseId) !== null && toValue(courseId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListQueuesHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: computed(() => toValue(courseId) !== null && toValue(courseId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListQueuesHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListQueuesHook>>>, TError> }
 }
 
 export type ListQueuesQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useListQueuesHook>>>>
@@ -1041,13 +1048,13 @@ export type ListQueuesQueryError = ErrorType<HTTPError | HTTPValidationError>
 export function useListQueues<TData = Awaited<ReturnType<ReturnType<typeof useListQueuesHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
  courseId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListQueuesHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListQueuesHook>>>, TError> } {
 
   const queryOptions = useListQueuesQueryOptions(courseId,options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListQueuesHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListQueuesHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListQueuesHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListQueuesHook>>>, TError>;
 
   return query;
 }
@@ -1182,9 +1189,10 @@ export const useReadEntryHook = (): (entryId: number, options?: Parameters<Retur
 
 
 export const getReadEntryQueryKey = (entryId: MaybeRefOrGetter<number>,) => {
-    return [
+    const queryKey = [
     'api','v1','entries',entryId
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>, ErrorType<HTTPError | HTTPValidationError>>;
     }
 
 
@@ -1203,7 +1211,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: computed(() => toValue(entryId) !== null && toValue(entryId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: computed(() => toValue(entryId) !== null && toValue(entryId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>, TError> }
 }
 
 export type ReadEntryQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>>
@@ -1217,13 +1225,13 @@ export type ReadEntryQueryError = ErrorType<HTTPError | HTTPValidationError>
 export function useReadEntry<TData = Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
  entryId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>, TError> } {
 
   const queryOptions = useReadEntryQueryOptions(entryId,options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadEntryHook>>>, TError>;
 
   return query;
 }
@@ -1452,9 +1460,10 @@ export const useListEntryEventsHook = (): (entryId: number, options?: Parameters
 
 
 export const getListEntryEventsQueryKey = (entryId: MaybeRefOrGetter<number>,) => {
-    return [
+    const queryKey = [
     'api','v1','entries',entryId,'events'
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>, ErrorType<HTTPError | HTTPValidationError>>;
     }
 
 
@@ -1473,7 +1482,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: computed(() => toValue(entryId) !== null && toValue(entryId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: computed(() => toValue(entryId) !== null && toValue(entryId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>, TError> }
 }
 
 export type ListEntryEventsQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>>
@@ -1489,13 +1498,13 @@ export type ListEntryEventsQueryError = ErrorType<HTTPError | HTTPValidationErro
 export function useListEntryEvents<TData = Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
  entryId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>, TError> } {
 
   const queryOptions = useListEntryEventsQueryOptions(entryId,options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListEntryEventsHook>>>, TError>;
 
   return query;
 }
@@ -2072,9 +2081,10 @@ export const useHealthHook = (): ( options?: Parameters<ReturnType<typeof useApi
 
 
 export const getHealthQueryKey = () => {
-    return [
+    const queryKey = [
     'api','v1','health'
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useHealthHook>>>, ErrorType<unknown>>;
     }
 
 
@@ -2093,7 +2103,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useHealthHook>>>, TError> }
 }
 
 export type HealthQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useHealthHook>>>>
@@ -2107,13 +2117,13 @@ export type HealthQueryError = ErrorType<unknown>
 export function useHealth<TData = Awaited<ReturnType<ReturnType<typeof useHealthHook>>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useHealthHook>>>, TError> } {
 
   const queryOptions = useHealthQueryOptions(options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useHealthHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useHealthHook>>>, TError>;
 
   return query;
 }
@@ -2158,9 +2168,10 @@ export const useHealthDbHook = (): ( options?: Parameters<ReturnType<typeof useA
 
 
 export const getHealthDbQueryKey = () => {
-    return [
+    const queryKey = [
     'api','v1','health','db'
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useHealthDbHook>>>, ErrorType<unknown>>;
     }
 
 
@@ -2179,7 +2190,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthDbHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthDbHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useHealthDbHook>>>, TError> }
 }
 
 export type HealthDbQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useHealthDbHook>>>>
@@ -2193,13 +2204,13 @@ export type HealthDbQueryError = ErrorType<unknown>
 export function useHealthDb<TData = Awaited<ReturnType<ReturnType<typeof useHealthDbHook>>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthDbHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useHealthDbHook>>>, TError> } {
 
   const queryOptions = useHealthDbQueryOptions(options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthDbHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthDbHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useHealthDbHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useHealthDbHook>>>, TError>;
 
   return query;
 }
@@ -2332,9 +2343,10 @@ export const useReadQueueHook = (): (queueId: number, options?: Parameters<Retur
 
 
 export const getReadQueueQueryKey = (queueId: MaybeRefOrGetter<number>,) => {
-    return [
+    const queryKey = [
     'api','v1','queues',queueId
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useReadQueueHook>>>, ErrorType<HTTPError | HTTPValidationError>>;
     }
 
 
@@ -2353,7 +2365,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: computed(() => toValue(queueId) !== null && toValue(queueId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: computed(() => toValue(queueId) !== null && toValue(queueId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadQueueHook>>>, TError> }
 }
 
 export type ReadQueueQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadQueueHook>>>>
@@ -2370,13 +2382,13 @@ export type ReadQueueQueryError = ErrorType<HTTPError | HTTPValidationError>
 export function useReadQueue<TData = Awaited<ReturnType<ReturnType<typeof useReadQueueHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
  queueId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadQueueHook>>>, TError> } {
 
   const queryOptions = useReadQueueQueryOptions(queueId,options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadQueueHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadQueueHook>>>, TError>;
 
   return query;
 }
@@ -2594,9 +2606,10 @@ export const useReadQueueCalendarHook = (): (queueId: number, options?: Paramete
 
 
 export const getReadQueueCalendarQueryKey = (queueId: MaybeRefOrGetter<number>,) => {
-    return [
+    const queryKey = [
     'api','v1','queues',queueId,'calendar'
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useReadQueueCalendarHook>>>, ErrorType<HTTPError | HTTPValidationError>>;
     }
 
 
@@ -2615,7 +2628,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: computed(() => toValue(queueId) !== null && toValue(queueId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueCalendarHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: computed(() => toValue(queueId) !== null && toValue(queueId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueCalendarHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadQueueCalendarHook>>>, TError> }
 }
 
 export type ReadQueueCalendarQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadQueueCalendarHook>>>>
@@ -2629,13 +2642,13 @@ export type ReadQueueCalendarQueryError = ErrorType<HTTPError | HTTPValidationEr
 export function useReadQueueCalendar<TData = Awaited<ReturnType<ReturnType<typeof useReadQueueCalendarHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
  queueId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueCalendarHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadQueueCalendarHook>>>, TError> } {
 
   const queryOptions = useReadQueueCalendarQueryOptions(queueId,options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueCalendarHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueCalendarHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadQueueCalendarHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadQueueCalendarHook>>>, TError>;
 
   return query;
 }
@@ -2870,9 +2883,10 @@ export const useListEntriesHook = (): (queueId: number, options?: Parameters<Ret
 
 
 export const getListEntriesQueryKey = (queueId: MaybeRefOrGetter<number>,) => {
-    return [
+    const queryKey = [
     'api','v1','queues',queueId,'entries'
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>, ErrorType<HTTPError | HTTPValidationError>>;
     }
 
 
@@ -2891,7 +2905,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: computed(() => toValue(queueId) !== null && toValue(queueId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: computed(() => toValue(queueId) !== null && toValue(queueId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>, TError> }
 }
 
 export type ListEntriesQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>>
@@ -2909,13 +2923,13 @@ export type ListEntriesQueryError = ErrorType<HTTPError | HTTPValidationError>
 export function useListEntries<TData = Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
  queueId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>, TError> } {
 
   const queryOptions = useListEntriesQueryOptions(queueId,options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListEntriesHook>>>, TError>;
 
   return query;
 }
@@ -3052,9 +3066,10 @@ export const useListQueueSchedulesHook = (): (queueId: number, options?: Paramet
 
 
 export const getListQueueSchedulesQueryKey = (queueId: MaybeRefOrGetter<number>,) => {
-    return [
+    const queryKey = [
     'api','v1','queues',queueId,'schedules'
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useListQueueSchedulesHook>>>, ErrorType<HTTPError | HTTPValidationError>>;
     }
 
 
@@ -3073,7 +3088,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: computed(() => toValue(queueId) !== null && toValue(queueId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListQueueSchedulesHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: computed(() => toValue(queueId) !== null && toValue(queueId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListQueueSchedulesHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListQueueSchedulesHook>>>, TError> }
 }
 
 export type ListQueueSchedulesQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useListQueueSchedulesHook>>>>
@@ -3087,13 +3102,13 @@ export type ListQueueSchedulesQueryError = ErrorType<HTTPError | HTTPValidationE
 export function useListQueueSchedules<TData = Awaited<ReturnType<ReturnType<typeof useListQueueSchedulesHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
  queueId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListQueueSchedulesHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListQueueSchedulesHook>>>, TError> } {
 
   const queryOptions = useListQueueSchedulesQueryOptions(queueId,options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListQueueSchedulesHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListQueueSchedulesHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListQueueSchedulesHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListQueueSchedulesHook>>>, TError>;
 
   return query;
 }
@@ -3313,9 +3328,10 @@ export const useReadQueueScheduleHook = (): (scheduleId: number, options?: Param
 
 
 export const getReadQueueScheduleQueryKey = (scheduleId: MaybeRefOrGetter<number>,) => {
-    return [
+    const queryKey = [
     'api','v1','schedules',scheduleId
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>, ErrorType<HTTPError | HTTPValidationError>>;
     }
 
 
@@ -3334,7 +3350,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: computed(() => toValue(scheduleId) !== null && toValue(scheduleId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: computed(() => toValue(scheduleId) !== null && toValue(scheduleId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>, TError> }
 }
 
 export type ReadQueueScheduleQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>>
@@ -3348,13 +3364,13 @@ export type ReadQueueScheduleQueryError = ErrorType<HTTPError | HTTPValidationEr
 export function useReadQueueSchedule<TData = Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
  scheduleId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>, TError> } {
 
   const queryOptions = useReadQueueScheduleQueryOptions(scheduleId,options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadQueueScheduleHook>>>, TError>;
 
   return query;
 }
@@ -3493,9 +3509,10 @@ export const useReadUserPhotoHook = (): (userId: number, options?: Parameters<Re
 
 
 export const getReadUserPhotoQueryKey = (userId: MaybeRefOrGetter<number>,) => {
-    return [
+    const queryKey = [
     'api','v1','users',userId,'photo'
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>, ErrorType<HTTPError | HTTPValidationError>>;
     }
 
 
@@ -3514,7 +3531,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: computed(() => toValue(userId) !== null && toValue(userId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: computed(() => toValue(userId) !== null && toValue(userId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>, TError> }
 }
 
 export type ReadUserPhotoQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>>
@@ -3531,13 +3548,13 @@ export type ReadUserPhotoQueryError = ErrorType<HTTPError | HTTPValidationError>
 export function useReadUserPhoto<TData = Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
  userId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>, TError> } {
 
   const queryOptions = useReadUserPhotoQueryOptions(userId,options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useReadUserPhotoHook>>>, TError>;
 
   return query;
 }
