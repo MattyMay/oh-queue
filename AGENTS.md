@@ -69,7 +69,7 @@ Run every check before a change is done:
 
 ```bash
 npm run check-static    # the checks that do not run code; no stack needed
-npm run check           # every check; needs `docker compose up`
+npm run check           # every check; needs Docker running, not the dev stack
 npm run check -- backend:test frontend   # only the named checks
 ```
 
@@ -78,7 +78,7 @@ The `check-runner` README says how to select, tag, and configure checks.
 
 - **Add a check** to the package it belongs to, so that the runner and CI find
   it with no workflow change.
-- **Tag a check `runs-code`** when it needs the database, the stack, or the app
+- **Tag a check `runs-code`** when it needs a database, containers, or the app
   itself. `check-static` skips those.
 - **Add a package** with a `check` script that runs `check-runner`, and one
   `check:<package>` line in the root `package.json`:
