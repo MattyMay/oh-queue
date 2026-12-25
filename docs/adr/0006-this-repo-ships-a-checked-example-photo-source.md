@@ -32,4 +32,4 @@ that breaks it fails its own check.
 - The example cannot show the drivers or the details of a real institution. Its
   source reads files, so the check needs no outside service.
 - To start, an institution copies the folder. Changes here later do not reach
-  the copy. The institution's own CI must check its source against this repo.
+  the copy, and the check here does not cover it.
