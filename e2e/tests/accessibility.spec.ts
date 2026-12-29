@@ -1,5 +1,12 @@
 import { E2E_ADMIN } from '../api'
-import { test, expect, joinQueue, setFields, wcagViolations } from '../fixtures'
+import {
+  addHours,
+  test,
+  expect,
+  joinQueue,
+  setFields,
+  wcagViolations,
+} from '../fixtures'
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`in ${colorScheme} mode`, () => {
@@ -111,6 +118,37 @@ for (const colorScheme of ['light', 'dark'] as const) {
         page.getByRole('heading', { name: queue.name }),
       ).toBeVisible()
       await expect(page.getByRole('status')).toHaveCount(0)
+
+      expect(await wcagViolations(page)).toEqual([])
+    })
+
+    test('the queue page meets WCAG 2.1 AA for a student when it is closed', async ({
+      queue,
+      pageAs,
+      apiAs,
+    }) => {
+      const staff = await apiAs(queue.staff)
+      const closed = await staff.post(`/api/v1/queues/${queue.id}/close`)
+      expect(closed.ok()).toBe(true)
+      const page = await pageAs(queue.student)
+      await page.goto(`/queues/${queue.id}`)
+      await expect(page.getByTestId('opening')).toContainText(/closed/i)
+
+      expect(await wcagViolations(page)).toEqual([])
+    })
+
+    test('the question before a queue opens outside of its hours meets WCAG 2.1 AA', async ({
+      queue,
+      pageAs,
+      apiAs,
+    }) => {
+      const inAWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+      await addHours(await apiAs(E2E_ADMIN), queue.id, inAWeek)
+      const page = await pageAs(queue.staff)
+      await page.goto(`/queues/${queue.id}`)
+      await page.getByRole('button', { name: 'close' }).click()
+      await page.getByRole('button', { name: 'open' }).click()
+      await expect(page.getByRole('dialog')).toBeVisible()
 
       expect(await wcagViolations(page)).toEqual([])
     })

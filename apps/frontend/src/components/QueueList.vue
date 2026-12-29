@@ -21,6 +21,7 @@
         <RouterLink :to="{ name: 'queue', params: { queueId: queue.id } }">
           {{ queue.name }}
         </RouterLink>
+        ({{ queue.open ? 'open' : 'closed' }})
       </li>
     </ul>
   </section>
@@ -33,9 +34,15 @@ import { useListQueues } from '@/api/generated/endpoints'
 import ErrorAlert from '@/components/ErrorAlert.vue'
 import LoadingSkeleton from '@/components/LoadingSkeleton.vue'
 import SkeletonBar from '@/components/SkeletonBar.vue'
+import { untilNextChange } from '@/openings'
 
-/** Lists the queues of a course, each a link to its page. */
+/** Lists the queues of a course, each a link to its page, and whether it is open. */
 const props = defineProps<{ courseId: number }>()
 
-const queues = useListQueues(() => props.courseId)
+const queues = useListQueues(() => props.courseId, {
+  query: {
+    refetchInterval: ({ state }) =>
+      untilNextChange(state.data?.data.map((queue) => queue.next_change) ?? []),
+  },
+})
 </script>

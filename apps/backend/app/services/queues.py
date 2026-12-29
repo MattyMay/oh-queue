@@ -1,8 +1,9 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Literal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -15,7 +16,8 @@ from app.db.changes import announce_queue_change
 from app.services.access import AccessService, Actor
 from app.services.courses import CourseAction, CourseService
 from app.services.duplicates import refuse_duplicate
-from app.services.errors import NotFoundError
+from app.services.errors import ConflictError, NotFoundError
+from app.services.openings import Opening, read_openings
 from app.services.rules import (
     Action,
     Guard,
@@ -23,6 +25,7 @@ from app.services.rules import (
     Rule,
     is_admin,
     is_member,
+    is_staff,
     is_student,
 )
 from app.services.system import System
@@ -32,9 +35,11 @@ from app.services.system import System
 class _QueueState:
     """What the rules of a queue decide from.
 
-    `joined` tells whether the actor has an open entry in the queue.
+    `open` tells whether the queue is open now, and `joined` whether the
+    actor has an open entry in it.
     """
 
+    open: bool
     hours_source: HoursSource | None
     joined: bool
 
@@ -47,7 +52,11 @@ class QueueAction(Action):
     """
 
     read = Rule[_QueueState](who=is_member)
-    join = Rule[_QueueState](who=is_student, when=lambda q: not q.joined)
+    join = Rule[_QueueState](
+        who=is_student, when=lambda q: q.open and not q.joined
+    )
+    open = Rule[_QueueState](who=is_staff, when=lambda q: not q.open)
+    close = Rule[_QueueState](who=is_staff, when=lambda q: q.open)
     add_schedule = Rule[_QueueState](
         who=is_admin,
         when=lambda q: q.hours_source is not HoursSource.calendar,
@@ -88,6 +97,7 @@ class FieldSettings:
 class Queue:
     """A queue of users to be helped in office hours.
 
+    `next_change` is when the queue next opens or closes on its own, if ever.
     `allowed_actions` holds what the actor who asked for it may do to it now.
     """
 
@@ -95,36 +105,59 @@ class Queue:
     course_id: int
     name: str
     fields: FieldSettings
+    open: bool
+    next_change: datetime | None
     allowed_actions: frozenset[QueueAction]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class QueueForStudent:
-    """A queue, as a student of its course sees it."""
+    """A queue, as a student of its course sees it.
+
+    `next_change` is when the queue next opens or closes on its own, if ever.
+    """
 
     id: int
     course_id: int
     name: str
     fields: FieldSettings
+    open: bool
+    next_change: datetime | None
     role: Literal[Role.student]
     allowed_actions: frozenset[QueueAction]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class QueueForStaff:
-    """A queue, as staff or an admin of its course sees it."""
+    """A queue, as staff or an admin of its course sees it.
+
+    `open_by_hours` tells whether the queue would be open if staff had not
+    opened or closed it by hand. `next_change` is when the queue next opens
+    or closes on its own, if ever.
+    """
 
     id: int
     course_id: int
     name: str
     fields: FieldSettings
+    open: bool
+    next_change: datetime | None
     role: Literal[Role.staff, Role.admin]
     hours_source: HoursSource | None
+    open_by_hours: bool
     allowed_actions: frozenset[QueueAction]
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Loaded:
+    """A queue's row, and whether the queue is open."""
+
+    row: models.Queue
+    opening: Opening
+
+
 class QueueService:
-    """Reads, lists, creates, changes, and deletes the queues of courses.
+    """Reads, lists, creates, changes, opens, closes, and deletes queues.
 
     It decides what an actor may do to a queue, for itself and for the
     services of what a queue holds.
@@ -155,9 +188,10 @@ class QueueService:
             NotFoundError: The queue does not exist.
             PermissionDeniedError: The actor is not a member of the course.
         """
-        queue, permission = await self._load_with_permission(
+        loaded, permission = await self._load_with_permission(
             actor, queue_id, QueueAction.read
         )
+        queue, opening = loaded.row, loaded.opening
         if permission.role is Role.staff or permission.role is Role.admin:
             return QueueForStaff(
                 id=queue.id,
@@ -166,6 +200,9 @@ class QueueService:
                 fields=_to_field_settings(queue),
                 role=permission.role,
                 hours_source=queue.hours_source,
+                open=opening.open,
+                open_by_hours=opening.open_by_hours,
+                next_change=opening.next_change,
                 allowed_actions=permission.allowed_actions,
             )
         return QueueForStudent(
@@ -174,6 +211,8 @@ class QueueService:
             name=queue.name,
             fields=_to_field_settings(queue),
             role=Role.student,
+            open=opening.open,
+            next_change=opening.next_change,
             allowed_actions=permission.allowed_actions,
         )
 
@@ -194,11 +233,13 @@ class QueueService:
             PermissionDeniedError: The actor is not a member of the course.
         """
         await self._courses.load(actor, course_id, CourseAction.read)
-        queues = list(
-            await self._db.scalars(
-                select(models.Queue)
-                .where(models.Queue.course_id == course_id)
-                .order_by(func.lower(models.Queue.name))
+        queues = await self._with_openings(
+            list(
+                await self._db.scalars(
+                    select(models.Queue)
+                    .where(models.Queue.course_id == course_id)
+                    .order_by(func.lower(models.Queue.name))
+                )
             )
         )
         role = await self._access.role_in(actor, course_id)
@@ -237,9 +278,7 @@ class QueueService:
             "A queue in this course already has this name",
         ):
             self._db.add(queue)
-        role = await self._access.role_in(actor, course_id)
-        allowed_actions = await self._guard.allowed_actions(actor, role, queue)
-        return _to_queue(queue, allowed_actions)
+        return await self._read(actor, queue)
 
     async def edit(
         self, actor: Actor, queue_id: int, fields: FieldSettings
@@ -262,15 +301,62 @@ class QueueService:
             NotFoundError: The queue does not exist.
             PermissionDeniedError: The actor is not an admin of the course.
         """
-        queue, permission = await self._load_with_permission(
+        loaded, permission = await self._load_with_permission(
             actor, queue_id, QueueAction.edit
         )
+        queue = loaded.row
         queue.description_setting = fields.description
         queue.location_setting = fields.location
         queue.meeting_link_setting = fields.meeting_link
         await self._db.flush()
         await announce_queue_change(self._db, queue_id)
-        return _to_queue(queue, permission.allowed_actions)
+        return _to_queue(loaded, permission.allowed_actions)
+
+    async def open(self, actor: Actor, queue_id: int) -> Queue:
+        """Open a queue by hand, until its hours next close it.
+
+        A queue with no hours ahead stays open until someone closes it. The
+        change signals the queue when the transaction commits.
+
+        Args:
+            actor: Who asks. Only staff and admins of the queue's course may
+                open it.
+            queue_id: The queue.
+
+        Returns:
+            The queue, open.
+
+        Raises:
+            NotFoundError: The queue does not exist.
+            PermissionDeniedError: The actor is not staff of the course.
+            ConflictError: The queue is already open.
+        """
+        return await self._set_open(
+            actor, queue_id, QueueAction.open, is_open=True
+        )
+
+    async def close(self, actor: Actor, queue_id: int) -> Queue:
+        """Close a queue by hand, until its hours next open it.
+
+        The entries in the queue stay open. The change signals the queue
+        when the transaction commits.
+
+        Args:
+            actor: Who asks. Only staff and admins of the queue's course may
+                close it.
+            queue_id: The queue.
+
+        Returns:
+            The queue, closed.
+
+        Raises:
+            NotFoundError: The queue does not exist.
+            PermissionDeniedError: The actor is not staff of the course.
+            ConflictError: The queue is already closed.
+        """
+        return await self._set_open(
+            actor, queue_id, QueueAction.close, is_open=False
+        )
 
     async def delete(self, actor: Actor, queue_id: int) -> None:
         """Delete a queue, with its schedules, calendar, and open times.
@@ -308,19 +394,67 @@ class QueueService:
             PermissionDeniedError: The rule refuses the actor.
             ConflictError: The rule refuses the queue's state.
         """
-        queue, _permission = await self._load_with_permission(
+        loaded, _permission = await self._load_with_permission(
             actor, queue_id, action
         )
-        return queue
+        return loaded.row
+
+    async def _set_open(
+        self, actor: Actor, queue_id: int, action: QueueAction, *, is_open: bool
+    ) -> Queue:
+        """Open or close a queue by hand.
+
+        When the queue's hours already say the same, no override is kept.
+
+        Raises:
+            NotFoundError: The queue does not exist.
+            PermissionDeniedError: The rule refuses the actor.
+            ConflictError: The rule refuses the queue's state, or another
+                request opened or closed the queue first.
+        """
+        loaded, _permission = await self._load_with_permission(
+            actor, queue_id, action
+        )
+        queue = loaded.row
+        by_hours = loaded.opening.open_by_hours is is_open
+        changed = await self._db.scalar(
+            update(models.Queue)
+            .where(
+                models.Queue.id == queue_id,
+                models.Queue.override_at.is_not_distinct_from(
+                    queue.override_at
+                ),
+            )
+            .values(
+                override_open=None if by_hours else is_open,
+                override_at=None if by_hours else datetime.now(UTC),
+                updated_at=func.now(),
+            )
+            .returning(models.Queue.id)
+        )
+        if changed is None:
+            msg = "Someone else opened or closed the queue first"
+            raise ConflictError(msg)
+        await self._db.refresh(queue)
+        await announce_queue_change(self._db, queue_id)
+        return await self._read(actor, queue)
+
+    async def _read(self, actor: Actor, queue: models.Queue) -> Queue:
+        """Return a queue as it is now, with what the actor may do to it."""
+        [loaded] = await self._with_openings([queue])
+        role = await self._access.role_in(actor, queue.course_id)
+        return _to_queue(
+            loaded, await self._guard.allowed_actions(actor, role, loaded)
+        )
 
     async def _load_with_permission(
         self, actor: Actor, queue_id: int, action: QueueAction
-    ) -> tuple[models.Queue, Permission[QueueAction]]:
+    ) -> tuple[_Loaded, Permission[QueueAction]]:
         """Load a queue and its course, when the action's rule allows it.
 
         Returns:
-            The queue's row, with `course` loaded, and the actor's
-            permission on the queue.
+            The queue, with its row's `course` loaded, and the actor's
+            permission on it.
 
         Raises:
             NotFoundError: The queue does not exist. Or the rule refuses
@@ -329,10 +463,21 @@ class QueueService:
             ConflictError: The rule refuses the queue's state.
         """
         queue = await self._row(queue_id)
+        [loaded] = await self._with_openings([queue])
         permission = await self._guard.check(
-            actor, queue.course_id, queue, action
+            actor, queue.course_id, loaded, action
         )
-        return queue, permission
+        return loaded, permission
+
+    async def _with_openings(
+        self, queues: Sequence[models.Queue]
+    ) -> list[_Loaded]:
+        """Find whether each queue is open now."""
+        openings = await read_openings(self._db, queues, datetime.now(UTC))
+        return [
+            _Loaded(row=queue, opening=opening)
+            for queue, opening in zip(queues, openings, strict=True)
+        ]
 
     async def _row(self, queue_id: int) -> models.Queue:
         """Load a queue and its course, and note its id on the log line.
@@ -352,7 +497,7 @@ class QueueService:
         return row
 
     async def _states(
-        self, actor: Actor, role: Role | None, queues: Sequence[models.Queue]
+        self, actor: Actor, role: Role | None, queues: Sequence[_Loaded]
     ) -> list[_QueueState]:
         """Return the state of each queue that the rules decide from."""
         joined_queue_ids: set[int] = set()
@@ -361,7 +506,7 @@ class QueueService:
                 await self._db.scalars(
                     select(models.Entry.queue_id).where(
                         models.Entry.queue_id.in_(
-                            [queue.id for queue in queues]
+                            [queue.row.id for queue in queues]
                         ),
                         models.Entry.student_id == actor.id,
                         models.Entry.status != EntryStatus.closed,
@@ -370,22 +515,26 @@ class QueueService:
             )
         return [
             _QueueState(
-                hours_source=queue.hours_source,
-                joined=queue.id in joined_queue_ids,
+                hours_source=queue.row.hours_source,
+                open=queue.opening.open,
+                joined=queue.row.id in joined_queue_ids,
             )
             for queue in queues
         ]
 
 
 def _to_queue(
-    row: models.Queue, allowed_actions: frozenset[QueueAction]
+    loaded: _Loaded, allowed_actions: frozenset[QueueAction]
 ) -> Queue:
-    """Copy a queue row into a `Queue`, with what an actor may do to it."""
+    """Copy a queue into a `Queue`, with what an actor may do to it."""
+    row = loaded.row
     return Queue(
         id=row.id,
         course_id=row.course_id,
         name=row.name,
         fields=_to_field_settings(row),
+        open=loaded.opening.open,
+        next_change=loaded.opening.next_change,
         allowed_actions=allowed_actions,
     )
 

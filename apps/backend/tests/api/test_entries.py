@@ -16,6 +16,7 @@ from app.models.course import Course, CourseMember
 from app.models.entry import Entry
 from app.models.queue import Queue
 from app.models.user import User
+from tests.build import open_queue
 from tests.conftest import TEST_SETTINGS
 from tests.links import without_links
 
@@ -47,7 +48,7 @@ async def setup(db: AsyncSession) -> Setup:
     course = Course(name="EECS 280", timezone="America/Detroit")
     db.add(course)
     await db.flush()
-    queue = Queue(course_id=course.id, name="Lab")
+    queue = open_queue(course.id)
     db.add(queue)
     users = {
         name: User(email=f"{name}@school.example", first_name=name)
@@ -101,6 +102,34 @@ async def test_a_student_does_not_join_a_queue_twice(
     )
 
     assert resp.status_code == 409
+
+
+async def test_a_student_does_not_join_a_closed_queue(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    await _close_queue(client, setup)
+    _sign_in(client, setup.alice)
+
+    resp = await client.post(
+        f"/api/v1/queues/{setup.queue_id}/entries", json={"description": "A"}
+    )
+
+    assert resp.status_code == 409
+
+
+async def test_an_entry_keeps_its_place_and_gets_help_after_its_queue_closes(
+    client: httpx2.AsyncClient, setup: Setup
+) -> None:
+    entry_id = await _join(client, setup, setup.alice)
+
+    await _close_queue(client, setup)
+
+    _sign_in(client, setup.alice)
+    read = await client.get(f"/api/v1/queues/{setup.queue_id}/entries")
+    assert read.json()["position"] == 1
+    _sign_in(client, setup.staff)
+    helped = await client.post(f"/api/v1/entries/{entry_id}/help")
+    assert helped.status_code == 200
 
 
 async def test_a_student_joins_again_after_their_entry_closes(
@@ -1193,6 +1222,13 @@ def _summary(event: dict[str, Any]) -> tuple[Any, ...]:
         event["helper"] and event["helper"]["id"],
         event["outcome"],
     )
+
+
+async def _close_queue(client: httpx2.AsyncClient, setup: Setup) -> None:
+    """Close the queue by hand, as staff."""
+    _sign_in(client, setup.staff)
+    resp = await client.post(f"/api/v1/queues/{setup.queue_id}/close")
+    assert resp.status_code == 200
 
 
 async def _next(signals: AsyncIterator[None]) -> None:

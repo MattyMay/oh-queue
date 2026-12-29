@@ -93,6 +93,8 @@ describe('the course page', () => {
               course_id: 7,
               name: 'Lab',
               fields: FIELDS,
+              open: true,
+              next_change: null,
               links: queueLinks(5, 7),
             },
             {
@@ -100,6 +102,8 @@ describe('the course page', () => {
               course_id: 7,
               name: 'Office hours',
               fields: FIELDS,
+              open: true,
+              next_change: null,
               links: queueLinks(6, 7),
             },
           ],

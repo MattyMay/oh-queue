@@ -245,8 +245,9 @@ class EntryService:
         Raises:
             NotFoundError: The queue does not exist.
             PermissionDeniedError: The actor is not a student of the course.
-            ConflictError: The actor already has an open entry in the queue.
-                Or the values do not fit the queue's field settings.
+            ConflictError: The queue is closed. Or the actor already has an
+                open entry in it. Or the values do not fit the queue's field
+                settings.
         """
         queue = await self._queues.load(actor, queue_id, QueueAction.join)
         if isinstance(actor, System):

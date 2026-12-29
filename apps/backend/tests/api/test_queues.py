@@ -27,7 +27,7 @@ from app.models.queue_schedule import QueueSchedule
 from app.models.time_interval import TimeInterval
 from app.models.user import User
 from app.services.system import SYSTEM
-from tests.build import schedule_service
+from tests.build import open_queue, schedule_service
 from tests.conftest import TEST_SETTINGS
 from tests.links import without_links
 from tests.logs import capture_lines, lines
@@ -38,6 +38,9 @@ DEFAULT_FIELDS = {
     "meeting_link": "off",
 }
 """The field settings of a queue that nobody changed."""
+
+CLOSED = {"open": False, "next_change": None}
+"""Whether a queue with no hours is open, before staff open it."""
 
 
 async def test_a_student_reads_a_queue_without_its_hours_source(
@@ -58,6 +61,7 @@ async def test_a_student_reads_a_queue_without_its_hours_source(
         "course_id": course_id,
         "name": "Lab",
         "fields": DEFAULT_FIELDS,
+        **CLOSED,
         "role": "Student",
     }
 
@@ -81,8 +85,10 @@ async def test_staff_read_a_queue_with_its_hours_source(
         "course_id": course_id,
         "name": "Lab",
         "fields": DEFAULT_FIELDS,
+        **CLOSED,
         "role": role.value,
         "hours_source": "calendar",
+        "open_by_hours": False,
     }
 
 
@@ -115,14 +121,16 @@ MEMBER_LINKS = {
     "schedules": "GET /schedules",
 }
 
-ADMIN_LINKS = {**MEMBER_LINKS, "edit": "PATCH ", "delete": "DELETE "}
+STAFF_LINKS = {**MEMBER_LINKS, "close": "POST /close"}
+
+ADMIN_LINKS = {**STAFF_LINKS, "edit": "PATCH ", "delete": "DELETE "}
 
 
 @pytest.mark.parametrize(
     ("role", "source", "expected"),
     [
         (Role.student, None, {**MEMBER_LINKS, "join": "POST /entries"}),
-        (Role.staff, None, MEMBER_LINKS),
+        (Role.staff, None, STAFF_LINKS),
         (
             Role.admin,
             None,
@@ -160,7 +168,8 @@ async def test_a_queue_links_to_what_the_reader_may_do_now(
     course_id = await _sign_in_to_course(client, db, role)
     db.add(Queue(course_id=course_id, name="Office hours"))
     await db.flush()
-    queue = Queue(course_id=course_id, name="Lab", hours_source=source)
+    queue = open_queue(course_id)
+    queue.hours_source = source
     db.add(queue)
     await db.commit()
 
@@ -181,7 +190,7 @@ async def test_a_student_with_an_open_entry_is_not_offered_to_join(
     client: httpx2.AsyncClient, db: AsyncSession
 ) -> None:
     course_id = await _sign_in_to_course(client, db, Role.student)
-    queue = Queue(course_id=course_id, name="Lab")
+    queue = open_queue(course_id)
     db.add(queue)
     await db.flush()
     user = (await db.execute(select(User))).scalar_one()
@@ -194,11 +203,32 @@ async def test_a_student_with_an_open_entry_is_not_offered_to_join(
     assert resp.json()["links"]["entries"] is not None
 
 
+@pytest.mark.parametrize(
+    ("role", "offered"),
+    [(Role.student, set()), (Role.staff, {"open"}), (Role.admin, {"open"})],
+)
+async def test_a_closed_queue_offers_only_to_open_it(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    role: Role,
+    offered: set[str],
+) -> None:
+    course_id = await _sign_in_to_course(client, db, role)
+    queue = Queue(course_id=course_id, name="Lab")
+    db.add(queue)
+    await db.commit()
+
+    resp = await client.get(f"/api/v1/queues/{queue.id}")
+
+    links = resp.json()["links"]
+    assert {k for k in ("join", "open", "close") if links[k]} == offered
+
+
 async def test_the_queues_of_a_course_link_to_it_and_to_their_actions(
     client: httpx2.AsyncClient, db: AsyncSession
 ) -> None:
     course_id = await _sign_in_to_course(client, db, Role.student)
-    db.add(Queue(course_id=course_id, name="Lab"))
+    db.add(open_queue(course_id))
     await db.commit()
 
     resp = await client.get(f"/api/v1/courses/{course_id}/queues")
@@ -249,18 +279,21 @@ async def test_a_member_lists_the_queues_of_their_course_by_name(
             "course_id": course_id,
             "name": "Exam",
             "fields": DEFAULT_FIELDS,
+            **CLOSED,
         },
         {
             "id": lab.id,
             "course_id": course_id,
             "name": "lab",
             "fields": DEFAULT_FIELDS,
+            **CLOSED,
         },
         {
             "id": office.id,
             "course_id": course_id,
             "name": "Office",
             "fields": DEFAULT_FIELDS,
+            **CLOSED,
         },
     ]
 
@@ -303,6 +336,7 @@ async def test_an_admin_adds_a_queue_to_their_course(
         "course_id": course_id,
         "name": "Lab",
         "fields": DEFAULT_FIELDS,
+        **CLOSED,
     }
     assert resp.headers["location"] == f"/api/v1/queues/{queue.id}"
 
@@ -471,6 +505,95 @@ async def test_a_change_to_a_queue_signals_it(
         )
 
         await asyncio.wait_for(anext(signals), 2)
+
+
+@pytest.mark.parametrize("role", [Role.staff, Role.admin])
+async def test_staff_open_and_close_a_queue(
+    client: httpx2.AsyncClient, db: AsyncSession, role: Role
+) -> None:
+    course_id = await _sign_in_to_course(client, db, role)
+    queue = Queue(course_id=course_id, name="Lab")
+    db.add(queue)
+    await db.commit()
+    path = f"/api/v1/queues/{queue.id}"
+
+    opened = await client.post(f"{path}/open")
+
+    assert opened.status_code == 200
+    assert opened.json()["open"] is True
+    assert opened.json()["links"]["open"] is None
+    assert opened.json()["links"]["close"] is not None
+    assert (await client.get(path)).json()["open"] is True
+
+    closed = await client.post(f"{path}/close")
+
+    assert closed.status_code == 200
+    assert closed.json()["open"] is False
+    assert (await client.get(path)).json()["open"] is False
+
+
+@pytest.mark.parametrize("action", ["open", "close"])
+@pytest.mark.parametrize("role", [Role.student, None])
+async def test_only_staff_open_and_close_a_queue(
+    client: httpx2.AsyncClient,
+    db: AsyncSession,
+    role: Role | None,
+    action: str,
+) -> None:
+    course_id = await _sign_in_to_course(client, db, role)
+    closed = Queue(course_id=course_id, name="Closed")
+    opened = open_queue(course_id, "Opened")
+    db.add_all([closed, opened])
+    await db.commit()
+    queue = closed if action == "open" else opened
+
+    resp = await client.post(f"/api/v1/queues/{queue.id}/{action}")
+
+    assert resp.status_code == 403
+
+
+async def test_a_queue_does_not_open_or_close_twice(
+    client: httpx2.AsyncClient, db: AsyncSession
+) -> None:
+    course_id = await _sign_in_to_course(client, db, Role.staff)
+    closed = Queue(course_id=course_id, name="Closed")
+    opened = open_queue(course_id, "Opened")
+    db.add_all([closed, opened])
+    await db.commit()
+    paths = [
+        f"/api/v1/queues/{closed.id}/close",
+        f"/api/v1/queues/{opened.id}/open",
+    ]
+
+    statuses = [(await client.post(path)).status_code for path in paths]
+
+    assert statuses == [409, 409]
+
+
+@pytest.mark.parametrize("action", ["open", "close"])
+async def test_opening_or_closing_an_unknown_queue(
+    client: httpx2.AsyncClient, db: AsyncSession, action: str
+) -> None:
+    await _sign_in_to_course(client, db, Role.staff)
+
+    resp = await client.post(f"/api/v1/queues/404/{action}")
+
+    assert resp.status_code == 404
+
+
+async def test_opening_and_closing_a_queue_signal_it(
+    client: httpx2.AsyncClient, db: AsyncSession, queue_changes: QueueChanges
+) -> None:
+    course_id = await _sign_in_to_course(client, db, Role.staff)
+    queue = Queue(course_id=course_id, name="Lab")
+    db.add(queue)
+    await db.commit()
+
+    async with queue_changes.subscribe(queue.id) as signals:
+        for action in ("open", "close"):
+            await client.post(f"/api/v1/queues/{queue.id}/{action}")
+
+            await asyncio.wait_for(anext(signals), 2)
 
 
 async def test_an_admin_deletes_a_queue_and_its_open_times(

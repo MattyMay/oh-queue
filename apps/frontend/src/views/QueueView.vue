@@ -17,6 +17,8 @@
     <template v-else-if="queue.data.value && entries.data.value">
       <h1>{{ queue.data.value.name }}</h1>
 
+      <QueueOpening :queue="queue.data.value" />
+
       <StudentQueue
         v-if="entries.data.value.role === 'Student'"
         :queue-id="queueId"
@@ -44,15 +46,22 @@ import { ApiError } from '@/api/client'
 import { useListEntries, useReadQueue } from '@/api/generated/endpoints'
 import ErrorAlert from '@/components/ErrorAlert.vue'
 import LoadingSkeleton from '@/components/LoadingSkeleton.vue'
+import QueueOpening from '@/components/QueueOpening.vue'
 import QueueSettings from '@/components/QueueSettings.vue'
 import SkeletonBar from '@/components/SkeletonBar.vue'
 import StaffQueue from '@/components/StaffQueue.vue'
 import StudentQueue from '@/components/StudentQueue.vue'
 import { useQueueChanges } from '@/composables/useQueueChanges'
+import { untilNextChange } from '@/openings'
 
 const props = defineProps<{ queueId: number }>()
 
-const queue = useReadQueue(() => props.queueId)
+const queue = useReadQueue(() => props.queueId, {
+  query: {
+    refetchInterval: ({ state }) =>
+      untilNextChange([state.data?.next_change ?? null]),
+  },
+})
 
 const entries = useListEntries(() => props.queueId)
 

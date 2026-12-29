@@ -70,6 +70,8 @@ export function queueLinks(
 
   const actions: Record<QueueAction, LinkPublic | null> = {
     join: at('join'),
+    open: at('open'),
+    close: at('close'),
     add_schedule: at('add_schedule'),
     read_calendar: at('read_calendar'),
     set_calendar: at('set_calendar'),

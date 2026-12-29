@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import {
   enableAutoUnmount,
   flushPromises,
@@ -13,12 +13,15 @@ import { entriesLinks, entryLinks, queueLinks } from '@/api/__tests__/links'
 import { mountWithApi } from '@/api/__tests__/mountWithApi'
 import {
   getCloseEntryMockHandler200,
+  getCloseQueueMockHandler200,
   getEditEntryMockHandler200,
   getEditQueueMockHandler200,
   getJoinQueueMockHandler201,
   getJoinQueueMockHandler409,
   getLeaveEntryMockHandler200,
   getListEntriesMockHandler200,
+  getOpenQueueMockHandler200,
+  getOpenQueueMockHandler409,
   getPinEntryMockHandler200,
   getReadQueueMockHandler200,
   getStartHelpMockHandler200,
@@ -35,6 +38,7 @@ import {
   type EntryPublic,
   type FieldSettingsPublic,
   type QueueLinksPublic,
+  type QueuePublic,
   QueueUpdate,
   type UserPublic,
 } from '@/api/generated/schemas'
@@ -50,6 +54,10 @@ const DEFAULT_FIELDS: FieldSettingsPublic = {
   location: 'off',
   meeting_link: 'off',
 }
+
+type Opening = Pick<QueuePublic, 'open' | 'next_change'>
+
+const OPEN: Opening = { open: true, next_change: null }
 
 const ADA = user(1, 'Ada', 'Lovelace')
 
@@ -100,11 +108,13 @@ function links(...offered: Action[]): EntryLinksPublic {
  * @param role The reader's role.
  * @param links Gives the queue's links each time the queue is read.
  * @param fields Gives the queue's field settings each time it is read.
+ * @param opening Gives whether the queue is open each time it is read.
  */
 function queueFor(
   role: 'Student' | 'Staff',
   links: () => QueueLinksPublic = () => queueLinks(QUEUE_ID, 7),
   fields: () => FieldSettingsPublic = () => DEFAULT_FIELDS,
+  opening: () => Opening = () => OPEN,
 ): RequestHandler {
   return role === 'Student'
     ? getReadQueueMockHandler200(() => ({
@@ -112,6 +122,7 @@ function queueFor(
         course_id: 7,
         name: 'Lab',
         role: 'Student',
+        ...opening(),
         fields: fields(),
         links: links(),
       }))
@@ -121,6 +132,8 @@ function queueFor(
         name: 'Lab',
         role: 'Staff',
         hours_source: null,
+        open_by_hours: false,
+        ...opening(),
         fields: fields(),
         links: links(),
       }))
@@ -601,6 +614,7 @@ describe('the settings of a queue', () => {
           id: QUEUE_ID,
           course_id: 7,
           name: 'Lab',
+          ...OPEN,
           fields,
           links: canEdit(),
         }
@@ -636,6 +650,8 @@ describe('the settings of a queue', () => {
           name: 'Lab',
           role: 'Staff',
           hours_source: null,
+          open_by_hours: false,
+          ...OPEN,
           fields,
           links: canEdit(),
         })
@@ -651,6 +667,7 @@ describe('the settings of a queue', () => {
           id: QUEUE_ID,
           course_id: 7,
           name: 'Lab',
+          ...OPEN,
           fields,
           links: canEdit(),
         }
@@ -682,6 +699,7 @@ describe('the settings of a queue', () => {
           id: QUEUE_ID,
           course_id: 7,
           name: 'Lab',
+          ...OPEN,
           fields: DEFAULT_FIELDS,
           links: canEdit(),
         }
@@ -731,6 +749,110 @@ describe('the settings of a queue', () => {
     await click(/save/i)
 
     expect(page().getByRole('alert').textContent).toMatch(/admin/i)
+  })
+})
+
+describe('whether the queue is open', () => {
+  const CLOSED: Opening = { open: false, next_change: null }
+
+  const noEntries = getListEntriesMockHandler200({
+    role: 'Staff',
+    links: entriesLinks(QUEUE_ID),
+    data: [],
+  })
+
+  /** The queue after a change to it, as the backend answers. */
+  function changed(opening: Opening): QueuePublic {
+    return {
+      id: QUEUE_ID,
+      course_id: 7,
+      name: 'Lab',
+      fields: DEFAULT_FIELDS,
+      ...opening,
+      links: queueLinks(QUEUE_ID, 7),
+    }
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('opens and closes a queue that has no hours without a question', async () => {
+    let opening = CLOSED
+
+    await mountQueue([
+      queueFor(
+        'Staff',
+        () => queueLinks(QUEUE_ID, 7, opening.open ? 'close' : 'open'),
+        undefined,
+        () => opening,
+      ),
+      noEntries,
+      getOpenQueueMockHandler200(() => {
+        opening = OPEN
+
+        return changed(opening)
+      }),
+      getCloseQueueMockHandler200(() => {
+        opening = CLOSED
+
+        return changed(opening)
+      }),
+    ])
+
+    await click(/open/i)
+
+    expect(page().getByTestId('opening').textContent).toMatch(/open/i)
+
+    await click(/close/i)
+
+    expect(page().getByTestId('opening').textContent).toMatch(/closed/i)
+  })
+
+  it('offers no change that the queue does not link to', async () => {
+    await mountQueue([queueFor('Staff'), noEntries])
+
+    expect(page().queryAllByRole('button')).toEqual([])
+  })
+
+  it('explains a change that someone else made first', async () => {
+    await mountQueue([
+      queueFor(
+        'Staff',
+        () => queueLinks(QUEUE_ID, 7, 'open'),
+        undefined,
+        () => CLOSED,
+      ),
+      noEntries,
+      getOpenQueueMockHandler409({ detail: 'refused' }),
+    ])
+
+    await click(/open/i)
+
+    expect(page().getByRole('alert').textContent).toMatch(/someone/i)
+  })
+
+  it('reads the queue again when its hours open it', async () => {
+    vi.useFakeTimers({ now: new Date('2027-01-04T12:59:00Z') })
+
+    let opening: Opening = {
+      open: false,
+      next_change: '2027-01-04T13:00:00Z',
+    }
+
+    const mounted = mountQueue([
+      queueFor('Student', undefined, undefined, () => opening),
+      getListEntriesMockHandler200(forStudent(null, 0)),
+    ])
+
+    await vi.advanceTimersByTimeAsync(1000)
+    await mounted
+    expect(page().getByTestId('opening').textContent).toMatch(/closed/i)
+
+    opening = OPEN
+    await vi.advanceTimersByTimeAsync(61_000)
+
+    expect(page().getByTestId('opening').textContent).not.toMatch(/closed/i)
   })
 })
 
