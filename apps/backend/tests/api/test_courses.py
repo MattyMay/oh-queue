@@ -56,6 +56,7 @@ async def test_a_super_user_creates_a_course(
         "id": course.id,
         "name": "EECS 280",
         "timezone": "America/Los_Angeles",
+        "role": "Admin",
     }
     assert resp.headers["location"] == f"{COURSES_URL}/{course.id}"
 
@@ -193,6 +194,7 @@ async def test_a_member_reads_their_course(
         "id": course.id,
         "name": "EECS 280",
         "timezone": TIMEZONE,
+        "role": "Student",
     }
 
 
@@ -342,8 +344,18 @@ async def test_a_user_lists_the_courses_they_have_a_role_in(
 
     assert resp.status_code == 200
     assert without_links(resp.json()["data"]) == [
-        {"id": staffed.id, "name": "EECS 280", "role": "Staff"},
-        {"id": taken.id, "name": "EECS 281", "role": "Student"},
+        {
+            "id": staffed.id,
+            "name": "EECS 280",
+            "timezone": TIMEZONE,
+            "role": "Staff",
+        },
+        {
+            "id": taken.id,
+            "name": "EECS 281",
+            "timezone": TIMEZONE,
+            "role": "Student",
+        },
     ]
 
 
@@ -357,8 +369,18 @@ async def test_a_super_user_lists_every_course_as_admin(
     resp = await client.get(COURSES_URL)
 
     assert without_links(resp.json()["data"]) == [
-        {"id": first.id, "name": "EECS 280", "role": "Admin"},
-        {"id": second.id, "name": "EECS 281", "role": "Admin"},
+        {
+            "id": first.id,
+            "name": "EECS 280",
+            "timezone": TIMEZONE,
+            "role": "Admin",
+        },
+        {
+            "id": second.id,
+            "name": "EECS 281",
+            "timezone": TIMEZONE,
+            "role": "Admin",
+        },
     ]
 
 

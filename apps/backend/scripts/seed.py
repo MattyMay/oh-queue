@@ -101,7 +101,7 @@ async def seed(
     if not config.DEV_AUTH:
         msg = "Seed only a development database: DEV_AUTH is off."
         raise SeedRefusedError(msg)
-    if (await courses.list_with_roles(SYSTEM)).courses:
+    if (await courses.list_for_actor(SYSTEM)).courses:
         msg = "The database already has courses. Wipe it first."
         raise SeedRefusedError(msg)
     await access.grant_superuser(SYSTEM, SUPERUSER)

@@ -44,21 +44,13 @@ class UserAction(Action):
 class Course:
     """A course which may have one or more queues.
 
-    `allowed_actions` holds what the actor who asked for it may do to it now.
+    `role` is the role of the actor who asked for it. `allowed_actions` holds
+    what they may do to it now.
     """
 
     id: int
     name: str
     timezone: ZoneInfo
-    allowed_actions: frozenset[CourseAction]
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class CourseWithRole:
-    """A course, the role an actor has in it, and what they may do to it."""
-
-    id: int
-    name: str
     role: Role
     allowed_actions: frozenset[CourseAction]
 
@@ -70,7 +62,7 @@ class Courses:
     `allowed_actions` holds what the actor may do outside any course.
     """
 
-    courses: list[CourseWithRole]
+    courses: list[Course]
     allowed_actions: frozenset[UserAction]
 
 
@@ -110,10 +102,11 @@ class CourseService:
             self._db.add(course)
         return _to_course(
             course,
+            Role.admin,
             await self._guard.allowed_actions(actor, Role.admin, course),
         )
 
-    async def list_with_roles(self, actor: Actor) -> Courses:
+    async def list_for_actor(self, actor: Actor) -> Courses:
         """Return the courses an actor has a role in, by name.
 
         A super user has the admin role in every course, so they get every
@@ -123,8 +116,8 @@ class CourseService:
             actor: Who asks.
 
         Returns:
-            The courses and the actor's role in each, sorted by name in any
-            letter case, with what the actor may do outside any course.
+            The courses, sorted by name in any letter case, with what the
+            actor may do outside any course.
         """
         roles = await self._access.roles(actor)
         courses = await self._db.scalars(
@@ -134,7 +127,7 @@ class CourseService:
         )
         return Courses(
             courses=[
-                _with_role(
+                _to_course(
                     course,
                     roles[course.id],
                     await self._guard.allowed_actions(
@@ -163,7 +156,10 @@ class CourseService:
         course, permission = await self._load_with_permission(
             actor, course_id, CourseAction.read
         )
-        return _to_course(course, permission.allowed_actions)
+        if permission.role is None:
+            msg = "The read rule allowed an actor with no role in the course"
+            raise RuntimeError(msg)
+        return _to_course(course, permission.role, permission.allowed_actions)
 
     async def delete(self, actor: Actor, course_id: int) -> None:
         """Delete a course and its memberships.
@@ -229,24 +225,13 @@ class CourseService:
 
 
 def _to_course(
-    row: models.Course, allowed_actions: frozenset[CourseAction]
+    row: models.Course, role: Role, allowed_actions: frozenset[CourseAction]
 ) -> Course:
-    """Copy a course row into a `Course`, with what an actor may do to it."""
+    """Copy a course row into a `Course`, with an actor's role and actions."""
     return Course(
         id=row.id,
         name=row.name,
         timezone=ZoneInfo(row.timezone),
-        allowed_actions=allowed_actions,
-    )
-
-
-def _with_role(
-    row: models.Course, role: Role, allowed_actions: frozenset[CourseAction]
-) -> CourseWithRole:
-    """Copy a course row and a role into a `CourseWithRole`."""
-    return CourseWithRole(
-        id=row.id,
-        name=row.name,
         role=role,
         allowed_actions=allowed_actions,
     )

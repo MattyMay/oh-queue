@@ -21,7 +21,6 @@ from app.schemas import endpoints
 from app.schemas.queue import (
     QueueChangePublic,
     QueueCreate,
-    QueueForRolePublic,
     QueuePublic,
     QueuesPublic,
     QueueUpdate,
@@ -76,13 +75,9 @@ async def create_queue(
 )
 async def read_queue(
     queue_id: int, user: CurrentUser, queues: Queues
-) -> QueueForRolePublic:
-    """Return a queue to a member of its course.
-
-    The body depends on the reader's role. Staff and admins also see where
-    the queue takes its open times from.
-    """
-    return QueueForRolePublic.of(await queues.get(user, queue_id))
+) -> QueuePublic:
+    """Return a queue to a member of its course."""
+    return QueuePublic.of(await queues.get(user, queue_id))
 
 
 @router.patch(

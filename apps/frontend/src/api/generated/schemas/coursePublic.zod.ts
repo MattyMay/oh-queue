@@ -47,6 +47,7 @@ export const CoursePublic = zod.object({
 }).describe('A request the reader may send now.'),zod.null()]).describe('Replace the students. The body is a `RosterUpdate`.')
 }).describe('The requests the reader may send about a course now.\n\nAn action\'s link is null when the reader may not take it now.'),
   "name": zod.string(),
+  "role": zod.enum(['Admin', 'Staff', 'Student']).describe('The reader\'s role in the course.'),
   "timezone": zod.string()
 }).describe('A course, as the API returns it.')
 

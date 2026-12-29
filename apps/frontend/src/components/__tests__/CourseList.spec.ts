@@ -10,8 +10,20 @@ describe('CourseList', () => {
     const wrapper = await mountWithApi(CourseList, [
       getListCoursesMockHandler200({
         data: [
-          { id: 1, name: 'EECS 280', role: 'Staff', links: courseLinks(1) },
-          { id: 2, name: 'EECS 281', role: 'Student', links: courseLinks(2) },
+          {
+            id: 1,
+            name: 'EECS 280',
+            timezone: 'America/Detroit',
+            role: 'Staff',
+            links: courseLinks(1),
+          },
+          {
+            id: 2,
+            name: 'EECS 281',
+            timezone: 'America/Detroit',
+            role: 'Student',
+            links: courseLinks(2),
+          },
         ],
         links: coursesLinks(),
       }),
@@ -25,7 +37,13 @@ describe('CourseList', () => {
     const wrapper = await mountWithApi(CourseList, [
       getListCoursesMockHandler200({
         data: [
-          { id: 7, name: 'EECS 280', role: 'Staff', links: courseLinks(7) },
+          {
+            id: 7,
+            name: 'EECS 280',
+            timezone: 'America/Detroit',
+            role: 'Staff',
+            links: courseLinks(7),
+          },
         ],
         links: coursesLinks(),
       }),

@@ -10,7 +10,15 @@ import {
 } from '@/api/generated/endpoints.msw'
 
 const COURSES = getListCoursesMockHandler200({
-  data: [{ id: 1, name: 'EECS 280', role: 'Admin', links: courseLinks(1) }],
+  data: [
+    {
+      id: 1,
+      name: 'EECS 280',
+      timezone: 'America/Detroit',
+      role: 'Admin',
+      links: courseLinks(1),
+    },
+  ],
   links: coursesLinks(),
 })
 

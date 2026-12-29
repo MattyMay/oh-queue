@@ -39,35 +39,17 @@ DEFAULT_FIELDS = {
 }
 """The field settings of a queue that nobody changed."""
 
-CLOSED = {"open": False, "next_change": None}
-"""Whether a queue with no hours is open, before staff open it."""
+CLOSED = {
+    "hours_source": None,
+    "open": False,
+    "open_by_hours": False,
+    "next_change": None,
+}
+"""How a queue with no hours opens, before staff open it."""
 
 
-async def test_a_student_reads_a_queue_without_its_hours_source(
-    client: httpx2.AsyncClient, db: AsyncSession
-) -> None:
-    course_id = await _sign_in_to_course(client, db, Role.student)
-    queue = Queue(
-        course_id=course_id, name="Lab", hours_source=HoursSource.calendar
-    )
-    db.add(queue)
-    await db.commit()
-
-    resp = await client.get(f"/api/v1/queues/{queue.id}")
-
-    assert resp.status_code == 200
-    assert without_links(resp.json()) == {
-        "id": queue.id,
-        "course_id": course_id,
-        "name": "Lab",
-        "fields": DEFAULT_FIELDS,
-        **CLOSED,
-        "role": "Student",
-    }
-
-
-@pytest.mark.parametrize("role", [Role.staff, Role.admin])
-async def test_staff_read_a_queue_with_its_hours_source(
+@pytest.mark.parametrize("role", list(Role))
+async def test_any_member_reads_a_queue(
     client: httpx2.AsyncClient, db: AsyncSession, role: Role
 ) -> None:
     course_id = await _sign_in_to_course(client, db, role)
@@ -86,9 +68,7 @@ async def test_staff_read_a_queue_with_its_hours_source(
         "name": "Lab",
         "fields": DEFAULT_FIELDS,
         **CLOSED,
-        "role": role.value,
         "hours_source": "calendar",
-        "open_by_hours": False,
     }
 
 

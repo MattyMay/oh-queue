@@ -11,7 +11,6 @@ from app.services.courses import (
     Course,
     CourseAction,
     Courses,
-    CourseWithRole,
     UserAction,
 )
 
@@ -52,7 +51,7 @@ class CourseLinksPublic(ResponseSchema):
     delete: LinkPublic | None
 
     @classmethod
-    def of(cls, course: Course | CourseWithRole) -> Self:
+    def of(cls, course: Course) -> Self:
         """Build the links of a course, from what the reader may do to it."""
         allowed = AllowedActions(course.allowed_actions)
         course_id = course.id
@@ -93,9 +92,13 @@ class CourseLinksPublic(ResponseSchema):
 class CoursePublic(ResponseSchema):
     """A course, as the API returns it."""
 
+    model_config = ConfigDict(use_attribute_docstrings=True)
+
     id: int
     name: str
     timezone: ZoneInfo
+    role: Role
+    """The reader's role in the course."""
     links: CourseLinksPublic
 
     @classmethod
@@ -105,24 +108,6 @@ class CoursePublic(ResponseSchema):
             id=course.id,
             name=course.name,
             timezone=course.timezone,
-            links=CourseLinksPublic.of(course),
-        )
-
-
-class CourseWithRolePublic(ResponseSchema):
-    """A course, and the role the signed-in user has in it."""
-
-    id: int
-    name: str
-    role: Role
-    links: CourseLinksPublic
-
-    @classmethod
-    def of(cls, course: CourseWithRole) -> Self:
-        """Build the public form of a course and a role in it."""
-        return cls(
-            id=course.id,
-            name=course.name,
             role=course.role,
             links=CourseLinksPublic.of(course),
         )
@@ -152,18 +137,16 @@ class CoursesLinksPublic(ResponseSchema):
         )
 
 
-class CoursesWithRolePublic(ResponseSchema):
-    """Courses, and the role the signed-in user has in each."""
+class CoursesPublic(ResponseSchema):
+    """The courses the signed-in user has a role in."""
 
-    data: list[CourseWithRolePublic]
+    data: list[CoursePublic]
     links: CoursesLinksPublic
 
     @classmethod
     def of(cls, courses: Courses) -> Self:
-        """Build the public form of courses and the roles in them."""
+        """Build the public form of a reader's courses."""
         return cls(
-            data=[
-                CourseWithRolePublic.of(course) for course in courses.courses
-            ],
+            data=[CoursePublic.of(course) for course in courses.courses],
             links=CoursesLinksPublic.of(courses),
         )

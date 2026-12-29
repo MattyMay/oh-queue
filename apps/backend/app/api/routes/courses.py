@@ -14,7 +14,7 @@ from app.schemas import endpoints
 from app.schemas.course import (
     CourseCreate,
     CoursePublic,
-    CoursesWithRolePublic,
+    CoursesPublic,
 )
 
 router = APIRouter(prefix="/courses", tags=["courses"])
@@ -43,14 +43,12 @@ async def create_course(
 
 
 @router.get("", responses=UNAUTHORIZED)
-async def list_courses(
-    user: CurrentUser, courses: Courses
-) -> CoursesWithRolePublic:
+async def list_courses(user: CurrentUser, courses: Courses) -> CoursesPublic:
     """Return the courses the signed-in user has a role in, by name.
 
     A super user gets every course, with the admin role.
     """
-    return CoursesWithRolePublic.of(await courses.list_with_roles(user))
+    return CoursesPublic.of(await courses.list_for_actor(user))
 
 
 @router.get(

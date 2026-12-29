@@ -2,9 +2,9 @@
 
 The frontend client checks a body only against a named schema, so a body
 with no name goes unchecked. A list goes inside an object, such as
-`CoursesWithRolePublic`, with the items in `data`. The object can take more
+`CoursesPublic`, with the items in `data`. The object can take more
 fields later, such as a count, without breaking callers. A union goes
-inside a `RootModel`, such as `QueueForRolePublic`.
+inside a `RootModel`, such as `EntriesForRolePublic`.
 """
 
 from collections.abc import Iterator
