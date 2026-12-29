@@ -18,10 +18,22 @@ export const CoursesWithRolePublic = zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.'),zod.null()]).describe('Add a queue. The body is a `QueueCreate`.'),
+  "add_staff": zod.union([zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).describe('Give many users a staff role. The body is a `StaffCreate`.'),
   "delete": zod.union([zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.'),zod.null()]),
+  "members": zod.union([zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]),
+  "preview_roster": zod.union([zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).describe('See what a roster changes. The body is a\n`RosterPreviewCreate`.'),
   "queues": zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
@@ -29,7 +41,11 @@ export const CoursesWithRolePublic = zod.object({
   "self": zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
-}).describe('A request the reader may send now.')
+}).describe('A request the reader may send now.'),
+  "set_roster": zod.union([zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).describe('Replace the students. The body is a `RosterUpdate`.')
 }).describe('The requests the reader may send about a course now.\n\nAn action\'s link is null when the reader may not take it now.'),
   "name": zod.string(),
   "role": zod.enum(['Admin', 'Staff', 'Student']).describe('What a course member may do in a course.')

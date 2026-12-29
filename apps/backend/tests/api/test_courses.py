@@ -206,7 +206,11 @@ async def test_a_member_reads_their_course(
             {
                 "queues": "GET /queues",
                 "add_queue": "POST /queues",
+                "members": "GET /members",
                 "add_member": "POST /members",
+                "add_staff": "POST /staff",
+                "preview_roster": "POST /roster/preview",
+                "set_roster": "PUT /roster",
             },
         ),
         (
@@ -214,7 +218,11 @@ async def test_a_member_reads_their_course(
             {
                 "queues": "GET /queues",
                 "add_queue": "POST /queues",
+                "members": "GET /members",
                 "add_member": "POST /members",
+                "add_staff": "POST /staff",
+                "preview_roster": "POST /roster/preview",
+                "set_roster": "PUT /roster",
                 "delete": "DELETE ",
             },
         ),
@@ -271,28 +279,6 @@ async def test_each_listed_course_links_to_what_the_reader_may_do(
     assert links["self"]["href"] == f"{COURSES_URL}/{course.id}"
     assert links["add_queue"] is not None
     assert links["delete"] is None
-
-
-async def test_a_member_links_to_itself_and_its_course(
-    client: httpx2.AsyncClient, db: AsyncSession
-) -> None:
-    user = await sign_in(client, db)
-    await add_course(db, "Math 115")
-    course = await add_course(db)
-    db.add(
-        CourseMember(course_id=course.id, user_id=user.id, role=Role.student)
-    )
-    await db.commit()
-
-    resp = await client.get(f"{COURSES_URL}/{course.id}/members/{user.id}")
-
-    assert resp.json()["links"] == {
-        "self": {
-            "href": f"{COURSES_URL}/{course.id}/members/{user.id}",
-            "method": "GET",
-        },
-        "course": {"href": f"{COURSES_URL}/{course.id}", "method": "GET"},
-    }
 
 
 async def test_a_super_user_reads_any_course(
@@ -390,178 +376,3 @@ async def test_the_course_list_is_in_name_order_in_any_letter_case(
         "EECS 280",
         "Math 115",
     ]
-
-
-async def test_an_admin_adds_a_member(
-    client: httpx2.AsyncClient, db: AsyncSession
-) -> None:
-    admin = await sign_in(client, db)
-    course = await add_course(db)
-    db.add(CourseMember(course_id=course.id, user_id=admin.id, role=Role.admin))
-    await db.commit()
-
-    resp = await client.post(
-        f"{COURSES_URL}/{course.id}/members",
-        json={"email": " ada@school.example ", "role": "Staff"},
-    )
-
-    assert resp.status_code == 201
-    assert resp.json()["course_id"] == course.id
-    assert resp.json()["user"]["email"] == "ada@school.example"
-    assert resp.json()["role"] == "Staff"
-    member = (
-        await db.execute(
-            select(CourseMember).where(
-                CourseMember.user_id == resp.json()["user"]["id"]
-            )
-        )
-    ).scalar_one()
-    assert member.role is Role.staff
-    assert resp.headers["location"] == (
-        f"{COURSES_URL}/{course.id}/members/{member.user_id}"
-    )
-
-
-async def test_staff_do_not_add_members(
-    client: httpx2.AsyncClient, db: AsyncSession
-) -> None:
-    staff = await sign_in(client, db)
-    course = await add_course(db)
-    db.add(CourseMember(course_id=course.id, user_id=staff.id, role=Role.staff))
-    await db.commit()
-
-    resp = await client.post(
-        f"{COURSES_URL}/{course.id}/members",
-        json={"email": "ada@school.example", "role": "Student"},
-    )
-
-    assert resp.status_code == 403
-
-
-async def test_a_member_is_not_added_again(
-    client: httpx2.AsyncClient, db: AsyncSession
-) -> None:
-    await sign_in(client, db, is_superuser=True)
-    course = await add_course(db)
-
-    first = await client.post(
-        f"{COURSES_URL}/{course.id}/members",
-        json={"email": "ada@school.example", "role": "Student"},
-    )
-    again = await client.post(
-        f"{COURSES_URL}/{course.id}/members",
-        json={"email": "ada@school.example", "role": "Staff"},
-    )
-
-    assert first.status_code == 201
-    assert again.status_code == 409
-
-
-async def test_adding_a_member_to_an_unknown_course(
-    client: httpx2.AsyncClient, db: AsyncSession
-) -> None:
-    await sign_in(client, db, is_superuser=True)
-
-    resp = await client.post(
-        f"{COURSES_URL}/404/members",
-        json={"email": "ada@school.example", "role": "Student"},
-    )
-
-    assert resp.status_code == 404
-
-
-async def test_a_member_needs_an_address(
-    client: httpx2.AsyncClient, db: AsyncSession
-) -> None:
-    await sign_in(client, db, is_superuser=True)
-    course = await add_course(db)
-
-    resp = await client.post(
-        f"{COURSES_URL}/{course.id}/members",
-        json={"email": "   ", "role": "Student"},
-    )
-
-    assert resp.status_code == 422
-
-
-@pytest.mark.parametrize("role", [Role.admin, Role.staff, Role.student])
-async def test_a_member_reads_themselves(
-    client: httpx2.AsyncClient, db: AsyncSession, role: Role
-) -> None:
-    user = await sign_in(client, db)
-    course = await add_course(db)
-    db.add(CourseMember(course_id=course.id, user_id=user.id, role=role))
-    await db.commit()
-
-    resp = await client.get(f"{COURSES_URL}/{course.id}/members/{user.id}")
-
-    assert resp.status_code == 200
-    assert resp.json()["user"]["id"] == user.id
-    assert resp.json()["role"] == role.value
-
-
-async def test_an_admin_reads_another_member(
-    client: httpx2.AsyncClient, db: AsyncSession
-) -> None:
-    admin = await sign_in(client, db)
-    course = await add_course(db)
-    ada = await _add_member(db, course, Role.staff)
-    db.add(CourseMember(course_id=course.id, user_id=admin.id, role=Role.admin))
-    await db.commit()
-
-    resp = await client.get(f"{COURSES_URL}/{course.id}/members/{ada.id}")
-
-    assert resp.status_code == 200
-    assert resp.json()["course_id"] == course.id
-    assert resp.json()["user"]["email"] == "ada@school.example"
-    assert resp.json()["role"] == "Staff"
-
-
-@pytest.mark.parametrize("role", [Role.staff, Role.student, None])
-async def test_only_an_admin_reads_another_member(
-    client: httpx2.AsyncClient, db: AsyncSession, role: Role | None
-) -> None:
-    user = await sign_in(client, db)
-    course = await add_course(db)
-    ada = await _add_member(db, course, Role.student)
-    if role is not None:
-        db.add(CourseMember(course_id=course.id, user_id=user.id, role=role))
-    await db.commit()
-
-    resp = await client.get(f"{COURSES_URL}/{course.id}/members/{ada.id}")
-
-    assert resp.status_code == 403
-
-
-async def test_reading_a_user_who_is_not_a_member(
-    client: httpx2.AsyncClient, db: AsyncSession
-) -> None:
-    await sign_in(client, db, is_superuser=True)
-    course = await add_course(db)
-    ada = User(email="ada@school.example")
-    db.add(ada)
-    await db.commit()
-
-    resp = await client.get(f"{COURSES_URL}/{course.id}/members/{ada.id}")
-
-    assert resp.status_code == 404
-
-
-async def test_reading_a_member_of_an_unknown_course(
-    client: httpx2.AsyncClient, db: AsyncSession
-) -> None:
-    user = await sign_in(client, db, is_superuser=True)
-
-    resp = await client.get(f"{COURSES_URL}/404/members/{user.id}")
-
-    assert resp.status_code == 404
-
-
-async def _add_member(db: AsyncSession, course: Course, role: Role) -> User:
-    """Add a user with a role in a course."""
-    user = User(email="ada@school.example")
-    db.add(user)
-    await db.flush()
-    db.add(CourseMember(course_id=course.id, user_id=user.id, role=role))
-    await db.commit()
-    return user

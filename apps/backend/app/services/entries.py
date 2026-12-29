@@ -1,4 +1,4 @@
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -26,7 +26,7 @@ from app.services.errors import (
     PermissionDeniedError,
 )
 from app.services.queues import QueueAction, QueueService
-from app.services.rules import Action, Guard, Permission
+from app.services.rules import Action, Guard, Permission, check_action
 from app.services.system import System
 from app.services.users import User, to_user
 
@@ -583,6 +583,55 @@ class EntryService:
             .order_by(models.EntryEvent.id)
         )
         return [_to_event(row) for row in rows]
+
+    async def close_for_students(
+        self, actor: Actor, course_id: int, student_ids: Collection[int]
+    ) -> None:
+        """Close as `removed` each open entry of some students in a course.
+
+        An entry that closes meanwhile, such as when its student leaves,
+        stays as it is.
+
+        Args:
+            actor: Who asks. Only staff and admins of the course may.
+            course_id: The course.
+            student_ids: The users whose entries close.
+
+        Raises:
+            PermissionDeniedError: The actor is not staff of the course.
+        """
+        entries = await self._db.scalars(
+            select(models.Entry)
+            .join(models.Entry.queue)
+            .where(
+                models.Queue.course_id == course_id,
+                models.Entry.student_id.in_(student_ids),
+                models.Entry.status != EntryStatus.closed,
+            )
+        )
+        role = await self._access.role_in(actor, course_id)
+        entry_ids: list[int] = []
+        for entry in entries:
+            check_action(EntryAction.close, actor, role, entry)
+            entry_ids.append(entry.id)
+        closed = await self._db.execute(
+            update(models.Entry)
+            .where(
+                models.Entry.id.in_(entry_ids),
+                *EntryAction.close.value.where(),
+            )
+            .values(**_closed(Outcome.removed), updated_at=func.now())
+            .returning(models.Entry.id, models.Entry.queue_id)
+        )
+        queue_ids: set[int] = set()
+        for entry_id, queue_id in closed.tuples():
+            self._record(
+                entry_id, EntryEventKind.closed, actor, outcome=Outcome.removed
+            )
+            queue_ids.add(queue_id)
+        await self._db.flush()
+        for queue_id in sorted(queue_ids):
+            await announce_queue_change(self._db, queue_id)
 
     async def _act(
         self,

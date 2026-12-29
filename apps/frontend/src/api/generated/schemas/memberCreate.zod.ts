@@ -6,12 +6,13 @@
  */
 import * as zod from 'zod';
 
-export const memberCreateEmailMin = 1;
 export const memberCreateEmailMax = 320;
 
 
+export const memberCreateEmailRegExp = new RegExp('^[^@\\s]+@[^@\\s]+$');
+
 export const MemberCreate = zod.object({
-  "email": zod.string().min(memberCreateEmailMin).max(memberCreateEmailMax),
+  "email": zod.string().max(memberCreateEmailMax).regex(memberCreateEmailRegExp),
   "role": zod.enum(['Admin', 'Staff', 'Student']).describe('What a course member may do in a course.')
 }).describe('The body that gives a user a role in a course.')
 

@@ -13,6 +13,13 @@
     <template v-else-if="course.data.value">
       <h1>{{ course.data.value.name }}</h1>
 
+      <RouterLink
+        v-if="course.data.value.links.members"
+        :to="{ name: 'members', params: { courseId } }"
+      >
+        Members
+      </RouterLink>
+
       <QueueList :course-id="courseId" />
     </template>
   </main>

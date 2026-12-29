@@ -3,7 +3,6 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload
 
 from app import models
 from app.core.roles import Role
@@ -22,17 +21,16 @@ from app.services.rules import (
     is_superuser,
     no_state,
 )
-from app.services.system import System
-from app.services.users import User, find_or_add_row, to_user
 
 
 class CourseAction(Action):
     """What a reader may do to a course, and who may."""
 
     read = Rule[None](who=is_member)
-    read_member = Rule[None](who=is_admin)
+    read_members = Rule[None](who=is_admin)
     add_queue = Rule[None](who=is_admin)
     add_member = Rule[None](who=is_admin)
+    set_roster = Rule[None](who=is_admin)
     delete = Rule[None](who=is_superuser)
 
 
@@ -76,17 +74,8 @@ class Courses:
     allowed_actions: frozenset[UserAction]
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Member:
-    """A user who has a role in a course."""
-
-    course_id: int
-    user: User
-    role: Role
-
-
 class CourseService:
-    """Creates, lists, reads, and deletes courses, and adds members."""
+    """Creates, lists, reads, and deletes courses."""
 
     def __init__(self, db: AsyncSession, access: AccessService) -> None:
         self._db = db
@@ -192,80 +181,6 @@ class CourseService:
         )
         await self._db.flush()
 
-    async def add_member(
-        self, actor: Actor, course_id: int, email: str, role: Role
-    ) -> Member:
-        """Give the user with an address a role in a course.
-
-        Args:
-            actor: Who asks. Only an admin of the course may add a member.
-            course_id: The course.
-            email: The user's address. The user is added when they are new.
-            role: The role to give.
-
-        Returns:
-            The new member.
-
-        Raises:
-            NotFoundError: The course does not exist.
-            PermissionDeniedError: The actor is not an admin of the course.
-            ConflictError: The user is already a member of the course.
-        """
-        await self.load(actor, course_id, CourseAction.add_member)
-        user = await find_or_add_row(self._db, email)
-        async with refuse_duplicate(
-            self._db,
-            models.COURSE_MEMBER_KEY,
-            "Already a member of this course",
-        ):
-            self._db.add(
-                models.CourseMember(
-                    course_id=course_id, user_id=user.id, role=role
-                )
-            )
-        return Member(course_id=course_id, user=to_user(user), role=role)
-
-    async def get_member(
-        self, actor: Actor, course_id: int, user_id: int
-    ) -> Member:
-        """Return a member of a course.
-
-        Args:
-            actor: Who asks. An admin of the course may read any member. A
-                member may read themselves.
-            course_id: The course.
-            user_id: The member's user.
-
-        Returns:
-            The member.
-
-        Raises:
-            NotFoundError: The course does not exist, or the user is not a
-                member of it.
-            PermissionDeniedError: The actor is not a member of the course,
-                or reads another member without the admin role.
-        """
-        action = (
-            CourseAction.read
-            if _user_id(actor) == user_id
-            else CourseAction.read_member
-        )
-        await self.load(actor, course_id, action)
-        member = await self._db.scalar(
-            select(models.CourseMember)
-            .where(
-                models.CourseMember.course_id == course_id,
-                models.CourseMember.user_id == user_id,
-            )
-            .options(joinedload(models.CourseMember.user))
-        )
-        if member is None:
-            msg = "Member not found"
-            raise NotFoundError(msg)
-        return Member(
-            course_id=course_id, user=to_user(member.user), role=member.role
-        )
-
     async def load(
         self, actor: Actor, course_id: int, action: CourseAction
     ) -> models.Course:
@@ -311,11 +226,6 @@ class CourseService:
             msg = "Course not found"
             raise NotFoundError(msg)
         return row
-
-
-def _user_id(actor: Actor) -> int | None:
-    """Return the actor's user id, or None for the app itself."""
-    return None if isinstance(actor, System) else actor.id
 
 
 def _to_course(

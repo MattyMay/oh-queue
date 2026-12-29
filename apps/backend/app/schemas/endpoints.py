@@ -14,11 +14,27 @@ def add_member(*, course_id: int) -> LinkPublic:
     )
 
 
+def add_staff(*, course_id: int) -> LinkPublic:
+    """Link to `POST /api/v1/courses/{course_id}/staff`."""
+    return LinkPublic(
+        href=f"/api/v1/courses/{course_id}/staff",
+        method="POST",
+    )
+
+
 def callback() -> LinkPublic:
     """Link to `GET /api/v1/auth/callback`."""
     return LinkPublic(
         href="/api/v1/auth/callback",
         method="GET",
+    )
+
+
+def change_member(*, course_id: int, member_id: int) -> LinkPublic:
+    """Link to `PATCH /api/v1/courses/{course_id}/members/{member_id}`."""
+    return LinkPublic(
+        href=f"/api/v1/courses/{course_id}/members/{member_id}",
+        method="PATCH",
     )
 
 
@@ -174,6 +190,14 @@ def list_entry_events(*, entry_id: int) -> LinkPublic:
     )
 
 
+def list_members(*, course_id: int) -> LinkPublic:
+    """Link to `GET /api/v1/courses/{course_id}/members`."""
+    return LinkPublic(
+        href=f"/api/v1/courses/{course_id}/members",
+        method="GET",
+    )
+
+
 def list_queue_schedules(*, queue_id: int) -> LinkPublic:
     """Link to `GET /api/v1/queues/{queue_id}/schedules`."""
     return LinkPublic(
@@ -219,6 +243,14 @@ def pin_entry(*, entry_id: int) -> LinkPublic:
     return LinkPublic(
         href=f"/api/v1/entries/{entry_id}/pin",
         method="PUT",
+    )
+
+
+def preview_roster(*, course_id: int) -> LinkPublic:
+    """Link to `POST /api/v1/courses/{course_id}/roster/preview`."""
+    return LinkPublic(
+        href=f"/api/v1/courses/{course_id}/roster/preview",
+        method="POST",
     )
 
 
@@ -283,6 +315,22 @@ def read_user_photo(*, user_id: int) -> LinkPublic:
     return LinkPublic(
         href=f"/api/v1/users/{user_id}/photo",
         method="GET",
+    )
+
+
+def remove_member(*, course_id: int, member_id: int) -> LinkPublic:
+    """Link to `DELETE /api/v1/courses/{course_id}/members/{member_id}`."""
+    return LinkPublic(
+        href=f"/api/v1/courses/{course_id}/members/{member_id}",
+        method="DELETE",
+    )
+
+
+def set_roster(*, course_id: int) -> LinkPublic:
+    """Link to `PUT /api/v1/courses/{course_id}/roster`."""
+    return LinkPublic(
+        href=f"/api/v1/courses/{course_id}/roster",
+        method="PUT",
     )
 
 

@@ -4,6 +4,8 @@ import type {
   EntriesLinksPublic,
   EntryLinksPublic,
   LinkPublic,
+  MemberLinksPublic,
+  MembersLinksPublic,
   QueueLinksPublic,
   QueuesLinksPublic,
 } from '@/api/generated/schemas'
@@ -106,7 +108,11 @@ export function courseLinks(
 
   const actions: Record<CourseAction, LinkPublic | null> = {
     add_queue: at('add_queue'),
+    members: at('members'),
     add_member: at('add_member'),
+    add_staff: at('add_staff'),
+    preview_roster: at('preview_roster'),
+    set_roster: at('set_roster'),
     delete: at('delete'),
   }
 
@@ -114,6 +120,40 @@ export function courseLinks(
     self: read(`/api/v1/courses/${courseId}`),
     queues: read(`/api/v1/courses/${courseId}/queues`),
     ...actions,
+  }
+}
+
+/**
+ * Build the links of a member that offers only the given actions.
+ *
+ * @param courseId The course.
+ * @param memberId The member's user.
+ * @param offered The actions the reader may take.
+ */
+export function memberLinks(
+  courseId: number,
+  memberId: number,
+  ...offered: Exclude<keyof MemberLinksPublic, 'self' | 'course'>[]
+): MemberLinksPublic {
+  const href = `/api/v1/courses/${courseId}/members/${memberId}`
+
+  return {
+    self: read(href),
+    course: read(`/api/v1/courses/${courseId}`),
+    change_role: offer(offered, 'change_role', href),
+    remove: offer(offered, 'remove', href),
+  }
+}
+
+/**
+ * Build the links of the members of a course.
+ *
+ * @param courseId The course.
+ */
+export function membersLinks(courseId: number): MembersLinksPublic {
+  return {
+    self: read(`/api/v1/courses/${courseId}/members`),
+    course: read(`/api/v1/courses/${courseId}`),
   }
 }
 

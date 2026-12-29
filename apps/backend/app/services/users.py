@@ -1,6 +1,8 @@
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import models
@@ -65,6 +67,34 @@ async def find_or_add_row(db: AsyncSession, email: str) -> models.User:
         )
         return result.scalar_one()
     return row
+
+
+async def find_or_add_rows(
+    db: AsyncSession, emails: Collection[str]
+) -> Sequence[models.User]:
+    """Return the row of the user with each address, adding the new ones.
+
+    It does for many addresses what `find_or_add_row` does for one, in two
+    statements.
+
+    Args:
+        db: The database session.
+        emails: The addresses, at least one. Two that differ only in case
+            are the same.
+
+    Returns:
+        The rows, in no order.
+    """
+    lowered = {email.lower() for email in emails}
+    await db.execute(
+        insert(models.User)
+        .values([{"email": email} for email in sorted(lowered)])
+        .on_conflict_do_nothing()
+    )
+    rows = await db.scalars(
+        select(models.User).where(models.User.email.in_(lowered))
+    )
+    return rows.all()
 
 
 async def find_row(db: AsyncSession, email: str) -> models.User | None:

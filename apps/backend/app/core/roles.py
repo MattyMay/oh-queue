@@ -19,3 +19,10 @@ class Role(enum.Enum):
         """
         ranks = [Role.student, Role.staff, Role.admin]
         return ranks.index(self) >= ranks.index(other)
+
+
+class StaffRole(enum.Enum):
+    """A role that helps students. Each value is the same as in `Role`."""
+
+    admin = "Admin"
+    staff = "Staff"
