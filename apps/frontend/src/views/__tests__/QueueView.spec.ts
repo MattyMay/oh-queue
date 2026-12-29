@@ -1023,6 +1023,96 @@ describe('the queue page as the queue changes', () => {
     expect(itemOf(ALAN)).not.toBeNull()
   })
 
+  // Regression: a student joined while the staff page still loaded, and staff
+  // saw "Nobody is waiting" until the queue changed again. TanStack Query does
+  // not start a new read while the first read of a query runs, so the signal
+  // had no effect, and the page kept the old answer.
+  it('shows a change that comes during the first read of the entries', async () => {
+    const streams = new FakeStreams()
+    let answerFirstRead = () => {}
+
+    const firstAnswer = new Promise<void>((resolve) => {
+      answerFirstRead = resolve
+    })
+
+    let open: EntryPublic[] = []
+
+    await mountQueue(
+      [
+        queueFor(),
+        http.get(`*/api/v1/queues/${QUEUE_ID}/entries`, async () => {
+          const data = open
+          await firstAnswer
+
+          return HttpResponse.json({
+            role: 'Staff',
+            links: entriesLinks(QUEUE_ID),
+            data,
+          })
+        }),
+      ],
+      streams,
+    )
+
+    // Alan joins while the first read is held back.
+    open = [entry({ student: ALAN })]
+    // The server signals the change.
+    streams.send(CHANGES_URL)
+    streams.send(CHANGES_URL)
+    await flushPromises()
+    // The old, empty answer arrives.
+    answerFirstRead()
+
+    await vi.waitFor(() => {
+      expect(itemOf(ALAN)).not.toBeNull()
+    })
+  })
+
+  it('shows new entries while the read of the queue still runs', async () => {
+    const streams = new FakeStreams()
+    let queueReads = 0
+    let answerFirstRead = () => {}
+
+    const firstAnswer = new Promise<void>((resolve) => {
+      answerFirstRead = resolve
+    })
+
+    let open: EntryPublic[] = []
+
+    await mountQueue(
+      [
+        http.get(`*/api/v1/queues/${QUEUE_ID}`, () => {
+          queueReads += 1
+
+          return queueReads === 1
+            ? HttpResponse.json(queue({ id: QUEUE_ID }))
+            : new Promise<never>(() => {})
+        }),
+        http.get(`*/api/v1/queues/${QUEUE_ID}/entries`, async () => {
+          const data = open
+          await firstAnswer
+
+          return HttpResponse.json({
+            role: 'Staff',
+            links: entriesLinks(QUEUE_ID),
+            data,
+          })
+        }),
+      ],
+      streams,
+    )
+
+    open = [entry({ student: ALAN })]
+    streams.send(CHANGES_URL)
+    await flushPromises()
+    answerFirstRead()
+
+    await vi.waitFor(() => {
+      expect(itemOf(ALAN)).not.toBeNull()
+    })
+    expect(queueReads).toBe(2)
+  })
+
   it('reads the entries once for each signal', async () => {
     const streams = new FakeStreams()
     let reads = 0
