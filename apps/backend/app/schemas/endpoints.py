@@ -30,6 +30,14 @@ def close_entry(*, entry_id: int) -> LinkPublic:
     )
 
 
+def close_queue(*, queue_id: int) -> LinkPublic:
+    """Link to `POST /api/v1/queues/{queue_id}/close`."""
+    return LinkPublic(
+        href=f"/api/v1/queues/{queue_id}/close",
+        method="POST",
+    )
+
+
 def create_course() -> LinkPublic:
     """Link to `POST /api/v1/courses`."""
     return LinkPublic(
@@ -194,6 +202,14 @@ def logout() -> LinkPublic:
     """Link to `POST /api/v1/auth/logout`."""
     return LinkPublic(
         href="/api/v1/auth/logout",
+        method="POST",
+    )
+
+
+def open_queue(*, queue_id: int) -> LinkPublic:
+    """Link to `POST /api/v1/queues/{queue_id}/open`."""
+    return LinkPublic(
+        href=f"/api/v1/queues/{queue_id}/open",
         method="POST",
     )
 

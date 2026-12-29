@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -11,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.recurrence import Recurrence
 from app.core.roles import Role
 from app.core.security import SESSION_COOKIE_NAME, create_session_token
+from app.db.changes import QueueChanges
 from app.db.session import transaction
 from app.models.course import Course, CourseMember
 from app.models.queue import Queue
@@ -339,6 +341,26 @@ async def test_deleting_an_unknown_schedule(
     resp = await client.delete("/api/v1/schedules/404")
 
     assert resp.status_code == 404
+
+
+async def test_each_change_to_the_schedules_signals_the_queue(
+    client: httpx2.AsyncClient, db: AsyncSession, queue_changes: QueueChanges
+) -> None:
+    queue_id = await _sign_in_to_queue(client, db, Role.admin)
+
+    async with queue_changes.subscribe(queue_id) as signals:
+        added = await client.post(
+            f"/api/v1/queues/{queue_id}/schedules", json=BODY
+        )
+        await asyncio.wait_for(anext(signals), 2)
+
+        self_link = added.json()["links"]["self"]["href"]
+        changed = await client.put(self_link, json=BODY)
+        assert changed.status_code == 200
+        await asyncio.wait_for(anext(signals), 2)
+
+        await client.delete(self_link)
+        await asyncio.wait_for(anext(signals), 2)
 
 
 async def _sign_in_to_queue(

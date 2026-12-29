@@ -1232,6 +1232,29 @@
             "title": "Name",
             "type": "string"
           },
+          "next_change": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the queue next opens or closes on its own, or null for never.",
+            "title": "Next Change"
+          },
+          "open": {
+            "description": "Whether students may join now.",
+            "title": "Open",
+            "type": "boolean"
+          },
+          "open_by_hours": {
+            "description": "Whether the queue would be open if nobody had opened or closed it by\nhand.",
+            "title": "Open By Hours",
+            "type": "boolean"
+          },
           "role": {
             "description": "The reader's role in the course.",
             "enum": [
@@ -1247,8 +1270,11 @@
           "course_id",
           "name",
           "fields",
+          "open",
+          "next_change",
           "role",
           "hours_source",
+          "open_by_hours",
           "links"
         ],
         "title": "QueueForStaffPublic",
@@ -1275,6 +1301,24 @@
             "title": "Name",
             "type": "string"
           },
+          "next_change": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the queue next opens or closes on its own, or null for never.",
+            "title": "Next Change"
+          },
+          "open": {
+            "description": "Whether students may join now.",
+            "title": "Open",
+            "type": "boolean"
+          },
           "role": {
             "const": "Student",
             "description": "The reader's role in the course.",
@@ -1287,6 +1331,8 @@
           "course_id",
           "name",
           "fields",
+          "open",
+          "next_change",
           "role",
           "links"
         ],
@@ -1310,6 +1356,17 @@
           "changes": {
             "$ref": "#/components/schemas/LinkPublic",
             "description": "Stream a signal each time the queue may have changed."
+          },
+          "close": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Close the queue by hand."
           },
           "course": {
             "$ref": "#/components/schemas/LinkPublic"
@@ -1359,6 +1416,17 @@
             ],
             "description": "Add an entry. The body is an `EntryCreate`."
           },
+          "open": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkPublic"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Open the queue by hand."
+          },
           "read_calendar": {
             "anyOf": [
               {
@@ -1404,6 +1472,8 @@
           "changes",
           "schedules",
           "join",
+          "open",
+          "close",
           "add_schedule",
           "read_calendar",
           "set_calendar",
@@ -1435,6 +1505,24 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "next_change": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the queue next opens or closes on its own, or null for never.",
+            "title": "Next Change"
+          },
+          "open": {
+            "description": "Whether students may join now.",
+            "title": "Open",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1442,6 +1530,8 @@
           "course_id",
           "name",
           "fields",
+          "open",
+          "next_change",
           "links"
         ],
         "title": "QueuePublic",
@@ -4763,7 +4853,7 @@
     },
     "/api/v1/queues/{queue_id}/changes": {
       "get": {
-        "description": "Stream a signal each time a queue may have changed.\n\nThe stream sends one signal when it opens, and then one after each\nchange. Read the queue's entries again on each signal. Signals that\ncome close together may arrive as one.",
+        "description": "Stream a signal each time a queue may have changed.\n\nThe stream sends one signal when it opens, and then one after each\nchange. Read the queue and its entries again on each signal. Signals that\ncome close together may arrive as one.",
         "operationId": "watch_queue",
         "parameters": [
           {
@@ -4881,6 +4971,121 @@
         ]
       }
     },
+    "/api/v1/queues/{queue_id}/close": {
+      "post": {
+        "description": "Close a queue by hand, until its hours next open it.\n\nStaff and admins of the course only. The entries in the queue stay open.\nIt answers 409 when the queue is closed.",
+        "operationId": "close_queue",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "queue_id",
+            "required": true,
+            "schema": {
+              "title": "Queue Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "oh_queue_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Oh Queue Session"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "dev_user",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dev User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueuePublic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Not signed in"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "No such resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Clashes with a resource that already exists"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Close Queue",
+        "tags": [
+          "queues"
+        ]
+      }
+    },
     "/api/v1/queues/{queue_id}/entries": {
       "get": {
         "description": "Return the open entries of a queue, in queue order.\n\nPinned entries come first, then higher priority, then the earlier join.\nStaff and admins see every open entry. A student sees how many entries\nwait, and only their own entry, with its place.",
@@ -4986,7 +5191,7 @@
         ]
       },
       "post": {
-        "description": "Add an entry for the reader to the end of a queue.\n\nStudents of the course only. It answers 409 when the reader already has\nan open entry in the queue, when a field that the queue requires has no\nvalue, or when a field that is off has one.",
+        "description": "Add an entry for the reader to the end of a queue.\n\nStudents of the course only. It answers 409 when the queue is closed,\nwhen the reader already has an open entry in it, when a field that the\nqueue requires has no value, or when a field that is off has one.",
         "operationId": "join_queue",
         "parameters": [
           {
@@ -5114,6 +5319,121 @@
         "summary": "Join Queue",
         "tags": [
           "entries"
+        ]
+      }
+    },
+    "/api/v1/queues/{queue_id}/open": {
+      "post": {
+        "description": "Open a queue by hand, until its hours next close it.\n\nStaff and admins of the course only. A queue with no hours ahead stays\nopen until someone closes it. It answers 409 when the queue is open.",
+        "operationId": "open_queue",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "queue_id",
+            "required": true,
+            "schema": {
+              "title": "Queue Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "oh_queue_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Oh Queue Session"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "dev_user",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dev User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueuePublic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Not signed in"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Signed in, without the role the route needs; or a write sent from a page on another origin"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "No such resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            },
+            "description": "Clashes with a resource that already exists"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Queue",
+        "tags": [
+          "queues"
         ]
       }
     },

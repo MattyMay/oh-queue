@@ -15,11 +15,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import models
 from app.core.hours import HoursSource
 from app.core.ical import CalendarEvent, events_between, title_pattern
+from app.db.changes import announce_queue_change
 from app.services.access import AccessService, Actor
 from app.services.errors import (
     CalendarSyncError,
     NotFoundError,
 )
+from app.services.openings import drop_ended_override
 from app.services.queues import QueueAction, QueueService
 
 SYNC_AHEAD = timedelta(weeks=8)
@@ -91,7 +93,8 @@ class CalendarService:
     A sync reads the events whose titles match the queue's pattern, from
     now to `SYNC_AHEAD`. A recurring event gives each of its occurrences.
     Events that overlap or touch become one open time. The sync replaces the
-    open times it made before that have not ended.
+    open times it made before that have not ended. A change to the open times
+    signals the queue when the transaction commits.
     """
 
     def __init__(
@@ -170,7 +173,7 @@ class CalendarService:
         row.url = url
         row.pattern = pattern.pattern
         await self._db.flush()
-        await self._replace_open_times(row, times, now)
+        await self._replace_open_times(queue, row, times, now)
         await self._db.flush()
         return _to_calendar(row)
 
@@ -203,7 +206,7 @@ class CalendarService:
         except CalendarSyncError as error:
             row.sync_error = str(error)
         else:
-            await self._replace_open_times(row, times, now)
+            await self._replace_open_times(queue, row, times, now)
         await self._db.flush()
         return _to_calendar(row)
 
@@ -246,16 +249,19 @@ class CalendarService:
             actor, queue_id, QueueAction.delete_calendar
         )
         row = await self._row(queue.id)
+        now = datetime.now(UTC)
+        await drop_ended_override(self._db, queue, now)
         await self._db.execute(
             delete(models.TimeInterval).where(
                 models.TimeInterval.calendar_id == row.id,
-                models.TimeInterval.end_time > datetime.now(UTC),
+                models.TimeInterval.end_time > now,
             )
         )
         await self._db.delete(row)
         await self._db.flush()
         queue.hours_source = None
         await self._db.flush()
+        await announce_queue_change(self._db, queue.id)
 
     async def _row(self, queue_id: int) -> models.QueueCalendar:
         """Return the calendar row of a queue, or raise NotFoundError."""
@@ -288,19 +294,30 @@ class CalendarService:
         )
 
     async def _replace_open_times(
-        self, row: models.QueueCalendar, times: Times, now: datetime
+        self,
+        queue: models.Queue,
+        row: models.QueueCalendar,
+        times: Times,
+        now: datetime,
     ) -> None:
         """Replace the calendar's open times that have not ended.
 
         The new times leave out any part that another open time of the queue
-        already covers.
+        already covers. The queue is signaled only when its open times
+        change.
         """
-        await self._db.execute(
-            delete(models.TimeInterval).where(
+        await drop_ended_override(self._db, queue, now)
+        replaced = await self._db.execute(
+            delete(models.TimeInterval)
+            .where(
                 models.TimeInterval.calendar_id == row.id,
                 models.TimeInterval.end_time > now,
             )
+            .returning(
+                models.TimeInterval.start_time, models.TimeInterval.end_time
+            )
         )
+        old_times = set(replaced.tuples())
         if times:
             kept = await self._db.execute(
                 select(
@@ -321,6 +338,8 @@ class CalendarService:
             )
             for start, end in times
         )
+        if set(times) != old_times:
+            await announce_queue_change(self._db, queue.id)
         row.synced_at = now
         row.sync_error = None
 

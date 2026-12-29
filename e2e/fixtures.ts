@@ -10,7 +10,7 @@ import {
 
 import { DEV_USER_COOKIE, E2E_ADMIN, ME_URL } from './api'
 
-/** A queue in a new course, with a student and a staff member. */
+/** An open queue in a new course, with a student and a staff member. */
 export interface QueueSetup {
   id: number
   name: string
@@ -122,6 +122,7 @@ export const test = base.extend<SignedIn>({
     const id = idOf(
       await post(admin, `/api/v1/courses/${courseId}/queues`, { name }),
     )
+    await post(admin, `/api/v1/queues/${id}/open`, {})
     const student = `student-${key}@example.test`
     const staff = `staff-${key}@example.test`
 
@@ -159,6 +160,27 @@ export async function joinQueue(
   values: object = { description: 'Help' },
 ): Promise<number> {
   return idOf(await post(api, `/api/v1/queues/${queueId}/entries`, values))
+}
+
+/**
+ * Give a queue one open time, through the API.
+ *
+ * @param api The request context of an admin of the queue's course.
+ * @param queueId The queue.
+ * @param startsAt When the queue opens. The time of day is not exact, because
+ * the API takes it in the course's time zone.
+ * @throws {Error} When the API refuses.
+ */
+export async function addHours(
+  api: APIRequestContext,
+  queueId: number,
+  startsAt: Date,
+): Promise<void> {
+  await post(api, `/api/v1/queues/${queueId}/schedules`, {
+    rule: 'FREQ=DAILY;COUNT=1',
+    starts_at: startsAt.toISOString().slice(0, 19),
+    duration: 'PT23H',
+  })
 }
 
 /**

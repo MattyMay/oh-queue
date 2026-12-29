@@ -1,7 +1,13 @@
-"""Build the services on one session, wired the way `api/deps.py` wires them."""
+"""Build the rows and services that many tests need.
+
+The services share one session, wired the way `api/deps.py` wires them.
+"""
+
+from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.queue import Queue
 from app.services.access import AccessService
 from app.services.calendars import CalendarFeed, CalendarService
 from app.services.courses import CourseService
@@ -39,3 +45,13 @@ def entry_service(db: AsyncSession) -> EntryService:
 def photo_service(db: AsyncSession) -> PhotoService:
     """Return the photo service on a session."""
     return PhotoService(db, AccessService(db))
+
+
+def open_queue(course_id: int, name: str = "Lab") -> Queue:
+    """Return the row of a queue that staff opened, and that has no hours."""
+    return Queue(
+        course_id=course_id,
+        name=name,
+        override_open=True,
+        override_at=datetime(2026, 1, 1, tzinfo=UTC),
+    )

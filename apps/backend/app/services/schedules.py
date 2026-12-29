@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import models
 from app.core.hours import HoursSource
 from app.core.recurrence import Occurrence, Recurrence
+from app.db.changes import announce_queue_change
 from app.services.access import AccessService, Actor
 from app.services.errors import ConflictError, NotFoundError
 from app.services.queues import QueueAction, QueueService
@@ -51,7 +52,8 @@ class ScheduleService:
     """Creates, changes, and deletes the schedules of queues.
 
     Each occurrence of a schedule becomes a time interval when the queue is
-    open. The service keeps the intervals in step with the schedule.
+    open. The service keeps the intervals in step with the schedule. Each
+    change signals the queue when the transaction commits.
     """
 
     def __init__(
@@ -158,6 +160,7 @@ class ScheduleService:
         await self._db.flush()
         self._add_intervals(schedule, occurrences)
         await self._db.flush()
+        await announce_queue_change(self._db, queue.id)
         role = await self._access.role_in(actor, queue.course_id)
         allowed_actions = await self._guard.allowed_actions(
             actor, role, schedule
@@ -213,6 +216,7 @@ class ScheduleService:
         schedule.duration = recurrence.duration
         self._add_intervals(schedule, occurrences)
         await self._db.flush()
+        await announce_queue_change(self._db, queue.id)
         return _to_schedule(schedule, permission.allowed_actions)
 
     async def delete(self, actor: Actor, schedule_id: int) -> None:
@@ -248,6 +252,7 @@ class ScheduleService:
         if remaining is None:
             queue.hours_source = None
         await self._db.flush()
+        await announce_queue_change(self._db, queue.id)
 
     async def _refuse_overlaps(
         self,

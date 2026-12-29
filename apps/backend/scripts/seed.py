@@ -1,5 +1,7 @@
 """Fill an empty development database with sample users, courses, and queues.
 
+Each queue is open, and has no hours.
+
 Sign in as a sample user with the `dev_user` cookie. The seed runs only
 with `DEV_AUTH` on, and only before any course exists. To seed again, wipe
 the database first: `docker compose down -v`.
@@ -101,7 +103,8 @@ async def seed(
         for email, role in members.items():
             await courses.add_member(SYSTEM, course.id, email, role)
         for queue in QUEUES[name]:
-            await queues.create(SYSTEM, course.id, queue)
+            added = await queues.create(SYSTEM, course.id, queue)
+            await queues.open(SYSTEM, added.id)
 
 
 if __name__ == "__main__":

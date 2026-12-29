@@ -1,5 +1,5 @@
 import { E2E_ADMIN } from '../api'
-import { test, expect } from '../fixtures'
+import { addHours, test, expect } from '../fixtures'
 
 test('a student joins, and sees staff help them without a reload', async ({
   queue,
@@ -74,3 +74,71 @@ test('an admin asks for a meeting link, and a student joins with one', async ({
     'https://meet.example/ada',
   )
 })
+
+test('staff close and open a queue, and a student sees it without a reload', async ({
+  queue,
+  pageAs,
+}) => {
+  const student = await pageAs(queue.student)
+  const staff = await pageAs(queue.staff)
+  await student.goto(`/queues/${queue.id}`)
+  await staff.goto(`/queues/${queue.id}`)
+  await expect(student.getByRole('button', { name: 'join' })).toBeVisible()
+
+  await staff.getByRole('button', { name: 'close' }).click()
+
+  await expect(student.getByTestId('opening')).toContainText(/closed/i)
+  await expect(student.getByRole('button', { name: 'join' })).toHaveCount(0)
+
+  await staff.getByRole('button', { name: 'open' }).click()
+
+  await expect(student.getByRole('button', { name: 'join' })).toBeVisible()
+})
+
+test('staff confirm before they open a queue outside of its hours', async ({
+  queue,
+  pageAs,
+  apiAs,
+}) => {
+  await addHours(await apiAs(E2E_ADMIN), queue.id, daysFromNow(7))
+  const staff = await pageAs(queue.staff)
+  await staff.goto(`/queues/${queue.id}`)
+  await staff.getByRole('button', { name: 'close' }).click()
+  const open = staff.getByRole('button', { name: 'open' })
+  const opening = staff.getByTestId('opening')
+
+  await open.click()
+  await staff
+    .getByRole('dialog')
+    .getByRole('button', { name: 'cancel' })
+    .click()
+
+  await expect(staff.getByRole('dialog')).toHaveCount(0)
+  await expect(opening).toContainText(/closed/i)
+  await expect(open).toBeFocused()
+
+  await open.click()
+  await staff.getByRole('dialog').getByRole('button', { name: 'open' }).click()
+
+  await expect(opening).not.toContainText(/closed/i)
+})
+
+test('staff confirm before they close a queue during its hours', async ({
+  queue,
+  pageAs,
+  apiAs,
+}) => {
+  await addHours(await apiAs(E2E_ADMIN), queue.id, daysFromNow(-0.5))
+  const staff = await pageAs(queue.staff)
+  await staff.goto(`/queues/${queue.id}`)
+
+  await staff.getByRole('button', { name: 'close' }).click()
+  await staff.getByRole('dialog').getByRole('button', { name: 'close' }).click()
+
+  await expect(staff.getByTestId('opening')).toContainText(/closed/i)
+})
+
+/** Return the time a number of days from now. */
+function daysFromNow(days: number): Date {
+  return new Date(Date.now() + days * 24 * 60 * 60 * 1000)
+}

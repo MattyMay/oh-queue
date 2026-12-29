@@ -1,4 +1,7 @@
-"""Queues of courses. Members read them; admins change them."""
+"""Queues of courses. Members read them, and staff open and close them.
+
+Admins change them.
+"""
 
 from collections.abc import AsyncIterable
 from typing import Annotated
@@ -114,6 +117,36 @@ async def delete_queue(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+@router.post(
+    "/queues/{queue_id}/open",
+    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND, **CONFLICT},
+)
+async def open_queue(
+    queue_id: int, user: CurrentUser, queues: Queues
+) -> QueuePublic:
+    """Open a queue by hand, until its hours next close it.
+
+    Staff and admins of the course only. A queue with no hours ahead stays
+    open until someone closes it. It answers 409 when the queue is open.
+    """
+    return QueuePublic.of(await queues.open(user, queue_id))
+
+
+@router.post(
+    "/queues/{queue_id}/close",
+    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND, **CONFLICT},
+)
+async def close_queue(
+    queue_id: int, user: CurrentUser, queues: Queues
+) -> QueuePublic:
+    """Close a queue by hand, until its hours next open it.
+
+    Staff and admins of the course only. The entries in the queue stay open.
+    It answers 409 when the queue is closed.
+    """
+    return QueuePublic.of(await queues.close(user, queue_id))
+
+
 async def _readable_queue(
     queue_id: int, user: CurrentUser, queues: Queues
 ) -> int:
@@ -138,7 +171,7 @@ async def watch_queue(
     """Stream a signal each time a queue may have changed.
 
     The stream sends one signal when it opens, and then one after each
-    change. Read the queue's entries again on each signal. Signals that
+    change. Read the queue and its entries again on each signal. Signals that
     come close together may arrive as one.
     """
     async with changes.subscribe(queue_id) as signals:

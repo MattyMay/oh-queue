@@ -254,6 +254,11 @@ def is_student(_actor: Actor, role: Role | None) -> bool:
     return role is Role.student
 
 
+def is_staff(_actor: Actor, role: Role | None) -> bool:
+    """Tell whether the actor is staff or an admin of the course."""
+    return role is not None and role.includes(Role.staff)
+
+
 def is_admin(_actor: Actor, role: Role | None) -> bool:
     """Tell whether the actor is an admin of the course."""
     return role is Role.admin

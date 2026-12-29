@@ -1,6 +1,16 @@
+from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Enum, ForeignKey, Index, String, UniqueConstraint, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.entries import FieldSetting
@@ -31,6 +41,11 @@ class Queue(Base, TimestampMixin):
     other way round. It also refuses to change the source while rows of the
     old kind exist.
 
+    `override_open` is what staff set by hand, open or closed, against the
+    queue's hours. `override_at` is when. Both are None when staff set
+    nothing. The row does not say when an override ends: that depends on the
+    queue's `TimeInterval` rows.
+
     Each `<field>_setting` says whether the queue asks for that field of an
     entry.
     """
@@ -39,6 +54,10 @@ class Queue(Base, TimestampMixin):
     __table_args__ = (
         UniqueConstraint(
             "id", "hours_source", name="queue_id_hours_source_key"
+        ),
+        CheckConstraint(
+            "(override_open IS NULL) = (override_at IS NULL)",
+            name="queue_override_open_with_at",
         ),
     )
 
@@ -49,6 +68,10 @@ class Queue(Base, TimestampMixin):
     course: Mapped["Course"] = relationship(back_populates="queues")
     name: Mapped[str] = mapped_column(String(200))
     hours_source: Mapped[HoursSource | None] = mapped_column(HOURS_SOURCE)
+    override_open: Mapped[bool | None]
+    override_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
     description_setting: Mapped[FieldSetting] = mapped_column(
         FIELD_SETTING,
         default=FieldSetting.required,

@@ -44,9 +44,9 @@ async def join_queue(
 ) -> EntryPublic:
     """Add an entry for the reader to the end of a queue.
 
-    Students of the course only. It answers 409 when the reader already has
-    an open entry in the queue, when a field that the queue requires has no
-    value, or when a field that is off has one.
+    Students of the course only. It answers 409 when the queue is closed,
+    when the reader already has an open entry in it, when a field that the
+    queue requires has no value, or when a field that is off has one.
     """
     entry = await entries.join(user, queue_id, body.values())
     response.headers["Location"] = endpoints.read_entry(entry_id=entry.id).href

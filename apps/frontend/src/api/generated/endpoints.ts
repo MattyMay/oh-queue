@@ -2845,6 +2845,94 @@ export const useSyncQueueCalendar = <TError = ErrorType<HTTPError | HTTPValidati
       return useMutation(useSyncQueueCalendarMutationOptions(options), queryClient);
     }
 
+export const getCloseQueueUrl = (queueId: number,) => {
+
+
+
+
+  return `/api/v1/queues/${queueId}/close`
+}
+
+/**
+ * Close a queue by hand, until its hours next open it.
+ *
+ * Staff and admins of the course only. The entries in the queue stay open.
+ * It answers 409 when the queue is closed.
+ * @summary Close Queue
+ */
+export const useCloseQueueHook = (): (queueId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<QueuePublic> => {
+
+      const customFetcher = useApiClient();
+      return (queueId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getCloseQueueUrl(queueId),
+  {
+    ...options,
+    method: 'POST'
+
+    ,
+    schema: QueuePublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getCloseQueueMutationKey = () => ['closeQueue'] as const;
+
+export const useCloseQueueMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useCloseQueueHook>>>, TError,CloseQueueMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useCloseQueueHook>>>, TError,CloseQueueMutationVariables, TContext> => {
+
+const mutationKey = getCloseQueueMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const closeQueue =  useCloseQueueHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useCloseQueueHook>>>, CloseQueueMutationVariables> = (props) => {
+          const {queueId} = props ?? {};
+
+          return  closeQueue(queueId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CloseQueueMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useCloseQueueHook>>>>
+
+    export type CloseQueueMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type CloseQueueMutationVariables = {queueId: number}
+
+    /**
+ * Close a queue by hand, until its hours next open it.
+ *
+ * Staff and admins of the course only. The entries in the queue stay open.
+ * It answers 409 when the queue is closed.
+ * @summary Close Queue
+ */
+export const useCloseQueue = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useCloseQueueHook>>>, TError,CloseQueueMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof useCloseQueueHook>>>,
+        TError,
+        CloseQueueMutationVariables,
+        TContext
+      > => {
+      return useMutation(useCloseQueueMutationOptions(options), queryClient);
+    }
+
 export const getListEntriesUrl = (queueId: number,) => {
 
 
@@ -2951,9 +3039,9 @@ export const getJoinQueueUrl = (queueId: number,) => {
 /**
  * Add an entry for the reader to the end of a queue.
  *
- * Students of the course only. It answers 409 when the reader already has
- * an open entry in the queue, when a field that the queue requires has no
- * value, or when a field that is off has one.
+ * Students of the course only. It answers 409 when the queue is closed,
+ * when the reader already has an open entry in it, when a field that the
+ * queue requires has no value, or when a field that is off has one.
  * @summary Join Queue
  */
 export const useJoinQueueHook = (): (queueId: number,
@@ -3016,9 +3104,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     /**
  * Add an entry for the reader to the end of a queue.
  *
- * Students of the course only. It answers 409 when the reader already has
- * an open entry in the queue, when a field that the queue requires has no
- * value, or when a field that is off has one.
+ * Students of the course only. It answers 409 when the queue is closed,
+ * when the reader already has an open entry in it, when a field that the
+ * queue requires has no value, or when a field that is off has one.
  * @summary Join Queue
  */
 export const useJoinQueue = <TError = ErrorType<HTTPError | HTTPValidationError>,
@@ -3030,6 +3118,94 @@ export const useJoinQueue = <TError = ErrorType<HTTPError | HTTPValidationError>
         TContext
       > => {
       return useMutation(useJoinQueueMutationOptions(options), queryClient);
+    }
+
+export const getOpenQueueUrl = (queueId: number,) => {
+
+
+
+
+  return `/api/v1/queues/${queueId}/open`
+}
+
+/**
+ * Open a queue by hand, until its hours next close it.
+ *
+ * Staff and admins of the course only. A queue with no hours ahead stays
+ * open until someone closes it. It answers 409 when the queue is open.
+ * @summary Open Queue
+ */
+export const useOpenQueueHook = (): (queueId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<QueuePublic> => {
+
+      const customFetcher = useApiClient();
+      return (queueId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getOpenQueueUrl(queueId),
+  {
+    ...options,
+    method: 'POST'
+
+    ,
+    schema: QueuePublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getOpenQueueMutationKey = () => ['openQueue'] as const;
+
+export const useOpenQueueMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useOpenQueueHook>>>, TError,OpenQueueMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useOpenQueueHook>>>, TError,OpenQueueMutationVariables, TContext> => {
+
+const mutationKey = getOpenQueueMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const openQueue =  useOpenQueueHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useOpenQueueHook>>>, OpenQueueMutationVariables> = (props) => {
+          const {queueId} = props ?? {};
+
+          return  openQueue(queueId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OpenQueueMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useOpenQueueHook>>>>
+
+    export type OpenQueueMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type OpenQueueMutationVariables = {queueId: number}
+
+    /**
+ * Open a queue by hand, until its hours next close it.
+ *
+ * Staff and admins of the course only. A queue with no hours ahead stays
+ * open until someone closes it. It answers 409 when the queue is open.
+ * @summary Open Queue
+ */
+export const useOpenQueue = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useOpenQueueHook>>>, TError,OpenQueueMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof useOpenQueueHook>>>,
+        TError,
+        OpenQueueMutationVariables,
+        TContext
+      > => {
+      return useMutation(useOpenQueueMutationOptions(options), queryClient);
     }
 
 export const getListQueueSchedulesUrl = (queueId: number,) => {

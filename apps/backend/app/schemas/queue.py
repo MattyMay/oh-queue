@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from datetime import datetime
 from typing import Annotated, Literal, Self
 
 from pydantic import (
@@ -72,6 +73,10 @@ class QueueLinksPublic(ResponseSchema):
     schedules: LinkPublic
     join: LinkPublic | None
     """Add an entry. The body is an `EntryCreate`."""
+    open: LinkPublic | None
+    """Open the queue by hand."""
+    close: LinkPublic | None
+    """Close the queue by hand."""
     add_schedule: LinkPublic | None
     """Add a schedule. The body is a `ScheduleCreate`."""
     read_calendar: LinkPublic | None
@@ -96,6 +101,12 @@ class QueueLinksPublic(ResponseSchema):
             changes=endpoints.watch_queue(queue_id=queue_id),
             join=allowed.link(
                 QueueAction.join, endpoints.join_queue(queue_id=queue_id)
+            ),
+            open=allowed.link(
+                QueueAction.open, endpoints.open_queue(queue_id=queue_id)
+            ),
+            close=allowed.link(
+                QueueAction.close, endpoints.close_queue(queue_id=queue_id)
             ),
             schedules=endpoints.list_queue_schedules(queue_id=queue_id),
             add_schedule=allowed.link(
@@ -148,10 +159,16 @@ class FieldSettingsPublic(ResponseSchema):
 class QueuePublic(ResponseSchema):
     """A queue, as the API returns it."""
 
+    model_config = ConfigDict(use_attribute_docstrings=True)
+
     id: int
     course_id: int
     name: str
     fields: FieldSettingsPublic
+    open: bool
+    """Whether students may join now."""
+    next_change: datetime | None
+    """When the queue next opens or closes on its own, or null for never."""
     links: QueueLinksPublic
 
     @classmethod
@@ -162,6 +179,8 @@ class QueuePublic(ResponseSchema):
             course_id=queue.course_id,
             name=queue.name,
             fields=FieldSettingsPublic.of(queue.fields),
+            open=queue.open,
+            next_change=queue.next_change,
             links=QueueLinksPublic.of(queue),
         )
 
@@ -200,6 +219,10 @@ class QueueForStudentPublic(ResponseSchema):
     course_id: int
     name: str
     fields: FieldSettingsPublic
+    open: bool
+    """Whether students may join now."""
+    next_change: datetime | None
+    """When the queue next opens or closes on its own, or null for never."""
     role: Literal[Role.student]
     """The reader's role in the course."""
     links: QueueLinksPublic
@@ -212,6 +235,8 @@ class QueueForStudentPublic(ResponseSchema):
             course_id=queue.course_id,
             name=queue.name,
             fields=FieldSettingsPublic.of(queue.fields),
+            open=queue.open,
+            next_change=queue.next_change,
             role=queue.role,
             links=QueueLinksPublic.of(queue),
         )
@@ -226,10 +251,17 @@ class QueueForStaffPublic(ResponseSchema):
     course_id: int
     name: str
     fields: FieldSettingsPublic
+    open: bool
+    """Whether students may join now."""
+    next_change: datetime | None
+    """When the queue next opens or closes on its own, or null for never."""
     role: Literal[Role.staff, Role.admin]
     """The reader's role in the course."""
     hours_source: HoursSource | None
     """Where the queue takes its open times from, or null before it has any."""
+    open_by_hours: bool
+    """Whether the queue would be open if nobody had opened or closed it by
+    hand."""
     links: QueueLinksPublic
 
     @classmethod
@@ -240,8 +272,11 @@ class QueueForStaffPublic(ResponseSchema):
             course_id=queue.course_id,
             name=queue.name,
             fields=FieldSettingsPublic.of(queue.fields),
+            open=queue.open,
+            next_change=queue.next_change,
             role=queue.role,
             hours_source=queue.hours_source,
+            open_by_hours=queue.open_by_hours,
             links=QueueLinksPublic.of(queue),
         )
 
@@ -269,7 +304,7 @@ class QueueForRolePublic(
 class QueueChangePublic(ResponseSchema):
     """A signal that a queue may have changed.
 
-    Read the queue's entries again to see what changed.
+    Read the queue and its entries again to see what changed.
     """
 
     queue_id: int
