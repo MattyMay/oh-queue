@@ -123,6 +123,29 @@ describe('the course page', () => {
     ])
   })
 
+  it.each([true, false])(
+    'links to the members only when the course does (%s)',
+    async (offered) => {
+      const wrapper = await mountWithApi(
+        App,
+        [
+          getReadCourseMockHandler200({
+            id: 7,
+            name: 'EECS 280',
+            timezone: 'America/Detroit',
+            links: courseLinks(7, ...(offered ? (['members'] as const) : [])),
+          }),
+          getListQueuesMockHandler200({ data: [], links: queuesLinks(7) }),
+        ],
+        { path: '/courses/7' },
+      )
+
+      expect(wrapper.find('main a[href="/courses/7/members"]').exists()).toBe(
+        offered,
+      )
+    },
+  )
+
   it('shows no queue links for a course without queues', async () => {
     const wrapper = await mountWithApi(
       App,

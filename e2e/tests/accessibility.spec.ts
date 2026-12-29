@@ -153,6 +153,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(await wcagViolations(page)).toEqual([])
     })
 
+    test('the members page meets WCAG 2.1 AA with a preview of a roster', async ({
+      queue,
+      pageAs,
+    }) => {
+      const page = await pageAs(E2E_ADMIN)
+      await page.goto(`/courses/${queue.courseId}/members`)
+      await page.getByLabel('every student').fill('new@example.test')
+      await page.getByRole('button', { name: 'preview' }).click()
+      await expect(page.getByTestId('roster-change')).toBeVisible()
+
+      expect(await wcagViolations(page)).toEqual([])
+    })
+
     test('the open queue settings meet WCAG 2.1 AA', async ({
       queue,
       pageAs,

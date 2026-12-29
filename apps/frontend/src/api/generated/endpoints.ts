@@ -39,12 +39,15 @@ import {
   HealthPublic,
   MePublic,
   MemberPublic,
+  MembersPublic,
   QueueCalendarPublic,
   QueueForRolePublic,
   QueuePublic,
   QueuesPublic,
+  RosterChangePublic,
   SchedulePublic,
-  SchedulesPublic
+  SchedulesPublic,
+  StaffChangePublic
 } from './schemas';
 import type {
   ClosureCreate,
@@ -55,11 +58,15 @@ import type {
   HTTPValidationError,
   HandOffCreate,
   MemberCreate,
+  MemberUpdate,
   QueueCalendarUpdate,
   QueueCreate,
   QueueUpdate,
+  RosterPreviewCreate,
+  RosterUpdate,
   ScheduleCreate,
-  ScheduleUpdate
+  ScheduleUpdate,
+  StaffCreate
 } from './schemas';
 
 import { useApiClient } from '../client';
@@ -791,6 +798,97 @@ export function useReadCourse<TData = Awaited<ReturnType<ReturnType<typeof useRe
 
 
 
+export const getListMembersUrl = (courseId: number,) => {
+
+
+
+
+  return `/api/v1/courses/${courseId}/members`
+}
+
+/**
+ * Return the members of a course. Admins only.
+ *
+ * Admins come first, then staff, then students, each in order of address.
+ * @summary List Members
+ */
+export const useListMembersHook = (): (courseId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<MembersPublic> => {
+
+      const customFetcher = useApiClient();
+      return (courseId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getListMembersUrl(courseId),
+  {
+    ...options,
+    method: 'GET'
+
+    ,
+    schema: MembersPublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getListMembersQueryKey = (courseId: MaybeRefOrGetter<number>,) => {
+    const queryKey = [
+    'api','v1','courses',courseId,'members'
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<ReturnType<typeof useListMembersHook>>>, ErrorType<HTTPError | HTTPValidationError>>;
+    }
+
+
+export const useListMembersQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useListMembersHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(courseId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListMembersHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  getListMembersQueryKey(courseId);
+
+  const listMembers =  useListMembersHook();
+
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useListMembersHook>>>> = ({ signal }) => listMembers(toValue(courseId), { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: computed(() => toValue(courseId) !== null && toValue(courseId) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListMembersHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListMembersHook>>>, TError> }
+}
+
+export type ListMembersQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useListMembersHook>>>>
+export type ListMembersQueryError = ErrorType<HTTPError | HTTPValidationError>
+
+
+/**
+ * Return the members of a course. Admins only.
+ *
+ * Admins come first, then staff, then students, each in order of address.
+ * @summary List Members
+ */
+export function useListMembers<TData = Awaited<ReturnType<ReturnType<typeof useListMembersHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(
+ courseId: MaybeRefOrGetter<number>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListMembersHook>>>, TError, TData>>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListMembersHook>>>, TError> } {
+
+  const queryOptions = useListMembersQueryOptions(courseId,options)
+
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useListMembersHook>>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListMembersHook>>>, TError> };
+
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<ReturnType<typeof useListMembersHook>>>, TError>;
+
+  return query;
+}
+
+
+
+
+
+
+
 export const getAddMemberUrl = (courseId: number,) => {
 
 
@@ -879,6 +977,94 @@ export const useAddMember = <TError = ErrorType<HTTPError | HTTPValidationError>
         TContext
       > => {
       return useMutation(useAddMemberMutationOptions(options), queryClient);
+    }
+
+export const getRemoveMemberUrl = (courseId: number,
+    memberId: number,) => {
+
+
+
+
+  return `/api/v1/courses/${courseId}/members/${memberId}`
+}
+
+/**
+ * Remove a member from a course. Admins only, and not for themselves.
+ *
+ * Their open entries in the course close as removed.
+ * @summary Remove Member
+ */
+export const useRemoveMemberHook = (): (courseId: number,
+    memberId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<void> => {
+
+      const customFetcher = useApiClient();
+      return (courseId: number,
+    memberId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getRemoveMemberUrl(courseId,memberId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getRemoveMemberMutationKey = () => ['removeMember'] as const;
+
+export const useRemoveMemberMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useRemoveMemberHook>>>, TError,RemoveMemberMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useRemoveMemberHook>>>, TError,RemoveMemberMutationVariables, TContext> => {
+
+const mutationKey = getRemoveMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const removeMember =  useRemoveMemberHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useRemoveMemberHook>>>, RemoveMemberMutationVariables> = (props) => {
+          const {courseId,memberId} = props ?? {};
+
+          return  removeMember(courseId,memberId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveMemberMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useRemoveMemberHook>>>>
+
+    export type RemoveMemberMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type RemoveMemberMutationVariables = {courseId: number;memberId: number}
+
+    /**
+ * Remove a member from a course. Admins only, and not for themselves.
+ *
+ * Their open entries in the course close as removed.
+ * @summary Remove Member
+ */
+export const useRemoveMember = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useRemoveMemberHook>>>, TError,RemoveMemberMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof useRemoveMemberHook>>>,
+        TError,
+        RemoveMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(useRemoveMemberMutationOptions(options), queryClient);
     }
 
 export const getReadMemberUrl = (courseId: number,
@@ -977,6 +1163,93 @@ export function useReadMember<TData = Awaited<ReturnType<ReturnType<typeof useRe
 
 
 
+
+export const getChangeMemberUrl = (courseId: number,
+    memberId: number,) => {
+
+
+
+
+  return `/api/v1/courses/${courseId}/members/${memberId}`
+}
+
+/**
+ * Give a member another role. Admins only, and not for themselves.
+ * @summary Change Member
+ */
+export const useChangeMemberHook = (): (courseId: number,
+    memberId: number,
+    memberUpdate: MemberUpdate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<MemberPublic> => {
+
+      const customFetcher = useApiClient();
+      return (courseId: number,
+    memberId: number,
+    memberUpdate: MemberUpdate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getChangeMemberUrl(courseId,memberId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(memberUpdate),
+    schema: MemberPublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getChangeMemberMutationKey = () => ['changeMember'] as const;
+
+export const useChangeMemberMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useChangeMemberHook>>>, TError,ChangeMemberMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useChangeMemberHook>>>, TError,ChangeMemberMutationVariables, TContext> => {
+
+const mutationKey = getChangeMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const changeMember =  useChangeMemberHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useChangeMemberHook>>>, ChangeMemberMutationVariables> = (props) => {
+          const {courseId,memberId,data} = props ?? {};
+
+          return  changeMember(courseId,memberId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeMemberMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useChangeMemberHook>>>>
+    export type ChangeMemberMutationBody = MemberUpdate
+    export type ChangeMemberMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type ChangeMemberMutationVariables = {courseId: number;memberId: number;data: MemberUpdate}
+
+    /**
+ * Give a member another role. Admins only, and not for themselves.
+ * @summary Change Member
+ */
+export const useChangeMember = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useChangeMemberHook>>>, TError,ChangeMemberMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof useChangeMemberHook>>>,
+        TError,
+        ChangeMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(useChangeMemberMutationOptions(options), queryClient);
+    }
 
 export const getListQueuesUrl = (courseId: number,) => {
 
@@ -1153,6 +1426,276 @@ export const useCreateQueue = <TError = ErrorType<HTTPError | HTTPValidationErro
         TContext
       > => {
       return useMutation(useCreateQueueMutationOptions(options), queryClient);
+    }
+
+export const getSetRosterUrl = (courseId: number,) => {
+
+
+
+
+  return `/api/v1/courses/${courseId}/roster`
+}
+
+/**
+ * Make the students of a course those on a roster. Admins only.
+ *
+ * A student who is not on the roster is removed, and their open entries
+ * close as removed. Staff and admins keep their role. It returns what
+ * changed.
+ * @summary Set Roster
+ */
+export const useSetRosterHook = (): (courseId: number,
+    rosterUpdate: RosterUpdate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<RosterChangePublic> => {
+
+      const customFetcher = useApiClient();
+      return (courseId: number,
+    rosterUpdate: RosterUpdate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getSetRosterUrl(courseId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(rosterUpdate),
+    schema: RosterChangePublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getSetRosterMutationKey = () => ['setRoster'] as const;
+
+export const useSetRosterMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useSetRosterHook>>>, TError,SetRosterMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useSetRosterHook>>>, TError,SetRosterMutationVariables, TContext> => {
+
+const mutationKey = getSetRosterMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const setRoster =  useSetRosterHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useSetRosterHook>>>, SetRosterMutationVariables> = (props) => {
+          const {courseId,data} = props ?? {};
+
+          return  setRoster(courseId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetRosterMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useSetRosterHook>>>>
+    export type SetRosterMutationBody = RosterUpdate
+    export type SetRosterMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type SetRosterMutationVariables = {courseId: number;data: RosterUpdate}
+
+    /**
+ * Make the students of a course those on a roster. Admins only.
+ *
+ * A student who is not on the roster is removed, and their open entries
+ * close as removed. Staff and admins keep their role. It returns what
+ * changed.
+ * @summary Set Roster
+ */
+export const useSetRoster = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useSetRosterHook>>>, TError,SetRosterMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof useSetRosterHook>>>,
+        TError,
+        SetRosterMutationVariables,
+        TContext
+      > => {
+      return useMutation(useSetRosterMutationOptions(options), queryClient);
+    }
+
+export const getPreviewRosterUrl = (courseId: number,) => {
+
+
+
+
+  return `/api/v1/courses/${courseId}/roster/preview`
+}
+
+/**
+ * Return what a roster would change now. Admins only.
+ *
+ * Nothing changes.
+ * @summary Preview Roster
+ */
+export const usePreviewRosterHook = (): (courseId: number,
+    rosterPreviewCreate: RosterPreviewCreate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<RosterChangePublic> => {
+
+      const customFetcher = useApiClient();
+      return (courseId: number,
+    rosterPreviewCreate: RosterPreviewCreate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getPreviewRosterUrl(courseId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(rosterPreviewCreate),
+    schema: RosterChangePublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getPreviewRosterMutationKey = () => ['previewRoster'] as const;
+
+export const usePreviewRosterMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePreviewRosterHook>>>, TError,PreviewRosterMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePreviewRosterHook>>>, TError,PreviewRosterMutationVariables, TContext> => {
+
+const mutationKey = getPreviewRosterMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const previewRoster =  usePreviewRosterHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof usePreviewRosterHook>>>, PreviewRosterMutationVariables> = (props) => {
+          const {courseId,data} = props ?? {};
+
+          return  previewRoster(courseId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewRosterMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof usePreviewRosterHook>>>>
+    export type PreviewRosterMutationBody = RosterPreviewCreate
+    export type PreviewRosterMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type PreviewRosterMutationVariables = {courseId: number;data: RosterPreviewCreate}
+
+    /**
+ * Return what a roster would change now. Admins only.
+ *
+ * Nothing changes.
+ * @summary Preview Roster
+ */
+export const usePreviewRoster = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePreviewRosterHook>>>, TError,PreviewRosterMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof usePreviewRosterHook>>>,
+        TError,
+        PreviewRosterMutationVariables,
+        TContext
+      > => {
+      return useMutation(usePreviewRosterMutationOptions(options), queryClient);
+    }
+
+export const getAddStaffUrl = (courseId: number,) => {
+
+
+
+
+  return `/api/v1/courses/${courseId}/staff`
+}
+
+/**
+ * Give many users a staff role in a course. Admins only.
+ *
+ * A user is added when they are new. A member with a lower role gets the
+ * new one, and no role is lowered.
+ * @summary Add Staff
+ */
+export const useAddStaffHook = (): (courseId: number,
+    staffCreate: StaffCreate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<StaffChangePublic> => {
+
+      const customFetcher = useApiClient();
+      return (courseId: number,
+    staffCreate: StaffCreate, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
+
+        return customFetcher(getAddStaffUrl(courseId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(staffCreate),
+    schema: StaffChangePublic
+  }
+);
+      }
+  }
+
+
+
+
+
+export const getAddStaffMutationKey = () => ['addStaff'] as const;
+
+export const useAddStaffMutationOptions = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useAddStaffHook>>>, TError,AddStaffMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useAddStaffHook>>>, TError,AddStaffMutationVariables, TContext> => {
+
+const mutationKey = getAddStaffMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      const addStaff =  useAddStaffHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useAddStaffHook>>>, AddStaffMutationVariables> = (props) => {
+          const {courseId,data} = props ?? {};
+
+          return  addStaff(courseId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddStaffMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useAddStaffHook>>>>
+    export type AddStaffMutationBody = StaffCreate
+    export type AddStaffMutationError = ErrorType<HTTPError | HTTPValidationError>
+    export type AddStaffMutationVariables = {courseId: number;data: StaffCreate}
+
+    /**
+ * Give many users a staff role in a course. Admins only.
+ *
+ * A user is added when they are new. A member with a lower role gets the
+ * new one, and no role is lowered.
+ * @summary Add Staff
+ */
+export const useAddStaff = <TError = ErrorType<HTTPError | HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useAddStaffHook>>>, TError,AddStaffMutationVariables, TContext>, request?: SecondParameter<ReturnType<typeof useApiClient>>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<ReturnType<typeof useAddStaffHook>>>,
+        TError,
+        AddStaffMutationVariables,
+        TContext
+      > => {
+      return useMutation(useAddStaffMutationOptions(options), queryClient);
     }
 
 export const getReadEntryUrl = (entryId: number,) => {

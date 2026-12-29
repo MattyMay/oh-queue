@@ -34,6 +34,7 @@ from app.services.calendars import (
 from app.services.courses import CourseService
 from app.services.entries import EntryService
 from app.services.health import HealthService
+from app.services.members import MemberService
 from app.services.photos import PhotoService
 from app.services.queues import QueueService
 from app.services.schedules import ScheduleService
@@ -190,6 +191,16 @@ def get_entry_service(db: _Db, access: Access, queues: Queues) -> EntryService:
 
 
 Entries = Annotated[EntryService, Depends(get_entry_service)]
+
+
+def get_member_service(
+    db: _Db, access: Access, courses: Courses, entries: Entries
+) -> MemberService:
+    """Return the service for the members of courses."""
+    return MemberService(db, access, courses, entries)
+
+
+Members = Annotated[MemberService, Depends(get_member_service)]
 
 
 def get_photo_service(db: _Db, access: Access) -> PhotoService:

@@ -1,4 +1,4 @@
-"""Courses. Super users create and delete them; admins add members."""
+"""Courses. Super users create and delete them, and members read them."""
 
 from fastapi import APIRouter, Response, status
 
@@ -15,8 +15,6 @@ from app.schemas.course import (
     CourseCreate,
     CoursePublic,
     CoursesWithRolePublic,
-    MemberCreate,
-    MemberPublic,
 )
 
 router = APIRouter(prefix="/courses", tags=["courses"])
@@ -76,50 +74,3 @@ async def delete_course(
     """Delete a course and its memberships. Super users only."""
     await courses.delete(user, course_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-@router.post(
-    "/{course_id}/members",
-    status_code=status.HTTP_201_CREATED,
-    responses={
-        **CREATED,
-        **UNAUTHORIZED,
-        **FORBIDDEN,
-        **NOT_FOUND,
-        **CONFLICT,
-    },
-)
-async def add_member(
-    course_id: int,
-    body: MemberCreate,
-    user: CurrentUser,
-    courses: Courses,
-    response: Response,
-) -> MemberPublic:
-    """Give the user with an address a role in a course. Admins only.
-
-    The user is added when they are new. It answers 409 when the user is
-    already a member of the course.
-    """
-    member = await courses.add_member(user, course_id, body.email, body.role)
-    response.headers["Location"] = endpoints.read_member(
-        course_id=course_id, member_id=member.user.id
-    ).href
-    return MemberPublic.of(member)
-
-
-@router.get(
-    "/{course_id}/members/{member_id}",
-    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
-)
-async def read_member(
-    course_id: int,
-    member_id: int,
-    user: CurrentUser,
-    courses: Courses,
-) -> MemberPublic:
-    """Return a member of a course.
-
-    Admins of the course read any member. A member reads themselves.
-    """
-    return MemberPublic.of(await courses.get_member(user, course_id, member_id))

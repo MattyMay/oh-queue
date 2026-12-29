@@ -7,15 +7,23 @@
 import * as zod from 'zod';
 
 export const MemberLinksPublic = zod.object({
+  "change_role": zod.union([zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).describe('Give the member another role. The body is a `MemberUpdate`.'),
   "course": zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.'),
+  "remove": zod.union([zod.object({
+  "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
+  "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+}).describe('A request the reader may send now.'),zod.null()]).describe('Remove the member from the course.'),
   "self": zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.')
-}).describe('The links of a member of a course.')
+}).describe('The requests the reader may send about a member now.\n\nAn action\'s link is null when the reader may not take it now.')
 
 export type MemberLinksPublic = zod.input<typeof MemberLinksPublic>;
 export type MemberLinksPublicOutput = zod.output<typeof MemberLinksPublic>;

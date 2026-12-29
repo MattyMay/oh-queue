@@ -6,12 +6,13 @@
  */
 import * as zod from 'zod';
 
-export const addMemberBodyEmailMin = 1;
 export const addMemberBodyEmailMax = 320;
 
 
+export const addMemberBodyEmailRegExp = new RegExp('^[^@\\s]+@[^@\\s]+$');
+
 export const AddMemberBody = zod.object({
-  "email": zod.string().min(addMemberBodyEmailMin).max(addMemberBodyEmailMax),
+  "email": zod.string().max(addMemberBodyEmailMax).regex(addMemberBodyEmailRegExp),
   "role": zod.enum(['Admin', 'Staff', 'Student']).describe('What a course member may do in a course.')
 }).describe('The body that gives a user a role in a course.')
 

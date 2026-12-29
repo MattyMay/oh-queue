@@ -7,6 +7,7 @@ from app.api.routes import (
     courses,
     entries,
     health,
+    members,
     queues,
     schedules,
     users,
@@ -16,6 +17,7 @@ api_router = APIRouter(dependencies=[Depends(refuse_cross_origin_writes)])
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(courses.router)
+api_router.include_router(members.router)
 api_router.include_router(queues.router)
 api_router.include_router(entries.router)
 api_router.include_router(schedules.router)

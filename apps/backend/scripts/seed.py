@@ -19,6 +19,8 @@ from app.core.roles import Role
 from app.db.session import engine, new_transaction
 from app.services.access import AccessService
 from app.services.courses import CourseService
+from app.services.entries import EntryService
+from app.services.members import MemberService
 from app.services.queues import QueueService
 from app.services.system import SYSTEM
 
@@ -57,9 +59,12 @@ async def _run(config: Settings) -> int:
         async with new_transaction() as db:
             access = AccessService(db)
             courses = CourseService(db, access)
+            queues = QueueService(db, access, courses)
+            entries = EntryService(db, access, queues)
             await seed(
                 courses,
-                QueueService(db, access, courses),
+                MemberService(db, access, courses, entries),
+                queues,
                 access,
                 config,
             )
@@ -76,6 +81,7 @@ async def _run(config: Settings) -> int:
 
 async def seed(
     courses: CourseService,
+    members: MemberService,
     queues: QueueService,
     access: AccessService,
     config: Settings,
@@ -83,7 +89,8 @@ async def seed(
     """Add the sample super user, courses, members, and queues.
 
     Args:
-        courses: The service that adds the courses and members.
+        courses: The service that adds the courses.
+        members: The service that adds the members.
         queues: The service that adds the queues.
         access: The service that grants super user status.
         config: The settings. `DEV_AUTH` must be on.
@@ -98,10 +105,10 @@ async def seed(
         msg = "The database already has courses. Wipe it first."
         raise SeedRefusedError(msg)
     await access.grant_superuser(SYSTEM, SUPERUSER)
-    for name, members in MEMBERS.items():
+    for name, roles in MEMBERS.items():
         course = await courses.create(SYSTEM, name, TIMEZONE)
-        for email, role in members.items():
-            await courses.add_member(SYSTEM, course.id, email, role)
+        for email, role in roles.items():
+            await members.add(SYSTEM, course.id, email, role)
         for queue in QUEUES[name]:
             added = await queues.create(SYSTEM, course.id, queue)
             await queues.open(SYSTEM, added.id)

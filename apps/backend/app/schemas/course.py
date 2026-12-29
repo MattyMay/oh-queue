@@ -7,23 +7,16 @@ from app.core.roles import Role
 from app.schemas import endpoints
 from app.schemas.link import AllowedActions, LinkPublic
 from app.schemas.response import ResponseSchema
-from app.schemas.user import UserPublic
 from app.services.courses import (
     Course,
     CourseAction,
     Courses,
     CourseWithRole,
-    Member,
     UserAction,
 )
 
 CourseName = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
-]
-
-
-EmailAddress = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=320)
 ]
 
 
@@ -46,8 +39,16 @@ class CourseLinksPublic(ResponseSchema):
     queues: LinkPublic
     add_queue: LinkPublic | None
     """Add a queue. The body is a `QueueCreate`."""
+    members: LinkPublic | None
     add_member: LinkPublic | None
     """Give a user a role. The body is a `MemberCreate`."""
+    add_staff: LinkPublic | None
+    """Give many users a staff role. The body is a `StaffCreate`."""
+    preview_roster: LinkPublic | None
+    """See what a roster changes. The body is a
+    `RosterPreviewCreate`."""
+    set_roster: LinkPublic | None
+    """Replace the students. The body is a `RosterUpdate`."""
     delete: LinkPublic | None
 
     @classmethod
@@ -65,6 +66,22 @@ class CourseLinksPublic(ResponseSchema):
             add_member=allowed.link(
                 CourseAction.add_member,
                 endpoints.add_member(course_id=course_id),
+            ),
+            members=allowed.link(
+                CourseAction.read_members,
+                endpoints.list_members(course_id=course_id),
+            ),
+            add_staff=allowed.link(
+                CourseAction.add_member,
+                endpoints.add_staff(course_id=course_id),
+            ),
+            preview_roster=allowed.link(
+                CourseAction.set_roster,
+                endpoints.preview_roster(course_id=course_id),
+            ),
+            set_roster=allowed.link(
+                CourseAction.set_roster,
+                endpoints.set_roster(course_id=course_id),
             ),
             delete=allowed.link(
                 CourseAction.delete,
@@ -149,42 +166,4 @@ class CoursesWithRolePublic(ResponseSchema):
                 CourseWithRolePublic.of(course) for course in courses.courses
             ],
             links=CoursesLinksPublic.of(courses),
-        )
-
-
-class MemberCreate(BaseModel):
-    """The body that gives a user a role in a course."""
-
-    email: EmailAddress
-    role: Role
-
-
-class MemberLinksPublic(ResponseSchema):
-    """The links of a member of a course."""
-
-    self: LinkPublic
-    course: LinkPublic
-
-
-class MemberPublic(ResponseSchema):
-    """A user who has a role in a course."""
-
-    course_id: int
-    user: UserPublic
-    role: Role
-    links: MemberLinksPublic
-
-    @classmethod
-    def of(cls, member: Member) -> Self:
-        """Build the public form of a member."""
-        return cls(
-            course_id=member.course_id,
-            user=UserPublic.of(member.user),
-            role=member.role,
-            links=MemberLinksPublic(
-                self=endpoints.read_member(
-                    course_id=member.course_id, member_id=member.user.id
-                ),
-                course=endpoints.read_course(course_id=member.course_id),
-            ),
         )
