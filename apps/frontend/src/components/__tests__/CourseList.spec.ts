@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import CourseList from '../CourseList.vue'
-import { courseLinks, coursesLinks } from '@/api/__tests__/links'
+import { coursesLinks } from '@/api/__tests__/links'
 import { mountWithApi } from '@/api/__tests__/mountWithApi'
+import { course } from '@/api/__tests__/resources'
 import { getListCoursesMockHandler200 } from '@/api/generated/endpoints.msw'
 
 describe('CourseList', () => {
@@ -10,20 +11,8 @@ describe('CourseList', () => {
     const wrapper = await mountWithApi(CourseList, [
       getListCoursesMockHandler200({
         data: [
-          {
-            id: 1,
-            name: 'EECS 280',
-            timezone: 'America/Detroit',
-            role: 'Staff',
-            links: courseLinks(1),
-          },
-          {
-            id: 2,
-            name: 'EECS 281',
-            timezone: 'America/Detroit',
-            role: 'Student',
-            links: courseLinks(2),
-          },
+          course({ id: 1, name: 'EECS 280', role: 'Staff' }),
+          course({ id: 2, name: 'EECS 281', role: 'Student' }),
         ],
         links: coursesLinks(),
       }),
@@ -36,15 +25,7 @@ describe('CourseList', () => {
   it('links each course to its page', async () => {
     const wrapper = await mountWithApi(CourseList, [
       getListCoursesMockHandler200({
-        data: [
-          {
-            id: 7,
-            name: 'EECS 280',
-            timezone: 'America/Detroit',
-            role: 'Staff',
-            links: courseLinks(7),
-          },
-        ],
+        data: [course({ id: 7 })],
         links: coursesLinks(),
       }),
     ])

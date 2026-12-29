@@ -11,6 +11,7 @@ import App from '@/App.vue'
 import { FakeStreams } from '@/api/__tests__/FakeStreams'
 import { entriesLinks, entryLinks, queueLinks } from '@/api/__tests__/links'
 import { mountWithApi } from '@/api/__tests__/mountWithApi'
+import { entry, queue, user } from '@/api/__tests__/resources'
 import {
   getCloseEntryMockHandler200,
   getCloseQueueMockHandler200,
@@ -59,41 +60,26 @@ type Opening = Pick<QueuePublic, 'open' | 'next_change'>
 
 const OPEN: Opening = { open: true, next_change: null }
 
-const ADA = user(1, 'Ada', 'Lovelace')
+const ADA = user({
+  id: 1,
+  email: 'ada@school.example',
+  first_name: 'Ada',
+  last_name: 'Lovelace',
+})
 
-const ALAN = user(2, 'Alan', 'Turing')
+const ALAN = user({
+  id: 2,
+  email: 'alan@school.example',
+  first_name: 'Alan',
+  last_name: 'Turing',
+})
 
-const GRACE = user(3, 'Grace', 'Hopper')
-
-function user(id: number, first: string, last: string): UserPublic {
-  return {
-    id,
-    email: `${first.toLowerCase()}@school.example`,
-    first_name: first,
-    last_name: last,
-    picture_url: null,
-    is_superuser: false,
-  }
-}
-
-function entry(changes: Partial<EntryPublic> = {}): EntryPublic {
-  return {
-    id: 10,
-    queue_id: QUEUE_ID,
-    student: ADA,
-    description: 'Segfault in P2',
-    location: null,
-    meeting_link: null,
-    status: 'waiting',
-    helper: null,
-    outcome: null,
-    pinned: false,
-    priority: 0,
-    joined_at: '2026-11-30T15:00:00Z',
-    links: links(),
-    ...changes,
-  }
-}
+const GRACE = user({
+  id: 3,
+  email: 'grace@school.example',
+  first_name: 'Grace',
+  last_name: 'Hopper',
+})
 
 type Action = Exclude<keyof EntryLinksPublic, 'self' | 'queue'>
 
@@ -114,16 +100,9 @@ function queueFor(
   fields: () => FieldSettingsPublic = () => DEFAULT_FIELDS,
   opening: () => Opening = () => OPEN,
 ): RequestHandler {
-  return getReadQueueMockHandler200(() => ({
-    id: QUEUE_ID,
-    course_id: 7,
-    name: 'Lab',
-    hours_source: null,
-    open_by_hours: false,
-    ...opening(),
-    fields: fields(),
-    links: links(),
-  }))
+  return getReadQueueMockHandler200(() =>
+    queue({ id: QUEUE_ID, ...opening(), fields: fields(), links: links() }),
+  )
 }
 
 function forStudent(
@@ -255,7 +234,9 @@ describe('the queue page for a student', () => {
   it('offers only the changes its entry links to', async () => {
     await mountQueue([
       queueFor(),
-      getListEntriesMockHandler200(forStudent(entry({ links: links() }))),
+      getListEntriesMockHandler200(
+        forStudent(entry({ description: 'Segfault in P2', links: links() })),
+      ),
     ])
 
     expect(page().queryByRole('textbox')).toBeNull()
@@ -390,7 +371,13 @@ describe('the fields of an entry', () => {
         meeting_link: 'off',
       })),
       getListEntriesMockHandler200(
-        forStudent(entry({ location: 'Table 4', links: links('edit') })),
+        forStudent(
+          entry({
+            description: 'Segfault in P2',
+            location: 'Table 4',
+            links: links('edit'),
+          }),
+        ),
       ),
       getEditEntryMockHandler200(async ({ request }) => {
         sent = EntryUpdate.parse(await request.json())
@@ -474,7 +461,11 @@ describe('the fields of an entry', () => {
         location: 'off',
         meeting_link: 'off',
       })),
-      getListEntriesMockHandler200(forStudent(entry({ links: links('edit') }))),
+      getListEntriesMockHandler200(
+        forStudent(
+          entry({ description: 'Segfault in P2', links: links('edit') }),
+        ),
+      ),
     ])
 
     expect(page().getByText('Segfault in P2')).not.toBeNull()
@@ -504,7 +495,7 @@ describe('the fields of an entry', () => {
 
   it('keeps an unsaved edit while staff help and then stop', async () => {
     const streams = new FakeStreams()
-    let own = entry({ links: links('edit') })
+    let own = entry({ description: 'Segfault in P2', links: links('edit') })
 
     await mountQueue(
       [queueFor(), getListEntriesMockHandler200(() => forStudent(own))],
@@ -512,12 +503,17 @@ describe('the fields of an entry', () => {
     )
     await userEvent.setup().type(page().getByLabelText(/need help/i), ' now')
 
-    own = entry({ status: 'being_helped', helper: GRACE, links: links() })
+    own = entry({
+      description: 'Segfault in P2',
+      status: 'being_helped',
+      helper: GRACE,
+      links: links(),
+    })
     streams.send(CHANGES_URL)
     await flushPromises()
     expect(page().queryByRole('textbox')).toBeNull()
 
-    own = entry({ links: links('edit') })
+    own = entry({ description: 'Segfault in P2', links: links('edit') })
     streams.send(CHANGES_URL)
     await flushPromises()
 
@@ -548,6 +544,7 @@ describe('the fields of an entry', () => {
         links: entriesLinks(QUEUE_ID),
         data: [
           entry({
+            student: ADA,
             location: 'Table 4',
             meeting_link: 'https://meet.example/ada',
           }),
@@ -594,16 +591,7 @@ describe('the settings of a queue', () => {
       getEditQueueMockHandler200(async ({ request }) => {
         fields = QueueUpdate.parse(await request.json()).fields
 
-        return {
-          id: QUEUE_ID,
-          course_id: 7,
-          name: 'Lab',
-          hours_source: null,
-          open_by_hours: false,
-          ...OPEN,
-          fields,
-          links: canEdit(),
-        }
+        return queue({ id: QUEUE_ID, fields, links: canEdit() })
       }),
     ])
     await openSettings()
@@ -630,16 +618,9 @@ describe('the settings of a queue', () => {
       http.get(`*/api/v1/queues/${QUEUE_ID}`, async () => {
         await reading
 
-        return HttpResponse.json({
-          id: QUEUE_ID,
-          course_id: 7,
-          name: 'Lab',
-          hours_source: null,
-          open_by_hours: false,
-          ...OPEN,
-          fields,
-          links: canEdit(),
-        })
+        return HttpResponse.json(
+          queue({ id: QUEUE_ID, fields, links: canEdit() }),
+        )
       }),
       noEntries,
       getEditQueueMockHandler200(async ({ request }) => {
@@ -648,16 +629,7 @@ describe('the settings of a queue', () => {
           finishRead = resolve
         })
 
-        return {
-          id: QUEUE_ID,
-          course_id: 7,
-          name: 'Lab',
-          hours_source: null,
-          open_by_hours: false,
-          ...OPEN,
-          fields,
-          links: canEdit(),
-        }
+        return queue({ id: QUEUE_ID, fields, links: canEdit() })
       }),
     ])
     await openSettings()
@@ -682,16 +654,7 @@ describe('the settings of a queue', () => {
       getEditQueueMockHandler200(() => {
         saves += 1
 
-        return {
-          id: QUEUE_ID,
-          course_id: 7,
-          name: 'Lab',
-          hours_source: null,
-          open_by_hours: false,
-          ...OPEN,
-          fields: DEFAULT_FIELDS,
-          links: canEdit(),
-        }
+        return queue({ id: QUEUE_ID, links: canEdit() })
       }),
     ])
     await openSettings()
@@ -747,20 +710,6 @@ describe('whether the queue is open', () => {
     data: [],
   })
 
-  /** The queue after a change to it, as the backend answers. */
-  function changed(opening: Opening): QueuePublic {
-    return {
-      id: QUEUE_ID,
-      course_id: 7,
-      name: 'Lab',
-      hours_source: null,
-      open_by_hours: false,
-      fields: DEFAULT_FIELDS,
-      ...opening,
-      links: queueLinks(QUEUE_ID, 7),
-    }
-  }
-
   afterEach(() => {
     vi.useRealTimers()
   })
@@ -778,12 +727,12 @@ describe('whether the queue is open', () => {
       getOpenQueueMockHandler200(() => {
         opening = OPEN
 
-        return changed(opening)
+        return queue({ id: QUEUE_ID, ...opening })
       }),
       getCloseQueueMockHandler200(() => {
         opening = CLOSED
 
-        return changed(opening)
+        return queue({ id: QUEUE_ID, ...opening })
       }),
     ])
 
@@ -891,6 +840,7 @@ describe('the queue page for staff', () => {
         links: entriesLinks(QUEUE_ID),
         data: [
           entry({
+            student: ADA,
             status: 'being_helped',
             helper: GRACE,
             links: links('stop_help'),
@@ -946,7 +896,7 @@ describe('the queue page for staff', () => {
         role: 'Staff',
         links: entriesLinks(QUEUE_ID),
         data: [
-          entry({ id: 10, links: links('pin') }),
+          entry({ id: 10, student: ADA, links: links('pin') }),
           entry({ id: 11, student: ALAN, pinned: true, links: links('unpin') }),
         ],
       }),
@@ -975,7 +925,7 @@ describe('the queue page for staff', () => {
         role: 'Staff',
         links: entriesLinks(QUEUE_ID),
         data: [
-          entry({ id: 10, links: links('stop_help', 'unpin') }),
+          entry({ id: 10, student: ADA, links: links('stop_help', 'unpin') }),
           entry({ id: 11, student: ALAN, links: links() }),
         ],
       }),

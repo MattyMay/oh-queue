@@ -9,17 +9,11 @@ import {
   type Fetch,
 } from '../client'
 import { UserPublic } from '../generated/schemas'
+import { user } from './resources'
 
 const ME_URL = '/api/v1/auth/me'
 
-const TESTER: UserPublic = {
-  id: 1,
-  email: 'tester@example.test',
-  first_name: 'Test',
-  last_name: 'Er',
-  picture_url: null,
-  is_superuser: false,
-}
+const TESTER = user()
 
 describe('useApiClient', () => {
   it('resolves to a body that matches its schema', async () => {
