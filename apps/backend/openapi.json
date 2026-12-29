@@ -149,6 +149,10 @@
             "title": "Name",
             "type": "string"
           },
+          "role": {
+            "$ref": "#/components/schemas/Role",
+            "description": "The reader's role in the course."
+          },
           "timezone": {
             "format": "zoneinfo",
             "title": "Timezone",
@@ -159,36 +163,10 @@
           "id",
           "name",
           "timezone",
-          "links"
-        ],
-        "title": "CoursePublic",
-        "type": "object"
-      },
-      "CourseWithRolePublic": {
-        "description": "A course, and the role the signed-in user has in it.",
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "links": {
-            "$ref": "#/components/schemas/CourseLinksPublic"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "role": {
-            "$ref": "#/components/schemas/Role"
-          }
-        },
-        "required": [
-          "id",
-          "name",
           "role",
           "links"
         ],
-        "title": "CourseWithRolePublic",
+        "title": "CoursePublic",
         "type": "object"
       },
       "CoursesLinksPublic": {
@@ -216,12 +194,12 @@
         "title": "CoursesLinksPublic",
         "type": "object"
       },
-      "CoursesWithRolePublic": {
-        "description": "Courses, and the role the signed-in user has in each.",
+      "CoursesPublic": {
+        "description": "The courses the signed-in user has a role in.",
         "properties": {
           "data": {
             "items": {
-              "$ref": "#/components/schemas/CourseWithRolePublic"
+              "$ref": "#/components/schemas/CoursePublic"
             },
             "title": "Data",
             "type": "array"
@@ -234,7 +212,7 @@
           "data",
           "links"
         ],
-        "title": "CoursesWithRolePublic",
+        "title": "CoursesPublic",
         "type": "object"
       },
       "DatabaseHealthPublic": {
@@ -1302,165 +1280,6 @@
         "title": "QueueCreate",
         "type": "object"
       },
-      "QueueForRolePublic": {
-        "description": "A queue, with what the reader's role in its course may see.",
-        "discriminator": {
-          "mapping": {
-            "Admin": "#/components/schemas/QueueForStaffPublic",
-            "Staff": "#/components/schemas/QueueForStaffPublic",
-            "Student": "#/components/schemas/QueueForStudentPublic"
-          },
-          "propertyName": "role"
-        },
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/QueueForStudentPublic"
-          },
-          {
-            "$ref": "#/components/schemas/QueueForStaffPublic"
-          }
-        ],
-        "title": "QueueForRolePublic"
-      },
-      "QueueForStaffPublic": {
-        "description": "A queue, as staff or an admin of its course sees it.",
-        "properties": {
-          "course_id": {
-            "title": "Course Id",
-            "type": "integer"
-          },
-          "fields": {
-            "$ref": "#/components/schemas/FieldSettingsPublic"
-          },
-          "hours_source": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/HoursSource"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Where the queue takes its open times from, or null before it has any."
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "links": {
-            "$ref": "#/components/schemas/QueueLinksPublic"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "next_change": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "When the queue next opens or closes on its own, or null for never.",
-            "title": "Next Change"
-          },
-          "open": {
-            "description": "Whether students may join now.",
-            "title": "Open",
-            "type": "boolean"
-          },
-          "open_by_hours": {
-            "description": "Whether the queue would be open if nobody had opened or closed it by\nhand.",
-            "title": "Open By Hours",
-            "type": "boolean"
-          },
-          "role": {
-            "description": "The reader's role in the course.",
-            "enum": [
-              "Staff",
-              "Admin"
-            ],
-            "title": "Role",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "course_id",
-          "name",
-          "fields",
-          "open",
-          "next_change",
-          "role",
-          "hours_source",
-          "open_by_hours",
-          "links"
-        ],
-        "title": "QueueForStaffPublic",
-        "type": "object"
-      },
-      "QueueForStudentPublic": {
-        "description": "A queue, as a student of its course sees it.",
-        "properties": {
-          "course_id": {
-            "title": "Course Id",
-            "type": "integer"
-          },
-          "fields": {
-            "$ref": "#/components/schemas/FieldSettingsPublic"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "links": {
-            "$ref": "#/components/schemas/QueueLinksPublic"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "next_change": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "When the queue next opens or closes on its own, or null for never.",
-            "title": "Next Change"
-          },
-          "open": {
-            "description": "Whether students may join now.",
-            "title": "Open",
-            "type": "boolean"
-          },
-          "role": {
-            "const": "Student",
-            "description": "The reader's role in the course.",
-            "title": "Role",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "course_id",
-          "name",
-          "fields",
-          "open",
-          "next_change",
-          "role",
-          "links"
-        ],
-        "title": "QueueForStudentPublic",
-        "type": "object"
-      },
       "QueueLinksPublic": {
         "description": "The requests the reader may send about a queue now.\n\nAn action's link is null when the reader may not take it now.",
         "properties": {
@@ -1617,6 +1436,17 @@
           "fields": {
             "$ref": "#/components/schemas/FieldSettingsPublic"
           },
+          "hours_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HoursSource"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the queue takes its open times from, or null before it has any."
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -1645,6 +1475,11 @@
             "description": "Whether students may join now.",
             "title": "Open",
             "type": "boolean"
+          },
+          "open_by_hours": {
+            "description": "Whether the queue would be open if nobody had opened or closed it by\nhand.",
+            "title": "Open By Hours",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1652,7 +1487,9 @@
           "course_id",
           "name",
           "fields",
+          "hours_source",
           "open",
+          "open_by_hours",
           "next_change",
           "links"
         ],
@@ -2337,7 +2174,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CoursesWithRolePublic"
+                  "$ref": "#/components/schemas/CoursesPublic"
                 }
               }
             },
@@ -5137,7 +4974,7 @@
         ]
       },
       "get": {
-        "description": "Return a queue to a member of its course.\n\nThe body depends on the reader's role. Staff and admins also see where\nthe queue takes its open times from.",
+        "description": "Return a queue to a member of its course.",
         "operationId": "read_queue",
         "parameters": [
           {
@@ -5187,7 +5024,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/QueueForRolePublic"
+                  "$ref": "#/components/schemas/QueuePublic"
                 }
               }
             },

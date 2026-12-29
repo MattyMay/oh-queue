@@ -4,6 +4,7 @@ import { nextTick } from 'vue'
 import { http, HttpResponse } from 'msw'
 import UserMenu from '../UserMenu.vue'
 import { mountWithApi } from '@/api/__tests__/mountWithApi'
+import { me } from '@/api/__tests__/resources'
 import {
   getLogoutMockHandler,
   getReadMeMockHandler200,
@@ -14,15 +15,7 @@ import { createTheme, type Theme } from '@/composables/useTheme'
 import { FakeSystemScheme } from '@/composables/__tests__/FakeSystemScheme'
 import { MemoryStorage } from '@/composables/__tests__/MemoryStorage'
 
-const TESTER: MePublic = {
-  id: 1,
-  email: 'tester@example.test',
-  first_name: 'Test',
-  last_name: 'Er',
-  picture_url: null,
-  is_superuser: false,
-  links: { self: { href: '/api/v1/auth/me', method: 'GET' }, photo: null },
-}
+const TESTER = me({ first_name: 'Test', last_name: 'Er' })
 
 const PICTURE = 'https://pictures.example.test/tester.png'
 

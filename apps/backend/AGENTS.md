@@ -54,6 +54,12 @@ A service returns its own types, not models. Each one is a frozen dataclass in
 the service's module, with the model's name. A new field on a model reaches the
 API only when you add it to the dataclass and to the schema.
 
+Give each resource one type. Every method that returns the resource returns that
+type, and every route that returns it uses one schema. Then a reader learns one
+shape, and a client can use any response in place of another. Split a type by
+role only when one role must not see what another role sees, such as other
+students' entries.
+
 A service refuses a request with a service error, and the API layer gives each
 error its status. A route catches a service error only when the answer is not
 JSON, such as a redirect.

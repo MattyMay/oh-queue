@@ -1,7 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Literal
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -97,54 +96,21 @@ class FieldSettings:
 class Queue:
     """A queue of users to be helped in office hours.
 
-    `next_change` is when the queue next opens or closes on its own, if ever.
-    `allowed_actions` holds what the actor who asked for it may do to it now.
+    `hours_source` is where the queue takes its open times from, or None
+    before it has any. `open_by_hours` tells whether the queue would be open
+    if staff had not opened or closed it by hand. `next_change` is when the
+    queue next opens or closes on its own, if ever. `allowed_actions` holds
+    what the actor who asked for it may do to it now.
     """
 
     id: int
     course_id: int
     name: str
     fields: FieldSettings
-    open: bool
-    next_change: datetime | None
-    allowed_actions: frozenset[QueueAction]
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class QueueForStudent:
-    """A queue, as a student of its course sees it.
-
-    `next_change` is when the queue next opens or closes on its own, if ever.
-    """
-
-    id: int
-    course_id: int
-    name: str
-    fields: FieldSettings
-    open: bool
-    next_change: datetime | None
-    role: Literal[Role.student]
-    allowed_actions: frozenset[QueueAction]
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class QueueForStaff:
-    """A queue, as staff or an admin of its course sees it.
-
-    `open_by_hours` tells whether the queue would be open if staff had not
-    opened or closed it by hand. `next_change` is when the queue next opens
-    or closes on its own, if ever.
-    """
-
-    id: int
-    course_id: int
-    name: str
-    fields: FieldSettings
-    open: bool
-    next_change: datetime | None
-    role: Literal[Role.staff, Role.admin]
     hours_source: HoursSource | None
+    open: bool
     open_by_hours: bool
+    next_change: datetime | None
     allowed_actions: frozenset[QueueAction]
 
 
@@ -171,18 +137,15 @@ class QueueService:
         self._courses = courses
         self._guard = Guard(access, QueueAction, self._states)
 
-    async def get(
-        self, actor: Actor, queue_id: int
-    ) -> QueueForStudent | QueueForStaff:
-        """Return a queue, with what the actor's role may see.
+    async def get(self, actor: Actor, queue_id: int) -> Queue:
+        """Return a queue.
 
         Args:
             actor: Who asks. Any member of the queue's course may read it.
             queue_id: The queue.
 
         Returns:
-            The queue for a student, or the queue with where it takes its
-            open times from for staff and admins.
+            The queue.
 
         Raises:
             NotFoundError: The queue does not exist.
@@ -191,30 +154,7 @@ class QueueService:
         loaded, permission = await self._load_with_permission(
             actor, queue_id, QueueAction.read
         )
-        queue, opening = loaded.row, loaded.opening
-        if permission.role is Role.staff or permission.role is Role.admin:
-            return QueueForStaff(
-                id=queue.id,
-                course_id=queue.course_id,
-                name=queue.name,
-                fields=_to_field_settings(queue),
-                role=permission.role,
-                hours_source=queue.hours_source,
-                open=opening.open,
-                open_by_hours=opening.open_by_hours,
-                next_change=opening.next_change,
-                allowed_actions=permission.allowed_actions,
-            )
-        return QueueForStudent(
-            id=queue.id,
-            course_id=queue.course_id,
-            name=queue.name,
-            fields=_to_field_settings(queue),
-            role=Role.student,
-            open=opening.open,
-            next_change=opening.next_change,
-            allowed_actions=permission.allowed_actions,
-        )
+        return _to_queue(loaded, permission.allowed_actions)
 
     async def list_for_course(
         self, actor: Actor, course_id: int
@@ -533,7 +473,9 @@ def _to_queue(
         course_id=row.course_id,
         name=row.name,
         fields=_to_field_settings(row),
+        hours_source=row.hours_source,
         open=loaded.opening.open,
+        open_by_hours=loaded.opening.open_by_hours,
         next_change=loaded.opening.next_change,
         allowed_actions=allowed_actions,
     )

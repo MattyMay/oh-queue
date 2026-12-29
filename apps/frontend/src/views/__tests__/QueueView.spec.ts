@@ -11,6 +11,7 @@ import App from '@/App.vue'
 import { FakeStreams } from '@/api/__tests__/FakeStreams'
 import { entriesLinks, entryLinks, queueLinks } from '@/api/__tests__/links'
 import { mountWithApi } from '@/api/__tests__/mountWithApi'
+import { entry, queue, user } from '@/api/__tests__/resources'
 import {
   getCloseEntryMockHandler200,
   getCloseQueueMockHandler200,
@@ -59,41 +60,26 @@ type Opening = Pick<QueuePublic, 'open' | 'next_change'>
 
 const OPEN: Opening = { open: true, next_change: null }
 
-const ADA = user(1, 'Ada', 'Lovelace')
+const ADA = user({
+  id: 1,
+  email: 'ada@school.example',
+  first_name: 'Ada',
+  last_name: 'Lovelace',
+})
 
-const ALAN = user(2, 'Alan', 'Turing')
+const ALAN = user({
+  id: 2,
+  email: 'alan@school.example',
+  first_name: 'Alan',
+  last_name: 'Turing',
+})
 
-const GRACE = user(3, 'Grace', 'Hopper')
-
-function user(id: number, first: string, last: string): UserPublic {
-  return {
-    id,
-    email: `${first.toLowerCase()}@school.example`,
-    first_name: first,
-    last_name: last,
-    picture_url: null,
-    is_superuser: false,
-  }
-}
-
-function entry(changes: Partial<EntryPublic> = {}): EntryPublic {
-  return {
-    id: 10,
-    queue_id: QUEUE_ID,
-    student: ADA,
-    description: 'Segfault in P2',
-    location: null,
-    meeting_link: null,
-    status: 'waiting',
-    helper: null,
-    outcome: null,
-    pinned: false,
-    priority: 0,
-    joined_at: '2026-11-30T15:00:00Z',
-    links: links(),
-    ...changes,
-  }
-}
+const GRACE = user({
+  id: 3,
+  email: 'grace@school.example',
+  first_name: 'Grace',
+  last_name: 'Hopper',
+})
 
 type Action = Exclude<keyof EntryLinksPublic, 'self' | 'queue'>
 
@@ -103,40 +89,20 @@ function links(...offered: Action[]): EntryLinksPublic {
 }
 
 /**
- * Answer for the queue, as a reader in a role sees it.
+ * Answer for the queue.
  *
- * @param role The reader's role.
  * @param links Gives the queue's links each time the queue is read.
  * @param fields Gives the queue's field settings each time it is read.
  * @param opening Gives whether the queue is open each time it is read.
  */
 function queueFor(
-  role: 'Student' | 'Staff',
   links: () => QueueLinksPublic = () => queueLinks(QUEUE_ID, 7),
   fields: () => FieldSettingsPublic = () => DEFAULT_FIELDS,
   opening: () => Opening = () => OPEN,
 ): RequestHandler {
-  return role === 'Student'
-    ? getReadQueueMockHandler200(() => ({
-        id: QUEUE_ID,
-        course_id: 7,
-        name: 'Lab',
-        role: 'Student',
-        ...opening(),
-        fields: fields(),
-        links: links(),
-      }))
-    : getReadQueueMockHandler200(() => ({
-        id: QUEUE_ID,
-        course_id: 7,
-        name: 'Lab',
-        role: 'Staff',
-        hours_source: null,
-        open_by_hours: false,
-        ...opening(),
-        fields: fields(),
-        links: links(),
-      }))
+  return getReadQueueMockHandler200(() =>
+    queue({ id: QUEUE_ID, ...opening(), fields: fields(), links: links() }),
+  )
 }
 
 function forStudent(
@@ -210,7 +176,7 @@ describe('the queue page for a student', () => {
     let sent: string | undefined
 
     await mountQueue([
-      queueFor('Student', () =>
+      queueFor(() =>
         own ? queueLinks(QUEUE_ID, 7) : queueLinks(QUEUE_ID, 7, 'join'),
       ),
       getListEntriesMockHandler200(() => forStudent(own, own ? 1 : 0)),
@@ -231,7 +197,7 @@ describe('the queue page for a student', () => {
 
   it('shows their place among the waiting entries', async () => {
     await mountQueue([
-      queueFor('Student'),
+      queueFor(),
       getListEntriesMockHandler200({
         role: 'Student',
         waiting: 3,
@@ -247,7 +213,7 @@ describe('the queue page for a student', () => {
 
   it('shows how many entries are being helped', async () => {
     await mountQueue([
-      queueFor('Student'),
+      queueFor(),
       getListEntriesMockHandler200(forStudent(null, 3, 2)),
     ])
 
@@ -256,7 +222,7 @@ describe('the queue page for a student', () => {
 
   it('names who helps them', async () => {
     await mountQueue([
-      queueFor('Student'),
+      queueFor(),
       getListEntriesMockHandler200(
         forStudent(entry({ status: 'being_helped', helper: GRACE })),
       ),
@@ -267,8 +233,10 @@ describe('the queue page for a student', () => {
 
   it('offers only the changes its entry links to', async () => {
     await mountQueue([
-      queueFor('Student'),
-      getListEntriesMockHandler200(forStudent(entry({ links: links() }))),
+      queueFor(),
+      getListEntriesMockHandler200(
+        forStudent(entry({ description: 'Segfault in P2', links: links() })),
+      ),
     ])
 
     expect(page().queryByRole('textbox')).toBeNull()
@@ -280,7 +248,7 @@ describe('the queue page for a student', () => {
     let sent: string | undefined
 
     await mountQueue([
-      queueFor('Student'),
+      queueFor(),
       getListEntriesMockHandler200(
         forStudent(entry({ links: links('edit', 'leave') })),
       ),
@@ -304,7 +272,7 @@ describe('the queue page for a student', () => {
     let left: string | undefined
 
     await mountQueue([
-      queueFor('Student'),
+      queueFor(),
       getListEntriesMockHandler200(
         forStudent(entry({ status, helper, links: links('leave') })),
       ),
@@ -322,7 +290,7 @@ describe('the queue page for a student', () => {
 
   it('offers to join only when the queue links to it', async () => {
     await mountQueue([
-      queueFor('Student'),
+      queueFor(),
       getListEntriesMockHandler200(forStudent(null, 0)),
     ])
 
@@ -331,7 +299,7 @@ describe('the queue page for a student', () => {
 
   it('explains a join that the backend refuses', async () => {
     await mountQueue([
-      queueFor('Student', () => queueLinks(QUEUE_ID, 7, 'join')),
+      queueFor(() => queueLinks(QUEUE_ID, 7, 'join')),
       getListEntriesMockHandler200(forStudent(null, 0)),
       getJoinQueueMockHandler409({ detail: 'refused' }),
     ])
@@ -347,7 +315,7 @@ describe('the fields of an entry', () => {
 
   it('asks only for the fields the queue asks for', async () => {
     await mountQueue([
-      queueFor('Student', canJoin, () => ({
+      queueFor(canJoin, () => ({
         description: 'off',
         location: 'required',
         meeting_link: 'optional',
@@ -366,7 +334,7 @@ describe('the fields of an entry', () => {
     let sent: EntryCreate | undefined
 
     await mountQueue([
-      queueFor('Student', canJoin, () => ({
+      queueFor(canJoin, () => ({
         description: 'optional',
         location: 'optional',
         meeting_link: 'optional',
@@ -397,13 +365,19 @@ describe('the fields of an entry', () => {
     let sent: EntryUpdate | undefined
 
     await mountQueue([
-      queueFor('Student', undefined, () => ({
+      queueFor(undefined, () => ({
         description: 'required',
         location: 'required',
         meeting_link: 'off',
       })),
       getListEntriesMockHandler200(
-        forStudent(entry({ location: 'Table 4', links: links('edit') })),
+        forStudent(
+          entry({
+            description: 'Segfault in P2',
+            location: 'Table 4',
+            links: links('edit'),
+          }),
+        ),
       ),
       getEditEntryMockHandler200(async ({ request }) => {
         sent = EntryUpdate.parse(await request.json())
@@ -427,7 +401,7 @@ describe('the fields of an entry', () => {
 
     await mountQueue(
       [
-        queueFor('Student', canJoin, () => fields),
+        queueFor(canJoin, () => fields),
         getListEntriesMockHandler200(forStudent(null, 0)),
       ],
       streams,
@@ -456,7 +430,7 @@ describe('the fields of an entry', () => {
 
     await mountQueue(
       [
-        queueFor('Student', canJoin, () => fields),
+        queueFor(canJoin, () => fields),
         getListEntriesMockHandler200(forStudent(null, 0)),
         getJoinQueueMockHandler201(async ({ request }) => {
           sent = EntryCreate.parse(await request.json())
@@ -482,12 +456,16 @@ describe('the fields of an entry', () => {
 
   it('shows a waiting entry without a form when every field is off', async () => {
     await mountQueue([
-      queueFor('Student', undefined, () => ({
+      queueFor(undefined, () => ({
         description: 'off',
         location: 'off',
         meeting_link: 'off',
       })),
-      getListEntriesMockHandler200(forStudent(entry({ links: links('edit') }))),
+      getListEntriesMockHandler200(
+        forStudent(
+          entry({ description: 'Segfault in P2', links: links('edit') }),
+        ),
+      ),
     ])
 
     expect(page().getByText('Segfault in P2')).not.toBeNull()
@@ -498,7 +476,7 @@ describe('the fields of an entry', () => {
     let joins = 0
 
     await mountQueue([
-      queueFor('Student', canJoin),
+      queueFor(canJoin),
       getListEntriesMockHandler200(forStudent(null, 0)),
       getJoinQueueMockHandler201(() => {
         joins += 1
@@ -517,23 +495,25 @@ describe('the fields of an entry', () => {
 
   it('keeps an unsaved edit while staff help and then stop', async () => {
     const streams = new FakeStreams()
-    let own = entry({ links: links('edit') })
+    let own = entry({ description: 'Segfault in P2', links: links('edit') })
 
     await mountQueue(
-      [
-        queueFor('Student'),
-        getListEntriesMockHandler200(() => forStudent(own)),
-      ],
+      [queueFor(), getListEntriesMockHandler200(() => forStudent(own))],
       streams,
     )
     await userEvent.setup().type(page().getByLabelText(/need help/i), ' now')
 
-    own = entry({ status: 'being_helped', helper: GRACE, links: links() })
+    own = entry({
+      description: 'Segfault in P2',
+      status: 'being_helped',
+      helper: GRACE,
+      links: links(),
+    })
     streams.send(CHANGES_URL)
     await flushPromises()
     expect(page().queryByRole('textbox')).toBeNull()
 
-    own = entry({ links: links('edit') })
+    own = entry({ description: 'Segfault in P2', links: links('edit') })
     streams.send(CHANGES_URL)
     await flushPromises()
 
@@ -544,7 +524,7 @@ describe('the fields of an entry', () => {
 
   it('explains a value that the backend does not accept', async () => {
     await mountQueue([
-      queueFor('Student', canJoin),
+      queueFor(canJoin),
       getListEntriesMockHandler200(forStudent(null, 0)),
       http.post(`*/api/v1/queues/${QUEUE_ID}/entries`, () =>
         HttpResponse.json({ detail: [] }, { status: 422 }),
@@ -558,12 +538,13 @@ describe('the fields of an entry', () => {
 
   it('shows staff the location and a link to the meeting', async () => {
     await mountQueue([
-      queueFor('Staff'),
+      queueFor(),
       getListEntriesMockHandler200({
         role: 'Staff',
         links: entriesLinks(QUEUE_ID),
         data: [
           entry({
+            student: ADA,
             location: 'Table 4',
             meeting_link: 'https://meet.example/ada',
           }),
@@ -596,7 +577,7 @@ describe('the settings of a queue', () => {
   const SUMMARY = { selector: 'summary' }
 
   it('shows only when the queue links to a change', async () => {
-    await mountQueue([queueFor('Staff'), noEntries])
+    await mountQueue([queueFor(), noEntries])
 
     expect(page().queryByText(/settings/i, SUMMARY)).toBeNull()
   })
@@ -605,19 +586,12 @@ describe('the settings of a queue', () => {
     let fields = DEFAULT_FIELDS
 
     await mountQueue([
-      queueFor('Staff', canEdit, () => fields),
+      queueFor(canEdit, () => fields),
       noEntries,
       getEditQueueMockHandler200(async ({ request }) => {
         fields = QueueUpdate.parse(await request.json()).fields
 
-        return {
-          id: QUEUE_ID,
-          course_id: 7,
-          name: 'Lab',
-          ...OPEN,
-          fields,
-          links: canEdit(),
-        }
+        return queue({ id: QUEUE_ID, fields, links: canEdit() })
       }),
     ])
     await openSettings()
@@ -644,17 +618,9 @@ describe('the settings of a queue', () => {
       http.get(`*/api/v1/queues/${QUEUE_ID}`, async () => {
         await reading
 
-        return HttpResponse.json({
-          id: QUEUE_ID,
-          course_id: 7,
-          name: 'Lab',
-          role: 'Staff',
-          hours_source: null,
-          open_by_hours: false,
-          ...OPEN,
-          fields,
-          links: canEdit(),
-        })
+        return HttpResponse.json(
+          queue({ id: QUEUE_ID, fields, links: canEdit() }),
+        )
       }),
       noEntries,
       getEditQueueMockHandler200(async ({ request }) => {
@@ -663,14 +629,7 @@ describe('the settings of a queue', () => {
           finishRead = resolve
         })
 
-        return {
-          id: QUEUE_ID,
-          course_id: 7,
-          name: 'Lab',
-          ...OPEN,
-          fields,
-          links: canEdit(),
-        }
+        return queue({ id: QUEUE_ID, fields, links: canEdit() })
       }),
     ])
     await openSettings()
@@ -690,19 +649,12 @@ describe('the settings of a queue', () => {
     let saves = 0
 
     await mountQueue([
-      queueFor('Staff', canEdit),
+      queueFor(canEdit),
       noEntries,
       getEditQueueMockHandler200(() => {
         saves += 1
 
-        return {
-          id: QUEUE_ID,
-          course_id: 7,
-          name: 'Lab',
-          ...OPEN,
-          fields: DEFAULT_FIELDS,
-          links: canEdit(),
-        }
+        return queue({ id: QUEUE_ID, links: canEdit() })
       }),
     ])
     await openSettings()
@@ -721,10 +673,7 @@ describe('the settings of a queue', () => {
     const streams = new FakeStreams()
     let fields = DEFAULT_FIELDS
 
-    await mountQueue(
-      [queueFor('Staff', canEdit, () => fields), noEntries],
-      streams,
-    )
+    await mountQueue([queueFor(canEdit, () => fields), noEntries], streams)
     await openSettings()
 
     fields = { ...DEFAULT_FIELDS, location: 'required' }
@@ -738,7 +687,7 @@ describe('the settings of a queue', () => {
 
   it('explains a change that the backend refuses', async () => {
     await mountQueue([
-      queueFor('Staff', canEdit),
+      queueFor(canEdit),
       noEntries,
       http.patch(`*/api/v1/queues/${QUEUE_ID}`, () =>
         HttpResponse.json({ detail: 'refused' }, { status: 403 }),
@@ -761,18 +710,6 @@ describe('whether the queue is open', () => {
     data: [],
   })
 
-  /** The queue after a change to it, as the backend answers. */
-  function changed(opening: Opening): QueuePublic {
-    return {
-      id: QUEUE_ID,
-      course_id: 7,
-      name: 'Lab',
-      fields: DEFAULT_FIELDS,
-      ...opening,
-      links: queueLinks(QUEUE_ID, 7),
-    }
-  }
-
   afterEach(() => {
     vi.useRealTimers()
   })
@@ -782,7 +719,6 @@ describe('whether the queue is open', () => {
 
     await mountQueue([
       queueFor(
-        'Staff',
         () => queueLinks(QUEUE_ID, 7, opening.open ? 'close' : 'open'),
         undefined,
         () => opening,
@@ -791,12 +727,12 @@ describe('whether the queue is open', () => {
       getOpenQueueMockHandler200(() => {
         opening = OPEN
 
-        return changed(opening)
+        return queue({ id: QUEUE_ID, ...opening })
       }),
       getCloseQueueMockHandler200(() => {
         opening = CLOSED
 
-        return changed(opening)
+        return queue({ id: QUEUE_ID, ...opening })
       }),
     ])
 
@@ -810,7 +746,7 @@ describe('whether the queue is open', () => {
   })
 
   it('offers no change that the queue does not link to', async () => {
-    await mountQueue([queueFor('Staff'), noEntries])
+    await mountQueue([queueFor(), noEntries])
 
     expect(page().queryAllByRole('button')).toEqual([])
   })
@@ -818,7 +754,6 @@ describe('whether the queue is open', () => {
   it('explains a change that someone else made first', async () => {
     await mountQueue([
       queueFor(
-        'Staff',
         () => queueLinks(QUEUE_ID, 7, 'open'),
         undefined,
         () => CLOSED,
@@ -841,7 +776,7 @@ describe('whether the queue is open', () => {
     }
 
     const mounted = mountQueue([
-      queueFor('Student', undefined, undefined, () => opening),
+      queueFor(undefined, undefined, () => opening),
       getListEntriesMockHandler200(forStudent(null, 0)),
     ])
 
@@ -859,7 +794,7 @@ describe('whether the queue is open', () => {
 describe('the queue page for staff', () => {
   it('lists the open entries in the order the backend gives', async () => {
     await mountQueue([
-      queueFor('Staff'),
+      queueFor(),
       getListEntriesMockHandler200({
         role: 'Staff',
         links: entriesLinks(QUEUE_ID),
@@ -877,7 +812,7 @@ describe('the queue page for staff', () => {
     let helped: string | undefined
 
     await mountQueue([
-      queueFor('Staff'),
+      queueFor(),
       getListEntriesMockHandler200({
         role: 'Staff',
         links: entriesLinks(QUEUE_ID),
@@ -899,12 +834,13 @@ describe('the queue page for staff', () => {
     let stopped: string | undefined
 
     await mountQueue([
-      queueFor('Staff'),
+      queueFor(),
       getListEntriesMockHandler200({
         role: 'Staff',
         links: entriesLinks(QUEUE_ID),
         data: [
           entry({
+            student: ADA,
             status: 'being_helped',
             helper: GRACE,
             links: links('stop_help'),
@@ -933,7 +869,7 @@ describe('the queue page for staff', () => {
     let outcome: string | undefined
 
     await mountQueue([
-      queueFor('Staff'),
+      queueFor(),
       getListEntriesMockHandler200({
         role: 'Staff',
         links: entriesLinks(QUEUE_ID),
@@ -955,12 +891,12 @@ describe('the queue page for staff', () => {
     const calls: string[] = []
 
     await mountQueue([
-      queueFor('Staff'),
+      queueFor(),
       getListEntriesMockHandler200({
         role: 'Staff',
         links: entriesLinks(QUEUE_ID),
         data: [
-          entry({ id: 10, links: links('pin') }),
+          entry({ id: 10, student: ADA, links: links('pin') }),
           entry({ id: 11, student: ALAN, pinned: true, links: links('unpin') }),
         ],
       }),
@@ -984,12 +920,12 @@ describe('the queue page for staff', () => {
 
   it('offers only the actions each entry links to', async () => {
     await mountQueue([
-      queueFor('Staff'),
+      queueFor(),
       getListEntriesMockHandler200({
         role: 'Staff',
         links: entriesLinks(QUEUE_ID),
         data: [
-          entry({ id: 10, links: links('stop_help', 'unpin') }),
+          entry({ id: 10, student: ADA, links: links('stop_help', 'unpin') }),
           entry({ id: 11, student: ALAN, links: links() }),
         ],
       }),
@@ -1005,7 +941,7 @@ describe('the queue page for staff', () => {
 
   it('explains a change that someone else made first', async () => {
     await mountQueue([
-      queueFor('Staff'),
+      queueFor(),
       getListEntriesMockHandler200({
         role: 'Staff',
         links: entriesLinks(QUEUE_ID),
@@ -1026,7 +962,7 @@ describe('the queue page as the queue changes', () => {
 
     const wrapper = await mountQueue(
       [
-        queueFor('Staff'),
+        queueFor(),
         getListEntriesMockHandler200({
           role: 'Staff',
           links: entriesLinks(QUEUE_ID),
@@ -1049,7 +985,7 @@ describe('the queue page as the queue changes', () => {
 
     await mountQueue(
       [
-        queueFor('Student', () => offered),
+        queueFor(() => offered),
         getListEntriesMockHandler200(forStudent(null, 0)),
       ],
       streams,
@@ -1069,7 +1005,7 @@ describe('the queue page as the queue changes', () => {
 
     await mountQueue(
       [
-        queueFor('Staff'),
+        queueFor(),
         getListEntriesMockHandler200(() => ({
           role: 'Staff',
           links: entriesLinks(QUEUE_ID),
@@ -1093,7 +1029,7 @@ describe('the queue page as the queue changes', () => {
 
     await mountQueue(
       [
-        queueFor('Student'),
+        queueFor(),
         getListEntriesMockHandler200(() => {
           reads += 1
 

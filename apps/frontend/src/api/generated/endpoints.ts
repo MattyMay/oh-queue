@@ -31,7 +31,7 @@ import type {
 
 import {
   CoursePublic,
-  CoursesWithRolePublic,
+  CoursesPublic,
   DatabaseHealthPublic,
   EntriesForRolePublic,
   EntryEventsPublic,
@@ -41,7 +41,6 @@ import {
   MemberPublic,
   MembersPublic,
   QueueCalendarPublic,
-  QueueForRolePublic,
   QueuePublic,
   QueuesPublic,
   RosterChangePublic,
@@ -467,7 +466,7 @@ export const getListCoursesUrl = () => {
  * A super user gets every course, with the admin role.
  * @summary List Courses
  */
-export const useListCoursesHook = (): ( options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<CoursesWithRolePublic> => {
+export const useListCoursesHook = (): ( options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<CoursesPublic> => {
 
       const customFetcher = useApiClient();
       return ( options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
@@ -478,7 +477,7 @@ export const useListCoursesHook = (): ( options?: Parameters<ReturnType<typeof u
     method: 'GET'
 
     ,
-    schema: CoursesWithRolePublic
+    schema: CoursesPublic
   }
 );
       }
@@ -2859,12 +2858,9 @@ export const getReadQueueUrl = (queueId: number,) => {
 
 /**
  * Return a queue to a member of its course.
- *
- * The body depends on the reader's role. Staff and admins also see where
- * the queue takes its open times from.
  * @summary Read Queue
  */
-export const useReadQueueHook = (): (queueId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<QueueForRolePublic> => {
+export const useReadQueueHook = (): (queueId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => Promise<QueuePublic> => {
 
       const customFetcher = useApiClient();
       return (queueId: number, options?: Parameters<ReturnType<typeof useApiClient>>[1]) => {
@@ -2875,7 +2871,7 @@ export const useReadQueueHook = (): (queueId: number, options?: Parameters<Retur
     method: 'GET'
 
     ,
-    schema: QueueForRolePublic
+    schema: QueuePublic
   }
 );
       }
@@ -2917,9 +2913,6 @@ export type ReadQueueQueryError = ErrorType<HTTPError | HTTPValidationError>
 
 /**
  * Return a queue to a member of its course.
- *
- * The body depends on the reader's role. Staff and admins also see where
- * the queue takes its open times from.
  * @summary Read Queue
  */
 export function useReadQueue<TData = Awaited<ReturnType<ReturnType<typeof useReadQueueHook>>>, TError = ErrorType<HTTPError | HTTPValidationError>>(

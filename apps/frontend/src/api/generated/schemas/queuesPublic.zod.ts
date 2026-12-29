@@ -14,6 +14,7 @@ export const QueuesPublic = zod.object({
   "location": zod.enum(['required', 'optional', 'off']).describe('Whether a queue asks for a field of an entry.\n\nAn entry must have a value for a `required` field, and may have one for\nan `optional` field. A queue does not ask for a field that is `off`.'),
   "meeting_link": zod.enum(['required', 'optional', 'off']).describe('Whether a queue asks for a field of an entry.\n\nAn entry must have a value for a `required` field, and may have one for\nan `optional` field. A queue does not ask for a field that is `off`.')
 }).describe('Whether a queue asks for each field of an entry.'),
+  "hours_source": zod.union([zod.enum(['schedules', 'calendar']).describe('Where a queue takes its open times from.'),zod.null()]).describe('Where the queue takes its open times from, or null before it has any.'),
   "id": zod.int(),
   "links": zod.object({
   "add_schedule": zod.union([zod.object({
@@ -79,7 +80,8 @@ export const QueuesPublic = zod.object({
 }).describe('The requests the reader may send about a queue now.\n\nAn action\'s link is null when the reader may not take it now.'),
   "name": zod.string(),
   "next_change": zod.union([zod.iso.datetime({"offset":true}),zod.null()]).describe('When the queue next opens or closes on its own, or null for never.'),
-  "open": zod.boolean().describe('Whether students may join now.')
+  "open": zod.boolean().describe('Whether students may join now.'),
+  "open_by_hours": zod.boolean().describe('Whether the queue would be open if nobody had opened or closed it by\nhand.')
 }).describe('A queue, as the API returns it.')),
   "links": zod.object({
   "course": zod.object({

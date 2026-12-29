@@ -6,6 +6,7 @@ import { http, HttpResponse, type RequestHandler } from 'msw'
 import App from '@/App.vue'
 import { memberLinks, membersLinks } from '@/api/__tests__/links'
 import { mountWithApi } from '@/api/__tests__/mountWithApi'
+import { member, user } from '@/api/__tests__/resources'
 import {
   getAddStaffMockHandler200,
   getChangeMemberMockHandler200,
@@ -22,36 +23,22 @@ import {
   type RosterChangePublic,
 } from '@/api/generated/schemas'
 
-const ADMIN = member(1, 'admin@school.example', 'Admin')
+const ADMIN = member({
+  role: 'Admin',
+  user: user({ id: 1, email: 'admin@school.example' }),
+})
 
-const ADA = member(2, 'ada@school.example', 'Student', 'change_role', 'remove')
+const ADA = member({
+  course_id: 7,
+  user: user({ id: 2, email: 'ada@school.example' }),
+  links: memberLinks(7, 2, 'change_role', 'remove'),
+})
 
 const CHANGE: RosterChangePublic = {
   added: ['new@school.example'],
   removed: [ADA.user],
   kept: 7,
   staff: [],
-}
-
-function member(
-  id: number,
-  email: string,
-  role: MemberPublic['role'],
-  ...offered: ('change_role' | 'remove')[]
-): MemberPublic {
-  return {
-    course_id: 7,
-    role,
-    user: {
-      id,
-      email,
-      first_name: '',
-      last_name: '',
-      picture_url: null,
-      is_superuser: false,
-    },
-    links: memberLinks(7, id, ...offered),
-  }
 }
 
 enableAutoUnmount(afterEach)

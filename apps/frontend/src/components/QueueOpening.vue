@@ -49,10 +49,7 @@ import { computed, ref, watch } from 'vue'
 
 import { ApiError } from '@/api/client'
 import { useCloseQueue, useOpenQueue } from '@/api/generated/endpoints'
-import type {
-  QueueForStaffPublic,
-  QueueForStudentPublic,
-} from '@/api/generated/schemas'
+import type { QueuePublic } from '@/api/generated/schemas'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ErrorAlert from '@/components/ErrorAlert.vue'
 import { readQueueAgain } from '@/composables/useQueueChanges'
@@ -62,9 +59,7 @@ import { timeName } from '@/openings'
  * Shows whether a queue is open, and lets staff open or close it. It asks
  * first when the change goes against the queue's hours.
  */
-const props = defineProps<{
-  queue: QueueForStudentPublic | QueueForStaffPublic
-}>()
+const props = defineProps<{ queue: QueuePublic }>()
 
 const queryClient = useQueryClient()
 
@@ -84,10 +79,6 @@ const busy = computed(() => mutations.some((m) => m.isPending.value))
 /** Whether opening or closing the queue now goes against its hours. */
 const againstHours = computed(() => {
   const queue = props.queue
-
-  if (queue.role === 'Student') {
-    return false
-  }
 
   return queue.open
     ? queue.open_by_hours

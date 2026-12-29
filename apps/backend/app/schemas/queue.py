@@ -1,18 +1,11 @@
 from collections.abc import Iterable
 from datetime import datetime
-from typing import Annotated, Literal, Self
+from typing import Annotated, Self
 
-from pydantic import (
-    BaseModel,
-    ConfigDict,
-    Field,
-    RootModel,
-    StringConstraints,
-)
+from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.core.entries import FieldSetting
 from app.core.hours import HoursSource
-from app.core.roles import Role
 from app.schemas import endpoints
 from app.schemas.link import AllowedActions, LinkPublic
 from app.schemas.response import ResponseSchema
@@ -20,8 +13,6 @@ from app.services.queues import (
     FieldSettings,
     Queue,
     QueueAction,
-    QueueForStaff,
-    QueueForStudent,
 )
 
 QueueName = Annotated[
@@ -90,7 +81,7 @@ class QueueLinksPublic(ResponseSchema):
     delete: LinkPublic | None
 
     @classmethod
-    def of(cls, queue: Queue | QueueForStudent | QueueForStaff) -> Self:
+    def of(cls, queue: Queue) -> Self:
         """Build the links of a queue, from what the reader may do to it."""
         allowed = AllowedActions(queue.allowed_actions)
         queue_id = queue.id
@@ -165,8 +156,13 @@ class QueuePublic(ResponseSchema):
     course_id: int
     name: str
     fields: FieldSettingsPublic
+    hours_source: HoursSource | None
+    """Where the queue takes its open times from, or null before it has any."""
     open: bool
     """Whether students may join now."""
+    open_by_hours: bool
+    """Whether the queue would be open if nobody had opened or closed it by
+    hand."""
     next_change: datetime | None
     """When the queue next opens or closes on its own, or null for never."""
     links: QueueLinksPublic
@@ -179,7 +175,9 @@ class QueuePublic(ResponseSchema):
             course_id=queue.course_id,
             name=queue.name,
             fields=FieldSettingsPublic.of(queue.fields),
+            hours_source=queue.hours_source,
             open=queue.open,
+            open_by_hours=queue.open_by_hours,
             next_change=queue.next_change,
             links=QueueLinksPublic.of(queue),
         )
@@ -208,97 +206,6 @@ class QueuesPublic(ResponseSchema):
                 course=endpoints.read_course(course_id=course_id),
             ),
         )
-
-
-class QueueForStudentPublic(ResponseSchema):
-    """A queue, as a student of its course sees it."""
-
-    model_config = ConfigDict(use_attribute_docstrings=True)
-
-    id: int
-    course_id: int
-    name: str
-    fields: FieldSettingsPublic
-    open: bool
-    """Whether students may join now."""
-    next_change: datetime | None
-    """When the queue next opens or closes on its own, or null for never."""
-    role: Literal[Role.student]
-    """The reader's role in the course."""
-    links: QueueLinksPublic
-
-    @classmethod
-    def of(cls, queue: QueueForStudent) -> Self:
-        """Build the public form of a queue a student sees."""
-        return cls(
-            id=queue.id,
-            course_id=queue.course_id,
-            name=queue.name,
-            fields=FieldSettingsPublic.of(queue.fields),
-            open=queue.open,
-            next_change=queue.next_change,
-            role=queue.role,
-            links=QueueLinksPublic.of(queue),
-        )
-
-
-class QueueForStaffPublic(ResponseSchema):
-    """A queue, as staff or an admin of its course sees it."""
-
-    model_config = ConfigDict(use_attribute_docstrings=True)
-
-    id: int
-    course_id: int
-    name: str
-    fields: FieldSettingsPublic
-    open: bool
-    """Whether students may join now."""
-    next_change: datetime | None
-    """When the queue next opens or closes on its own, or null for never."""
-    role: Literal[Role.staff, Role.admin]
-    """The reader's role in the course."""
-    hours_source: HoursSource | None
-    """Where the queue takes its open times from, or null before it has any."""
-    open_by_hours: bool
-    """Whether the queue would be open if nobody had opened or closed it by
-    hand."""
-    links: QueueLinksPublic
-
-    @classmethod
-    def of(cls, queue: QueueForStaff) -> Self:
-        """Build the public form of a queue that staff or an admin sees."""
-        return cls(
-            id=queue.id,
-            course_id=queue.course_id,
-            name=queue.name,
-            fields=FieldSettingsPublic.of(queue.fields),
-            open=queue.open,
-            next_change=queue.next_change,
-            role=queue.role,
-            hours_source=queue.hours_source,
-            open_by_hours=queue.open_by_hours,
-            links=QueueLinksPublic.of(queue),
-        )
-
-
-class QueueForRolePublic(
-    RootModel[
-        Annotated[
-            QueueForStudentPublic | QueueForStaffPublic,
-            Field(discriminator="role"),
-        ]
-    ]
-):
-    """A queue, with what the reader's role in its course may see."""
-
-    model_config = ConfigDict(strict=True)
-
-    @classmethod
-    def of(cls, queue: QueueForStudent | QueueForStaff) -> Self:
-        """Build the public form of a queue, for the reader's role."""
-        if isinstance(queue, QueueForStudent):
-            return cls(QueueForStudentPublic.of(queue))
-        return cls(QueueForStaffPublic.of(queue))
 
 
 class QueueChangePublic(ResponseSchema):

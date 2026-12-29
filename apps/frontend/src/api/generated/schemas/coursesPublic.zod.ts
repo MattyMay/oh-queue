@@ -6,7 +6,7 @@
  */
 import * as zod from 'zod';
 
-export const CoursesWithRolePublic = zod.object({
+export const CoursesPublic = zod.object({
   "data": zod.array(zod.object({
   "id": zod.int(),
   "links": zod.object({
@@ -48,8 +48,9 @@ export const CoursesWithRolePublic = zod.object({
 }).describe('A request the reader may send now.'),zod.null()]).describe('Replace the students. The body is a `RosterUpdate`.')
 }).describe('The requests the reader may send about a course now.\n\nAn action\'s link is null when the reader may not take it now.'),
   "name": zod.string(),
-  "role": zod.enum(['Admin', 'Staff', 'Student']).describe('What a course member may do in a course.')
-}).describe('A course, and the role the signed-in user has in it.')),
+  "role": zod.enum(['Admin', 'Staff', 'Student']).describe('The reader\'s role in the course.'),
+  "timezone": zod.string()
+}).describe('A course, as the API returns it.')),
   "links": zod.object({
   "create_course": zod.union([zod.object({
   "href": zod.string().describe('The path of the request. It has no host, so it holds under any host\nthat serves the app.'),
@@ -60,7 +61,7 @@ export const CoursesWithRolePublic = zod.object({
   "method": zod.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 }).describe('A request the reader may send now.')
 }).describe('The requests the reader may send about their courses now.\n\nAn action\'s link is null when the reader may not take it now.')
-}).describe('Courses, and the role the signed-in user has in each.')
+}).describe('The courses the signed-in user has a role in.')
 
-export type CoursesWithRolePublic = zod.input<typeof CoursesWithRolePublic>;
-export type CoursesWithRolePublicOutput = zod.output<typeof CoursesWithRolePublic>;
+export type CoursesPublic = zod.input<typeof CoursesPublic>;
+export type CoursesPublicOutput = zod.output<typeof CoursesPublic>;

@@ -16,7 +16,7 @@ from app.models.queue import Queue
 from app.models.time_interval import TimeInterval
 from app.services.calendars import CalendarService
 from app.services.errors import ConflictError
-from app.services.queues import QueueForStaff
+from app.services.queues import Queue as OfficeQueue
 from app.services.system import SYSTEM
 from tests.build import calendar_service, queue_service, schedule_service
 from tests.conftest import FakeCalendarFeed
@@ -329,8 +329,6 @@ async def _add_queue(db: AsyncSession, hours: Hours) -> int:
     return queue.id
 
 
-async def _read(db: AsyncSession, queue_id: int) -> QueueForStaff:
+async def _read(db: AsyncSession, queue_id: int) -> OfficeQueue:
     """Return a queue as the app itself sees it now."""
-    queue = await queue_service(db).get(SYSTEM, queue_id)
-    assert isinstance(queue, QueueForStaff)
-    return queue
+    return await queue_service(db).get(SYSTEM, queue_id)

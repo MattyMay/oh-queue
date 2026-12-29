@@ -1,31 +1,19 @@
 import { describe, it, expect } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import App from '@/App.vue'
-import { courseLinks, queueLinks, queuesLinks } from '@/api/__tests__/links'
+import { courseLinks, queuesLinks } from '@/api/__tests__/links'
 import { mountWithApi } from '@/api/__tests__/mountWithApi'
+import { course, queue } from '@/api/__tests__/resources'
 import {
   getListQueuesMockHandler200,
   getReadCourseMockHandler200,
 } from '@/api/generated/endpoints.msw'
 
-const FIELDS = {
-  description: 'required',
-  location: 'off',
-  meeting_link: 'off',
-} as const
-
 describe('the course page', () => {
   it('names the course', async () => {
     const wrapper = await mountWithApi(
       App,
-      [
-        getReadCourseMockHandler200({
-          id: 7,
-          name: 'EECS 280',
-          timezone: 'America/Detroit',
-          links: courseLinks(7),
-        }),
-      ],
+      [getReadCourseMockHandler200(course({ id: 7, name: 'EECS 280' }))],
       { path: '/courses/7' },
     )
 
@@ -34,12 +22,7 @@ describe('the course page', () => {
 
   it('asks for the course it was given', async () => {
     const onlySeven = http.get('*/api/v1/courses/7', () =>
-      HttpResponse.json({
-        id: 7,
-        name: 'EECS 280',
-        timezone: 'America/Detroit',
-        links: courseLinks(7),
-      }),
+      HttpResponse.json(course({ id: 7 })),
     )
 
     const wrapper = await mountWithApi(App, [onlySeven], { path: '/courses/7' })
@@ -80,32 +63,11 @@ describe('the course page', () => {
     const wrapper = await mountWithApi(
       App,
       [
-        getReadCourseMockHandler200({
-          id: 7,
-          name: 'EECS 280',
-          timezone: 'America/Detroit',
-          links: courseLinks(7),
-        }),
+        getReadCourseMockHandler200(course({ id: 7 })),
         getListQueuesMockHandler200({
           data: [
-            {
-              id: 5,
-              course_id: 7,
-              name: 'Lab',
-              fields: FIELDS,
-              open: true,
-              next_change: null,
-              links: queueLinks(5, 7),
-            },
-            {
-              id: 6,
-              course_id: 7,
-              name: 'Office hours',
-              fields: FIELDS,
-              open: true,
-              next_change: null,
-              links: queueLinks(6, 7),
-            },
+            queue({ id: 5, name: 'Lab' }),
+            queue({ id: 6, name: 'Office hours' }),
           ],
           links: queuesLinks(7),
         }),
@@ -129,12 +91,12 @@ describe('the course page', () => {
       const wrapper = await mountWithApi(
         App,
         [
-          getReadCourseMockHandler200({
-            id: 7,
-            name: 'EECS 280',
-            timezone: 'America/Detroit',
-            links: courseLinks(7, ...(offered ? (['members'] as const) : [])),
-          }),
+          getReadCourseMockHandler200(
+            course({
+              id: 7,
+              links: courseLinks(7, ...(offered ? (['members'] as const) : [])),
+            }),
+          ),
           getListQueuesMockHandler200({ data: [], links: queuesLinks(7) }),
         ],
         { path: '/courses/7' },
@@ -150,12 +112,7 @@ describe('the course page', () => {
     const wrapper = await mountWithApi(
       App,
       [
-        getReadCourseMockHandler200({
-          id: 7,
-          name: 'EECS 280',
-          timezone: 'America/Detroit',
-          links: courseLinks(7),
-        }),
+        getReadCourseMockHandler200(course({ id: 7 })),
         getListQueuesMockHandler200({ data: [], links: queuesLinks(7) }),
       ],
       { path: '/courses/7' },

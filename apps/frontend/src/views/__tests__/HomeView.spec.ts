@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import HomeView from '../HomeView.vue'
-import { courseLinks, coursesLinks } from '@/api/__tests__/links'
+import { coursesLinks } from '@/api/__tests__/links'
 import { mountWithApi } from '@/api/__tests__/mountWithApi'
+import { course, me } from '@/api/__tests__/resources'
 import {
   getListCoursesMockHandler200,
   getReadMeMockHandler200,
@@ -10,21 +11,13 @@ import {
 } from '@/api/generated/endpoints.msw'
 
 const COURSES = getListCoursesMockHandler200({
-  data: [{ id: 1, name: 'EECS 280', role: 'Admin', links: courseLinks(1) }],
+  data: [course({ name: 'EECS 280' })],
   links: coursesLinks(),
 })
 
 describe('HomeView', () => {
   it('lists the courses of the signed-in user', async () => {
-    const signedIn = getReadMeMockHandler200({
-      id: 1,
-      email: 'tester@example.test',
-      first_name: 'Test',
-      last_name: 'Er',
-      picture_url: null,
-      is_superuser: false,
-      links: { self: { href: '/api/v1/auth/me', method: 'GET' }, photo: null },
-    })
+    const signedIn = getReadMeMockHandler200(me())
 
     const wrapper = await mountWithApi(HomeView, [signedIn, COURSES])
 
