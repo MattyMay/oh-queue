@@ -20,6 +20,7 @@ export default defineConfigWithVueTs(
     '**/dist-ssr/**',
     '**/coverage/**',
     'src/api/generated/**',
+    'src/api/.generated-check/**',
   ]),
 
   ...pluginVue.configs['flat/essential'],
