@@ -263,17 +263,38 @@ function idOf(body: unknown): number {
 }
 
 /**
- * Scans a page with axe for the rules of WCAG 2.1 level AA.
+ * Scans a page with axe for the rules of WCAG 2.1 level AA, in light mode and
+ * then in dark mode.
  *
- * @param page The page to scan, after it shows what the test checks.
- * @returns The rules the page breaks. An empty list means it passes.
+ * It turns off the page's transitions, and leaves the page in dark mode.
+ *
+ * @param page The page to scan, after it shows what the test checks. It must
+ * follow the color scheme of the system.
+ * @returns The rules the page breaks, each with the color scheme it breaks in.
+ * An empty list means it passes in both.
  */
 export async function wcagViolations(page: Page) {
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze()
+  // A link fades to its new color. A scan during the fade reads a color that
+  // is in neither scheme.
+  await page.addStyleTag({
+    content: '*, *::before, *::after { transition: none !important; }',
+  })
 
-  return results.violations
+  const violations = []
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze()
+
+    violations.push(
+      ...results.violations.map((violation) => ({ colorScheme, ...violation })),
+    )
+  }
+
+  return violations
 }
 
 export { expect }
