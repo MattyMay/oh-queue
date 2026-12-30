@@ -105,11 +105,21 @@ jobs:
         run: npm ci
         working-directory: e2e
 
-      - name: Install browsers
-        run: npm run install-browsers
-        working-directory: e2e
-
       - uses: ./.github/actions/docker-hub-mirror
+
+      # The tests build the stack again, and Docker then reuses these layers.
+      - parallel:
+          - name: Build the images
+            run: docker compose build --quiet
+            working-directory: e2e
+
+          - name: Pull the database image
+            run: docker compose pull --quiet db
+            working-directory: e2e
+
+          - name: Install browsers
+            run: npm run install-browsers
+            working-directory: e2e
 
       - run: npm run check:e2e
 
