@@ -24,7 +24,7 @@ RUN npm run build
 # Serves the build over HTTPS and proxies /api to the backend. It expects the
 # certificate directory at /etc/nginx/tls. TLS_CERT_FILE and TLS_KEY_FILE
 # name the files in it.
-FROM nginx:1.30-alpine@sha256:f0727776f9401cbf050049551a438f4a5343b007220b14c9432af54a0bb9a849 AS serve
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS serve
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80 443
