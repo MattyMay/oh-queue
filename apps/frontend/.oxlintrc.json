@@ -7,7 +7,11 @@
   "categories": {
     "correctness": "error"
   },
-  "ignorePatterns": ["tools/oxlint/anti-slop/**", "src/api/generated/**"],
+  "ignorePatterns": [
+    "tools/oxlint/anti-slop/**",
+    "src/api/generated/**",
+    "src/api/.generated-check/**"
+  ],
   "jsPlugins": [
     { "name": "anti-slop", "specifier": "./tools/oxlint/anti-slop/index.ts" }
   ],
